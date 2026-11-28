@@ -78,6 +78,13 @@ def test_an_unknown_identifier_is_none() -> None:
     assert opf().fetch("publisher", "999") is None
 
 
+def test_a_read_by_identifier_that_fails_is_unavailable_not_none() -> None:
+    with pytest.raises(RegistryUnavailable, match="HTTP 500"):
+        opf(opf_handler(status=500)).fetch("publisher", "30")
+    with pytest.raises(RegistryUnavailable, match="OPEN_POLICY_FINDER"):
+        opf(opf_handler(status=403)).journal_by_issn("0048-9697")
+
+
 @pytest.mark.parametrize(("status", "said"), [(500, "HTTP 500"), (401, "OPEN_POLICY_FINDER")])
 def test_an_error_status_is_unavailable_not_empty(status: int, said: str) -> None:
     with pytest.raises(RegistryUnavailable, match=said):
