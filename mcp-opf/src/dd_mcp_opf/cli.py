@@ -104,7 +104,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     serve.add_argument("--host", default="127.0.0.1")
     serve.add_argument("--port", type=int, default=DEFAULT_PORT)
     run = sub.add_parser("check", help="ask the live API for a few known records")
-    run.add_argument("--record", type=Path, help="write each answer, as projected, to this folder")
+    run.add_argument(
+        "--record",
+        type=Path,
+        help="write each answer, as projected, to this folder (Jisc's content, CC BY-NC-ND 4.0: "
+        "commit it only as the policy advisor's data/open-policy-finder/SOURCE.md allows)",
+    )
     args = parser.parse_args(argv)
     contact = os.environ.get("DD_REGISTRY_CONTACT", "").strip() or None
     try:

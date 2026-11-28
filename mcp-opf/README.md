@@ -65,7 +65,9 @@ The code is under the MIT licence (`LICENSE`). Jisc licenses the Open Policy Fin
 [CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/), and its API is for
 non-commercial use. That binds whoever runs this server, not only its authors. No-derivatives rules
 out a projected copy, so nothing is copied or cached: every answer is read live, and there is no
-snapshot to fall back to. Jisc states no rate limit. Whether answering with projected records is a
+snapshot to fall back to. Jisc asks for no particular attribution wording; the Data Director
+credits it as the policy adviser's [`SOURCE.md`](../agents/advisor-policy/data/open-policy-finder/SOURCE.md)
+sets out. Jisc states no rate limit. Whether answering with projected records is a
 derivative has not been settled. TODO(#302)
 
 The answers in `tests/data/` are written by hand in the shape of the Sherpa v2 API, which Jisc says

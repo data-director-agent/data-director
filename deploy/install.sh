@@ -47,6 +47,14 @@ done
 
 step() { echo; echo "==> $*"; }
 
+# The stack needs about 4.2 GB of memory with the agents running, and a build needs more beside it
+# (README.md, "Sizing"; #1616). Warn, do not stop: a small VM can be used for a trial.
+MIN_MEMORY_MB="${DD_INSTALL_MIN_MEMORY_MB:-7000}"
+total_mb="$(awk '/^MemTotal:/ { print int($2 / 1024) }' "${DD_INSTALL_MEMINFO:-/proc/meminfo}")"
+if [[ "$MIN_MEMORY_MB" -gt 0 && -n "$total_mb" && "$total_mb" -lt "$MIN_MEMORY_MB" ]]; then
+  echo "warning: this VM has $total_mb MB of memory; at least $MIN_MEMORY_MB MB is advised for people to use it while it builds (deploy/README.md, \"Sizing\"). Set DD_INSTALL_MIN_MEMORY_MB=0 to silence this." >&2
+fi
+
 step "Packages"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -q
@@ -87,6 +95,8 @@ install -d -m 0755 /usr/local/lib/data-director
 install -m 0755 "$SRC/deploy/backup.sh" /usr/local/lib/data-director/backup.sh
 install -m 0644 "$SRC/deploy/stores.sh" /usr/local/lib/data-director/stores.sh
 install -m 0644 "$SRC/deploy/gateway-store.sh" /usr/local/lib/data-director/gateway-store.sh
+# data-director-restart.service and a root --bootstrap run this one, for the same reason.
+install -m 0755 "$SRC/deploy/restart.sh" /usr/local/lib/data-director/restart.sh
 
 step "User and directories"
 if ! id "$USER_NAME" &>/dev/null; then
@@ -211,6 +221,24 @@ if [[ "$gateway" == true ]]; then
   step "LiteLLM gateway, on the VM's loopback only, port 4000"
   # deploy/llm-gateway/scripts/systemd.sh says how it runs and where its settings are.
   apt-get install -y -q docker.io docker-compose-v2
+  # Docker's default pools (172.17.0.0/16, then 172.18.0.0/16 and on) overlap University Wi-Fi
+  # ranges, and a route to one there stops its clients reaching the VM. Set pools outside them, but
+  # only on a host with no daemon.json of its own: a file someone wrote is left as it is.
+  docker_daemon=/etc/docker/daemon.json
+  if [[ ! -e "$docker_daemon" ]]; then
+    install -d -m 0755 /etc/docker
+    cat >"$docker_daemon" <<'JSON'
+{
+  "bip": "10.200.0.1/24",
+  "default-address-pools": [{ "base": "10.201.0.0/16", "size": 24 }]
+}
+JSON
+    echo "created $docker_daemon (Docker's networks now use 10.200.0.0/24 and 10.201.0.0/16)"
+    # Docker reads it at start. Nothing but the gateway runs in Docker here, and it restarts below.
+    systemctl restart docker.service
+  else
+    echo "$docker_daemon exists: set \"bip\" and \"default-address-pools\" in it to ranges no campus network uses"
+  fi
   systemctl enable --now docker.service
   # Docker runs what compose.yaml says as root, so the unit runs root's copy from this clone.
   lib_gateway=/usr/local/lib/data-director/llm-gateway

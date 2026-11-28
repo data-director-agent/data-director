@@ -10,7 +10,8 @@ agent cites, labelled `open-policy-finder:live:<date>`.
 It is read live only, with a free key. Jisc licenses the data under CC BY-NC-ND 4.0, and the API
 is for non-commercial use. No-derivatives rules out the projected registry a snapshot would be
 built into, and Jisc states no rate limit, so there is no snapshot to fall back to: when the route
-fails, the agent says so and carries on with FAIRsharing (docs/specs/dependencies.md).
+fails, the agent says so and carries on with FAIRsharing (docs/specs/dependencies.md). The terms
+of use, the credit shown and what a run keeps are in data/open-policy-finder/SOURCE.md.
 
 Each record is projected to `OpfRecord`, hashed whole under `dd-json-document-v1` like a
 FAIRsharing record. Numbers are kept as strings, since the A2A transport would turn them into
