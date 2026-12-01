@@ -198,6 +198,8 @@ nav:
           - /mcp-pid/README.md
       - Units library:
           - /units/README.md
+      - Artefact checks library:
+          - /artefact-checks/README.md
       - Registry cache library:
           - /registry-cache/README.md
       - Subjects library:

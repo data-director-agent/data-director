@@ -105,6 +105,7 @@ Solid arrows are calls at run time; dotted arrows are imports.
 | `mcp-doaj/` | The DOAJ server: a client and MCP server that reads an open access journal's terms (licences, copyright, deposit policy, preservation, charges) from the Directory of Open Access Journals. The Policy Adviser reads it as a library, live. It needs no other part of Data Director. | [`mcp-doaj/README.md`](../mcp-doaj/README.md) |
 | `formats/` | `dd-formats`, a library that describes a file format (name, version, media types, extensions) from its PRONOM identifier, from a pinned PRONOM release. The File Archivist cites its records. It needs no other part of Data Director. | [`formats/README.md`](../formats/README.md), [Dependencies](specs/dependencies.md) |
 | `units/` | `dd-units`, a library that turns a unit as a person writes it ("micrometres", "°C") into a UCUM code, by rule. The Documentation Editor fills a data dictionary's unit codes with it. It needs no other part of Data Director. | [`units/README.md`](../units/README.md), [Drafting documents](specs/drafting.md) |
+| `artefact-checks/` | `dd-artefact-checks`, a library and command that check a published code or data folder for the basics of reuse: a README, a licence, citation metadata, dependencies, a described environment, relative file paths and files readable as text. Each check is a rule; it imports no other member. |
 
 ### The dependency rules
 
