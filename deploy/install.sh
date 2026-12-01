@@ -222,18 +222,20 @@ if [[ "$gateway" == true ]]; then
   # deploy/llm-gateway/scripts/systemd.sh says how it runs and where its settings are.
   apt-get install -y -q docker.io docker-compose-v2
   # Docker's default pools (172.17.0.0/16, then 172.18.0.0/16 and on) overlap University Wi-Fi
-  # ranges, and a route to one there stops its clients reaching the VM. Set pools outside them, but
-  # only on a host with no daemon.json of its own: a file someone wrote is left as it is.
+  # ranges, and a route to one there stops its clients reaching the VM. Set pools in 10.127.0.0/16,
+  # which the University's Networks team keep free for Docker: docker0 takes 10.127.0.0/24, the
+  # gateway's network 10.127.1.0/24 (compose.yaml), and other networks the pool from 10.127.128.0/17.
+  # Only on a host with no daemon.json of its own: a file someone wrote is left as it is.
   docker_daemon=/etc/docker/daemon.json
   if [[ ! -e "$docker_daemon" ]]; then
     install -d -m 0755 /etc/docker
     cat >"$docker_daemon" <<'JSON'
 {
-  "bip": "10.200.0.1/24",
-  "default-address-pools": [{ "base": "10.201.0.0/16", "size": 24 }]
+  "bip": "10.127.0.1/24",
+  "default-address-pools": [{ "base": "10.127.128.0/17", "size": 24 }]
 }
 JSON
-    echo "created $docker_daemon (Docker's networks now use 10.200.0.0/24 and 10.201.0.0/16)"
+    echo "created $docker_daemon (Docker's networks now use 10.127.0.0/16)"
     # Docker reads it at start. Nothing but the gateway runs in Docker here, and it restarts below.
     systemctl restart docker.service
   else
@@ -258,6 +260,10 @@ JSON
   done
   systemctl daemon-reload
   systemctl enable "$GATEWAY_UNIT"
+  # Remove the gateway's containers and network first, keeping the database's volume. A new subnet
+  # replaces the network, and a database container kept from the old one then has no name on it, so
+  # the gateway cannot find it. This is a no-op when nothing is there.
+  "$lib_gateway/systemd.sh" down
   # restart, not start: a run of install.sh is how a new compose.yaml or config.yaml takes effect.
   systemctl restart "$GATEWAY_UNIT"
 
