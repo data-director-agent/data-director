@@ -3,10 +3,11 @@
 `build` assembles the agent from its own environment variables (documented in
 `config/examples/agents.env`):
 
-- `DD_REPOSITORY_RETRIEVAL`: how FAIRsharing's database records are read. `snapshot` (default)
-  reads the committed copy; `live` asks FAIRsharing's public route, which needs no account, and
-  falls back to the snapshot, marked stale, when it fails. re3data is always read from the
-  registry built from its pinned export (`registry.py`, `dd-sources prepare`), and the
+- FAIRsharing's database records are read through the tool gateway when the institutional
+  profile grants the agent the `fairsharing` tool server (`tool_servers`), else from the
+  committed snapshot (`gateway.py`). No environment variable chooses this: the retired
+  `DD_REPOSITORY_RETRIEVAL=live` is a configuration error that says so. re3data is always read
+  from the registry built from its pinned export (`registry.py`, `dd-sources prepare`), and the
   repositories it does not list from DataCite's committed snapshot (`datacite.py`).
 - `DD_REPOSITORY_EXPLAINER`: `model` (default), which has a model write the rationale
   (`anthropic`, its older name, still works), or `template`, which writes it from a template and
@@ -33,13 +34,11 @@ from dd_agent_advisor_repository.explain import (
     ModelExplainer,
     TemplateExplainer,
 )
-from dd_agent_advisor_repository.live import FairsharingLive
 from dd_agent_advisor_repository.snapshot import FairsharingSnapshot, Re3dataRegistry
 from dd_sdk import serve
 from dd_sdk.credentials import ConfigError
 from dd_sdk.model import declared
 from dd_sdk.model_provider import optional_model
-from dd_sdk.registry.fairsharing import FairsharingClient
 
 SWITCH = "DD_REPOSITORY_EXPLAINER"
 
@@ -54,18 +53,14 @@ def build(env: Mapping[str, str] | None = None) -> RepositoryAgent:
     env = os.environ if env is None else env
     explainer = build_explainer(env)
     choice = env.get("DD_REPOSITORY_RETRIEVAL", "snapshot")
-    repositories = Registries(Re3dataRegistry(), DataciteRegistry())
-    if choice == "snapshot":
-        agent = RepositoryAgent(repositories, FairsharingSnapshot(), explainer)
-    elif choice == "live":
-        agent = RepositoryAgent(
-            repositories,
-            FairsharingLive(api=FairsharingClient.from_env(env, follow_redirects=True)),
-            explainer,
-            databases_fallback=FairsharingSnapshot(),
+    if choice != "snapshot":
+        raise ConfigError(
+            f"DD_REPOSITORY_RETRIEVAL={choice!r}: the adviser no longer asks FAIRsharing itself. "
+            "Grant it the fairsharing tool server in the institutional profile (tool_servers) "
+            "and unset DD_REPOSITORY_RETRIEVAL."
         )
-    else:
-        raise ConfigError(f"DD_REPOSITORY_RETRIEVAL={choice!r}: expected snapshot or live")
+    repositories = Registries(Re3dataRegistry(), DataciteRegistry())
+    agent = RepositoryAgent(repositories, FairsharingSnapshot(), explainer)
     if isinstance(explainer, ModelExplainer):
         agent.spec = replace(agent.spec, models=(declared(explainer.model),))
     return agent

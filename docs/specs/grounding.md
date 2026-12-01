@@ -249,8 +249,8 @@ callback and no change to retrieving agents.
 ## Open questions
 
 - TODO(#1143): a source read through the tool gateway is recorded by the conductor (invariant
-  15). The sources agents read themselves today (FAIRsharing, re3data, ROR, Crossref, policy
-  pages) still report their own retrievals, so G1 checks only the agent's own timeline for them
+  15). The sources agents read themselves today (FAIRsharing for the standards and policy
+  advisers, re3data, ROR, Crossref, policy pages) still report their own retrievals, so G1 checks only the agent's own timeline for them
   until each moves behind an MCP server.
 - TODO(#246): a resolver for the standards advisor's `live` route, which needs FAIRsharing
   credentials and network access. Live runs are unresolved.

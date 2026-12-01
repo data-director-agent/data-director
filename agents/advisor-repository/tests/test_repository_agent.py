@@ -682,23 +682,6 @@ def test_an_unreachable_registry_is_not_an_empty_result(runs_dir: Path) -> None:
     assert env.outcome.reason_code == ReasonCode.REGISTRY_UNAVAILABLE
 
 
-def test_a_failed_fairsharing_route_falls_back_to_its_snapshot_marked_stale(
-    runs_dir: Path, re3data: Re3dataRegistry
-) -> None:
-    advisor = agent(
-        repositories=re3data,
-        databases=FakeDatabases(down=True),
-        databases_fallback=FairsharingSnapshot(),
-    )
-    env = invoke(
-        runs_dir, RepositoryNeeds(mandated=[RepositoryRef(name="UK Data Service")]), advisor
-    )
-    assert env.outcome.status == OutcomeStatus.SUCCEEDED, env.outcome.statement
-    refs = {e.source_id: e.snapshot_ref for e in env.evidence}
-    assert refs["r3d100010230"] == "re3data:export:2026-11"
-    assert refs["FAIRsharing.1ky0cs"] is not None and refs["FAIRsharing.1ky0cs"].endswith("(stale)")
-
-
 def test_re3data_is_credited_and_each_record_cited_by_its_doi(
     runs_dir: Path, re3data: Re3dataRegistry
 ) -> None:

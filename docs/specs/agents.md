@@ -323,7 +323,10 @@ below: its shell makes the first retrieval; the tools are limited per run
 (`DD_POLICY_MAX_LOOKUPS`, `DD_STANDARDS_MAX_LOOKUPS`); each record a tool returns is retrieved by the agent, with its
 `retrieval` span, before it may be cited; tool results reach the model as numbered, untrusted
 records in the user turn; and the model cites records only by those numbers. Their tools move
-behind the gateway, TODO(#1143).
+behind the gateway, TODO(#1143). `advisor.repository` has moved: it reads the FAIRsharing record
+re3data cross-references with `get_record` on `mcp-fairsharing` through the gateway when granted
+`fairsharing`, and reads its committed snapshot when not, or when the server fails, marked stale
+(`agents/advisor-repository/src/dd_agent_advisor_repository/gateway.py`).
 
 **MCP servers for sources.**
 

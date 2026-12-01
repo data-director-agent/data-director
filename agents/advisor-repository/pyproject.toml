@@ -33,6 +33,8 @@ re3data = "dd_agent_advisor_repository.registry:SOURCE"
 [dependency-groups]
 dev = [
   "data-director-harness",
+  # The FAIRsharing tool server, which the gateway tests serve in process.
+  "data-director-mcp-fairsharing",
 ]
 
 [tool.deptry.per_rule_ignores]

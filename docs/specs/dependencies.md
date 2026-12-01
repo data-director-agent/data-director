@@ -97,7 +97,7 @@ no runtime dependency.
 
 | Source | Read by | Route | What a query sends | Licence of what is kept | When it cannot answer |
 |---|---|---|---|---|---|
-| FAIRsharing | Standards, repository and policy advisers; `mcp-fairsharing` | Committed snapshots; the live REST API, behind a local cache in each adviser (`dd_registry_cache`, [Grounding](grounding.md) invariant 16) | A search term or a record identifier | CC BY-SA 4.0, kept with each snapshot (`LICENCE.md`); the cache keeps records for the adviser's own runs | An expired cached copy, then the snapshot |
+| FAIRsharing | Standards, repository and policy advisers; `mcp-fairsharing` | Committed snapshots; the live REST API, behind a local cache in the standards and policy advisers (`dd_registry_cache`, [Grounding](grounding.md) invariant 16); `mcp-fairsharing` through the tool gateway for the repository adviser | A search term or a record identifier | CC BY-SA 4.0, kept with each snapshot (`LICENCE.md`); the cache keeps records for the adviser's own runs | An expired cached copy, then the snapshot |
 | re3data | Repository adviser (`registry`) | The monthly export, pinned and built locally | Nothing at run time | CC0 | — |
 | DataCite repositories | Repository adviser | Committed snapshot | Nothing at run time | CC0 | — |
 | OpenAlex Sources (journals) | `dd-journals` (#1514); `mcp-pid`'s `journals` server | One quarterly snapshot's Sources parts, pinned by SHA-256 and built locally, with a SQLite index (`dd-journals fetch`, or `dd-sources prepare` through the policy adviser) | Nothing at run time | CC0 | — |
