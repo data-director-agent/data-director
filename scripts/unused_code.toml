@@ -48,11 +48,6 @@ name = "compress_type"
 how = "zipfile reads it from the ZipInfo when it writes the entry"
 
 [[reached]]
-path = "harness/src/dd_harness/package_crate.py"
-name = "external_attr"
-how = "zipfile reads it from the ZipInfo when it writes the entry"
-
-[[reached]]
 path = "sdk/src/dd_sdk/serve.py"
 name = "on_cancel_task"
 how = "an override: a2a-sdk's request handler dispatches each A2A method to it"

@@ -48,6 +48,7 @@ the default home for anything.
 | The PID resolver, an MCP server that resolves DOIs, ORCID iDs, ROR identifiers and ISSNs for agents through the tool gateway | `mcp-pid/` |
 | `dd-units`, a library that turns a unit as a person writes it into a UCUM code | `units/` |
 | `dd-artefact-checks`, a library and command that check a code or data folder for the basics of reuse | `artefact-checks/` |
+| `dd-artefact-fetch`, a library and command that download a published artefact (Zenodo, figshare, GitHub) into a folder, safely | `artefact-fetch/` |
 | `dd-subjects`, subject classifications (OECD Fields of R&D, ANZSRC Fields of Research) to suggest a field of study from | `subjects/` |
 | `dd-formats`, file formats described from the records of a pinned PRONOM release | `formats/` |
 | `dd-duo`, data use conditions from a pinned release of the GA4GH Data Use Ontology (DUO) | `duo/` |

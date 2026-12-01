@@ -49,6 +49,32 @@ def test_install_sets_docker_address_pools_only_when_there_is_no_daemon_json() -
         assert key in pools
 
 
+def test_docker_networks_are_disjoint_and_in_one_block() -> None:
+    """docker0, the gateway's network and the pool for others share the block Networks reserved,
+    and none takes another's addresses."""
+    installer = (ROOT / "deploy" / "install.sh").read_text()
+    pools = json.loads(re.search(r"<<'JSON'\n(.*?)\nJSON\n", installer, re.S).group(1))  # type: ignore[union-attr]
+    compose = yaml.safe_load((GATEWAY / "compose.yaml").read_text())
+    pinned = compose["networks"]["default"]["ipam"]["config"][0]["subnet"]
+    gateway = ipaddress.IPv4Network(re.fullmatch(r"\$\{\w+:-([\d./]+)\}", pinned).group(1))  # type: ignore[union-attr]
+    docker0 = ipaddress.IPv4Interface(pools["bip"]).network
+    pool = ipaddress.IPv4Network(pools["default-address-pools"][0]["base"])
+    block = ipaddress.IPv4Network("10.127.0.0/16")
+    for network in (docker0, gateway, pool):
+        assert network.subnet_of(block), network
+    assert not docker0.overlaps(gateway)
+    assert not docker0.overlaps(pool)
+    assert not gateway.overlaps(pool)
+
+
+def test_install_removes_the_gateway_before_it_restarts_it() -> None:
+    """A new subnet replaces the network, so the containers are removed first, with the volume kept."""
+    installer = (ROOT / "deploy" / "install.sh").read_text()
+    down = installer.index('"$lib_gateway/systemd.sh" down')
+    assert down < installer.index('systemctl restart "$GATEWAY_UNIT"')
+    assert "down -v" not in (GATEWAY / "scripts" / "systemd.sh").read_text()
+
+
 def test_up_refuses_when_the_token_guard_is_not_a_file(tmp_path: Path) -> None:
     here = tmp_path / "lib"
     here.mkdir()

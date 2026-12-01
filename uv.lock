@@ -32,6 +32,7 @@ members = [
     "data-director-agent-orchestrator-stub",
     "data-director-app",
     "data-director-artefact-checks",
+    "data-director-artefact-fetch",
     "data-director-deposit-broker",
     "data-director-dmp-template",
     "data-director-duo",
@@ -1179,6 +1180,7 @@ dependencies = [
     { name = "data-director-agent-orchestrator-stub" },
     { name = "data-director-app" },
     { name = "data-director-artefact-checks" },
+    { name = "data-director-artefact-fetch" },
     { name = "data-director-deposit-broker" },
     { name = "data-director-dmp-template" },
     { name = "data-director-duo" },
@@ -1260,6 +1262,7 @@ requires-dist = [
     { name = "data-director-agent-orchestrator-stub", editable = "agents/orchestrator-stub" },
     { name = "data-director-app", editable = "app" },
     { name = "data-director-artefact-checks", editable = "artefact-checks" },
+    { name = "data-director-artefact-fetch", editable = "artefact-fetch" },
     { name = "data-director-deposit-broker", editable = "deposit-broker" },
     { name = "data-director-dmp-template", editable = "dmp-template" },
     { name = "data-director-duo", editable = "duo" },
@@ -1938,6 +1941,17 @@ dev = [
 name = "data-director-artefact-checks"
 version = "0.1.0a0"
 source = { editable = "artefact-checks" }
+
+[[package]]
+name = "data-director-artefact-fetch"
+version = "0.1.0a0"
+source = { editable = "artefact-fetch" }
+dependencies = [
+    { name = "httpx" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "httpx", specifier = ">=0.28" }]
 
 [[package]]
 name = "data-director-deposit-broker"
