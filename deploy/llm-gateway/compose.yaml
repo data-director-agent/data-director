@@ -101,7 +101,7 @@ networks:
   default:
     ipam:
       config:
-        - subnet: ${DD_GATEWAY_SUBNET:-10.201.0.0/24}
+        - subnet: ${DD_GATEWAY_SUBNET:-10.127.1.0/24}
 
 volumes:
   pgdata:
