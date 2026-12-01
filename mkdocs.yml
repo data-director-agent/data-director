@@ -200,6 +200,8 @@ nav:
           - /units/README.md
       - Artefact checks library:
           - /artefact-checks/README.md
+      - Artefact fetch library:
+          - /artefact-fetch/README.md
       - Registry cache library:
           - /registry-cache/README.md
       - Subjects library:

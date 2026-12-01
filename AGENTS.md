@@ -30,7 +30,8 @@ Put code in the package whose job it is, not the one you have open; the full tab
   written into a UCUM code, by rule; depends on no other member. `subjects/`: `dd-subjects`,
   subject classifications to suggest a field of study from; depends on no other member.
   `artefact-checks/`: `dd-artefact-checks`, a code or data folder's basics of reuse checked by
-  rule; depends on no other member.
+  rule; depends on no other member. `artefact-fetch/`: `dd-artefact-fetch`, a published
+  artefact's files downloaded safely; depends on no other member.
   `formats/`: `dd-formats`, file formats described from a pinned PRONOM release's records;
   depends on no other member. `duo/`: `dd-duo`, data use conditions from a pinned GA4GH Data Use
   Ontology release; depends on no other member.
