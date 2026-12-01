@@ -180,6 +180,13 @@
         "artefact-fetch/tests"
       ]
     },
+    "availability-statements": {
+      "component": "availability-statements",
+      "release-type": "python",
+      "exclude-paths": [
+        "availability-statements/tests"
+      ]
+    },
     "registry-cache": {
       "component": "registry-cache",
       "release-type": "python",

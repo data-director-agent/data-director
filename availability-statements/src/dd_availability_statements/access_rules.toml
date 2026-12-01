@@ -1,0 +1,88 @@
+# How a statement offers access, by phrase (README.md, "Access"). Each rule is a regular
+# expression matched without regard to case against the statement's text. Every rule that
+# matches is recorded; the statement's `access` is the first class, in CLASSES order, that any
+# matching rule names. `repository` and `linked` also come from the identifiers a statement
+# cites (identifiers.py), not only from these phrases.
+#
+# Add a rule rather than widen one, and give it an id that says what it reads.
+
+[[rule]]
+id = "deposited"
+access = "repository"
+pattern = '\b(deposited|archived|registered) (in|at|to|with)\b'
+
+[[rule]]
+id = "accession"
+access = "repository"
+pattern = '\baccession (numbers?|codes?|ids?)\b'
+
+# "available for download from the IgMAT repository", "deposited in our institutional archive".
+[[rule]]
+id = "a-repository"
+access = "repository"
+pattern = '\b(available|accessible|downloadable|obtainable|stored|hosted|archived)( for download)? (from|in|at|on|via|through) (the|a|our|an) ([\w.-]+ ){0,4}(repository|database|data ?bank|archive|data portal)\b'
+
+[[rule]]
+id = "named-repository"
+access = "repository"
+pattern = '\b(zenodo|figshare|dryad|open science framework|osf|github|gitlab|dataverse|code ocean|software heritage|gene expression omnibus|sequence read archive|arrayexpress|pride|pangaea|uk data service|mendeley data|openneuro|physionet)\b'
+
+[[rule]]
+id = "not-public"
+access = "restricted"
+pattern = '\b(cannot|could not|can ?not|are not|is not|will not) (be )?(made )?(publicly |openly |freely )?(available|shared|released|deposited)'
+
+[[rule]]
+id = "restricted"
+access = "restricted"
+pattern = '\b(restricted|controlled[- ]access|access committee|embargo(ed)?|under licen[cs]e from|confidential)\b'
+
+[[rule]]
+id = "on-request"
+access = "on_request"
+pattern = '\b(up)?on (reasonable |justified |written |formal )?request\b'
+
+[[rule]]
+id = "from-the-authors"
+access = "on_request"
+pattern = '\b(from|by contacting|contact(ing)?) the (corresponding |lead |first |senior )?authors?\b'
+
+# "are within the paper", "is included in this article", "are provided with the manuscript";
+# not any "in this paper", which a sentence about anything may contain.
+[[rule]]
+id = "in-the-paper"
+access = "within_paper"
+pattern = '\b(are|is|were|was|be)( all)?( (available|included|provided|presented|contained|reported|given|shown|found))? (with)?in (this|the) (published )?(article|paper|manuscript|publication)\b'
+
+[[rule]]
+id = "supplementary"
+access = "within_paper"
+pattern = '\b(supplementary|supporting|supplemental) (information|materials?|data|files?|tables?|datasets?)\b|\bsource data (are|is) provided\b'
+
+[[rule]]
+id = "no-custom-code"
+access = "not_applicable"
+pattern = '\bno (custom|new|bespoke|original|novel|specific) (code|software|scripts?|algorithms?|data|datasets?) (was|were|has been|have been|is|are) (used|generated|developed|created|written|produced|required)\b'
+
+[[rule]]
+id = "not-applicable"
+access = "not_applicable"
+pattern = '\bnot applicable\b|\bno (new )?(data|datasets|code)( sets)? (were|was|have been) (generated|created|collected|produced|analy[sz]ed|used)\b'
+
+# Reasons for restricting access, which UKRI asks to be given. They mark a restricted statement
+# as justified; they assign no class.
+[[reason]]
+id = "personal-data"
+pattern = '\b(privacy|personal|identifiable|identif(y|ied|ication)|anonymi[sz]|confidential(ity)?|gdpr|data protection)\b'
+
+[[reason]]
+id = "ethics-or-consent"
+pattern = '\b(ethic(s|al)|consent|participants?|patients?|human subjects?|irb|research ethics)\b'
+
+[[reason]]
+id = "third-party-or-licence"
+pattern = '\b(third[- ]part(y|ies)|licen[cs](e|ed|ing)|proprietary|commercial(ly)?|copyright|agreement)\b'
+
+[[reason]]
+id = "security-or-legal"
+pattern = '\b(security|safety|legal|law|regulat(ion|ory)|sensitive)\b'

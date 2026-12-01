@@ -1,0 +1,37 @@
+[build-system]
+requires = ["hatchling>=1.32.4"]
+build-backend = "hatchling.build"
+
+[project]
+name = "data-director-availability-statements"
+version = "0.1.0-alpha.0"
+description = "Finds a paper's data and code availability statements in its JATS full text, the identifiers they cite and how access is offered, by rule"
+readme = "README.md"
+requires-python = ">=3.14"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Joe Heffer", email = "j.heffer@sheffield.ac.uk" }]
+keywords = ["data availability", "code availability", "jats", "europe pmc", "metascience"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Science/Research",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.14",
+  "Topic :: Scientific/Engineering :: Information Analysis",
+  "Typing :: Typed",
+]
+
+# Framework-neutral (docs/specs/system.md): no workspace member is imported, so publishing this
+# library on its own is a copy.
+dependencies = ["httpx>=0.28", "lxml>=6.0"]
+
+[project.scripts]
+dd-availability-statements = "dd_availability_statements.cli:main"
+
+[project.urls]
+Homepage = "https://data-director-agent.github.io/data-director/"
+Repository = "https://github.com/data-director-agent/data-director/tree/main/availability-statements"
+Issues = "https://github.com/data-director-agent/data-director/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/dd_availability_statements"]

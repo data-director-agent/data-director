@@ -33,6 +33,7 @@ members = [
     "data-director-app",
     "data-director-artefact-checks",
     "data-director-artefact-fetch",
+    "data-director-availability-statements",
     "data-director-deposit-broker",
     "data-director-dmp-template",
     "data-director-duo",
@@ -1180,6 +1181,7 @@ dependencies = [
     { name = "data-director-app" },
     { name = "data-director-artefact-checks" },
     { name = "data-director-artefact-fetch" },
+    { name = "data-director-availability-statements" },
     { name = "data-director-deposit-broker" },
     { name = "data-director-dmp-template" },
     { name = "data-director-duo" },
@@ -1261,6 +1263,7 @@ requires-dist = [
     { name = "data-director-app", editable = "app" },
     { name = "data-director-artefact-checks", editable = "artefact-checks" },
     { name = "data-director-artefact-fetch", editable = "artefact-fetch" },
+    { name = "data-director-availability-statements", editable = "availability-statements" },
     { name = "data-director-deposit-broker", editable = "deposit-broker" },
     { name = "data-director-dmp-template", editable = "dmp-template" },
     { name = "data-director-duo", editable = "duo" },
@@ -1947,6 +1950,21 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [{ name = "httpx", specifier = ">=0.28" }]
+
+[[package]]
+name = "data-director-availability-statements"
+version = "0.1.0a0"
+source = { editable = "availability-statements" }
+dependencies = [
+    { name = "httpx" },
+    { name = "lxml" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "httpx", specifier = ">=0.28" },
+    { name = "lxml", specifier = ">=6.0" },
+]
 
 [[package]]
 name = "data-director-deposit-broker"
