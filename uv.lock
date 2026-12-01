@@ -31,6 +31,7 @@ members = [
     "data-director-agent-orchestrator-model",
     "data-director-agent-orchestrator-stub",
     "data-director-app",
+    "data-director-artefact-checks",
     "data-director-deposit-broker",
     "data-director-dmp-template",
     "data-director-duo",
@@ -1177,6 +1178,7 @@ dependencies = [
     { name = "data-director-agent-orchestrator-model" },
     { name = "data-director-agent-orchestrator-stub" },
     { name = "data-director-app" },
+    { name = "data-director-artefact-checks" },
     { name = "data-director-deposit-broker" },
     { name = "data-director-dmp-template" },
     { name = "data-director-duo" },
@@ -1257,6 +1259,7 @@ requires-dist = [
     { name = "data-director-agent-orchestrator-model", editable = "agents/orchestrator-model" },
     { name = "data-director-agent-orchestrator-stub", editable = "agents/orchestrator-stub" },
     { name = "data-director-app", editable = "app" },
+    { name = "data-director-artefact-checks", editable = "artefact-checks" },
     { name = "data-director-deposit-broker", editable = "deposit-broker" },
     { name = "data-director-dmp-template", editable = "dmp-template" },
     { name = "data-director-duo", editable = "duo" },
@@ -1930,6 +1933,11 @@ dev = [
     { name = "data-director-agent-orchestrator-stub", editable = "agents/orchestrator-stub" },
     { name = "data-director-model-broker", editable = "broker" },
 ]
+
+[[package]]
+name = "data-director-artefact-checks"
+version = "0.1.0a0"
+source = { editable = "artefact-checks" }
 
 [[package]]
 name = "data-director-deposit-broker"

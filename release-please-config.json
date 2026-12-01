@@ -173,6 +173,13 @@
         "units/tests"
       ]
     },
+    "artefact-checks": {
+      "component": "artefact-checks",
+      "release-type": "python",
+      "exclude-paths": [
+        "artefact-checks/tests"
+      ]
+    },
     "registry-cache": {
       "component": "registry-cache",
       "release-type": "python",

@@ -40,6 +40,24 @@ Records are identified at their top level: `doi` (bare and lower-case), `orcid` 
 (the ROR URL, or a grant's DOI URL or OpenAIRE project page) or `issn_l` (the journal's linking
 ISSN). They hold no integers: a publication year is text.
 
+### DOI records
+
+A DOI record also gives what someone needs to go from a paper to its data or software and back:
+
+- `licences`: each licence the record declares, once. Where DataCite gives an SPDX identifier,
+  that identifier is used, so it can be checked against the SPDX licence list
+  ([`mcp-spdx`](../mcp-spdx/README.md)). Otherwise the licence's URI is used: DataCite's
+  `rightsUri`, or Crossref's `license` URL.
+- `version`: the version the record declares (DataCite only).
+- `related`: the first 100 works the agency records as related, each with its relation as the
+  agency names it, its identifier and the identifier's type. For example, a dataset that
+  `IsSupplementTo` an article, its `IsVersionOf` and `HasVersion` versions, or an article that
+  `is-supplemented-by` a dataset. A DOI in this list is bare and lower-case, so it can be
+  compared with a paper's DOI as it is.
+
+A record that declares none of these has an empty list, or no version. That an agency records no
+link does not show that no link exists: a link may be in the paper or on the landing page only.
+
 ### Grants
 
 A grant number alone can name several funders' grants, so `resolve_grant` answers every candidate
