@@ -44,6 +44,21 @@ DOI_RECORD = {
         "publication_year": _OPTIONAL_TEXT,
         "creators": _TEXTS,
         "url": _OPTIONAL_TEXT,
+        "version": _OPTIONAL_TEXT,
+        "licences": _TEXTS,
+        "related": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "relation": _TEXT,
+                    "identifier": _TEXT,
+                    "identifier_type": _OPTIONAL_TEXT,
+                },
+                "required": ["relation", "identifier", "identifier_type"],
+                "additionalProperties": False,
+            },
+        },
     },
     "required": [
         "doi",
@@ -54,6 +69,9 @@ DOI_RECORD = {
         "publication_year",
         "creators",
         "url",
+        "version",
+        "licences",
+        "related",
     ],
     "additionalProperties": False,
 }
@@ -130,8 +148,9 @@ def get_doi_tool(agency: str) -> Tool:
         name="get_doi",
         description=(
             f"The record {agency} holds for a DOI: title, resource type, publisher, publication "
-            f"year, first 25 creators and landing URL. A DOI that {agency} did not register is "
-            "not found here: no records."
+            "year, first 25 creators, landing URL, version, licences and the first 100 related "
+            "works (such as the article a dataset supplements, or its other versions). A DOI "
+            f"that {agency} did not register is not found here: no records."
         ),
         input_schema=string_input("doi", "A DOI, bare (10.xxxx/...) or as a doi.org URL."),
         output_schema=records_schema(DOI_RECORD),
