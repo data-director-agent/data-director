@@ -194,6 +194,13 @@
         "availability-statements/tests"
       ]
     },
+    "reuse-survey": {
+      "component": "reuse-survey",
+      "release-type": "python",
+      "exclude-paths": [
+        "reuse-survey/tests"
+      ]
+    },
     "registry-cache": {
       "component": "registry-cache",
       "release-type": "python",
