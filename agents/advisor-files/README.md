@@ -1,6 +1,6 @@
 # advisor.files
 
-**Alpha** (`0.3.0a1`), a model-backed alpha ([Agents](../../docs/specs/agents.md), invariant 14):
+**Alpha** (`0.4.0a1`), a model-backed alpha ([Agents](../../docs/specs/agents.md), invariant 14):
 it does not yet do the File Archivist's real work, and its model only writes a summary beside the
 rules' findings.
 
@@ -44,6 +44,16 @@ Whether a format is open (publicly specified and readable without proprietary so
 agent's own judgement, not PRONOM's, which does not say: the `open` table of `formats.yaml` gives
 it for each PUID it lists. A format PRONOM describes but the table does not list has no
 `open_format`, rather than a guess.
+
+Beside each PRONOM record it cites, the assessment also cites the Library of Congress's format
+descriptions that list the same PUID
+([`dd-format-sustainability`](../../format-sustainability/README.md), #1656): LoC's text on the
+format's disclosure, licensing and patents, transparency and its other sustainability factors,
+which is what a person checking the judgement would read. They are cited, not weighed: the
+judgement still comes from `formats.yaml`. They are built where the agent is installed, never
+committed (`dd-sources prepare` builds them as the source `loc-fdd`), and cited under the label of
+the month they were retrieved, such as `loc-fdd:2026-12`; no deployment pins a copy, so the source
+check reports such evidence as unresolved. Where they are not built, only PRONOM is cited.
 
 A file with no PRONOM identifier is identified by extension only, as before: the `extensions`
 table of `formats.yaml` is looked up by the media type the inventory gives, then by the file
@@ -100,8 +110,8 @@ The model changes no finding: each format and each check is decided by the rules
   terms or instructions inside one.
 - It does not weigh the inventory's table fields, and it judges whether a format is open only for
   the PRONOM identifiers in `formats.yaml`.
-- It does not yet add the Library of Congress's sustainability notes on a format, which #952
-  adopted for later, as links only.
+- It cites the Library of Congress's sustainability notes on a format only where they are built
+  and list the format's PUID, and does not weigh them in its judgement.
 - It does not suggest conversions, check that files open, or version them.
 
 The real archivist is TODO(#354).
@@ -112,6 +122,10 @@ The real archivist is TODO(#354).
   [`dd-formats`](../../formats/README.md): contains public sector information licensed under the
   [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/).
   Source: The National Archives, PRONOM.
+- **Library of Congress, Sustainability of Digital Formats**, through
+  [`dd-format-sustainability`](../../format-sustainability/README.md): built where the agent is
+  installed and never redistributed, as the Library states no terms of use (#952, #1656).
+  Source: Library of Congress, Sustainability of Digital Formats.
 - `formats.yaml` is this agent's own, under the MIT licence with the code.
 
 ## Run it
