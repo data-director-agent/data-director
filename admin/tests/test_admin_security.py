@@ -121,9 +121,12 @@ def test_the_filters_narrow_the_list() -> None:
 def test_a_window_the_page_does_not_offer_is_the_default() -> None:
     system = FakeSystem()
     open_client(system).get("/security", params={"days": "9999"})
-    assert system.commands and str(int((NOW - timedelta(days=1)).timestamp()))[:4] in " ".join(
-        system.commands[0]
-    )
+    assert system.commands
+    # The page reads the real clock, so the window is checked by its length, not its dates.
+    command = list(system.commands[0])
+    since, until = (int(command[command.index(flag) + 1][1:]) for flag in ("--since", "--until"))
+    window = timedelta(days=security_events.WINDOWS[0]).total_seconds()
+    assert 0 <= until - since - window <= 1  # journal_command rounds `--until` up a second
     assert security_events.read(AdminSettings(systemd=True), system, 7, NOW).days == 7
 
 
