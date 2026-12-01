@@ -19,8 +19,12 @@ Director, so it can be published on its own.
 Each tool answers `structuredContent` `{"records": [...]}`, valid against its `outputSchema`:
 
 - **Found:** the record: `id`, `doi`, `name`, `abbreviation`, `registry`, `record_type`,
-  `status`, `description`, `homepage`, `subjects`, `domains`, `url` and `licence`. `id` is the
-  field a client identifies the record by. Both routes give the same record.
+  `status`, `description`, `homepage`, `subjects`, `domains`, `url` and `licence`. A database
+  record also carries what FAIRsharing's curators record about it: `access_condition`,
+  `access_notes`, `deposition_condition`, `deposition_notes`, `curation`,
+  `pre_publication_review`, and `re3data_ids`, the re3data records it cross-references. Each is
+  null or empty where FAIRsharing records nothing. `id` is the field a client identifies the
+  record by. Both routes give the same record.
 - **Not found:** no records.
 - **Error** (`isError`): the input is not an identifier, FAIRsharing could not be asked (busy
   or failing services are retried twice), or `search_records` was called on a server with no
@@ -56,7 +60,7 @@ uv run dd-mcp-fairsharing serve --port 8311   # MCP at http://127.0.0.1:8311/fai
 
 ## Not yet
 
-- The advisers still use their own clients. Moving them onto this server needs the A2A-or-MCP
-  decision (#280) and a check that the harness derives the same evidence hash from a record the
-  gateway recorded as from the adviser's own projection.
+- `advisor.repository` reads a database record through the Data Director's tool gateway with
+  `get_record`. `advisor.standards` and `advisor.policy` still use their own clients
+  (TODO(#1143)).
 - Caching (#327).
