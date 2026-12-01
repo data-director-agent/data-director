@@ -54,7 +54,7 @@
   },
   "overrides": {
     "eslint-plugin-jsx-a11y": {
-      "eslint": "10.14.0"
+      "eslint": "$eslint"
     },
     "minimatch": "^11.0.5"
   }
