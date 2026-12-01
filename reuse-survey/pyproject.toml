@@ -24,7 +24,6 @@ classifiers = [
 # Framework-neutral (docs/specs/system.md): it joins four contract-free members and imports
 # nothing else of the Data Director.
 dependencies = [
-  "httpx>=0.28",
   # A paper's availability statements, from its JATS full text.
   "data-director-availability-statements",
   # A published artefact's files, downloaded safely.
@@ -42,6 +41,10 @@ dd-reuse-survey = "dd_reuse_survey.cli:main"
 Homepage = "https://data-director-agent.github.io/data-director/"
 Repository = "https://github.com/data-director-agent/data-director/tree/main/reuse-survey"
 Issues = "https://github.com/data-director-agent/data-director/issues"
+
+# What the tests use: httpx's mock transport, standing in for every service.
+[dependency-groups]
+dev = ["httpx>=0.28"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/dd_reuse_survey"]
