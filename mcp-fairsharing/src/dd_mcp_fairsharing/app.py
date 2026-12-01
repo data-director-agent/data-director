@@ -38,8 +38,8 @@ class _Asgi:
         await self.handle(scope, receive, send)
 
 
-def create_app(tools: Tools, hosts: Sequence[str] = LOOPBACK) -> Starlette:
-    """The application serving `tools`, reached under any of `hosts`."""
+def server(tools: Tools) -> Server[Any]:
+    """The MCP server that lists `tools` and answers their calls, each in a worker thread."""
 
     async def list_tools(
         _ctx: ServerRequestContext[Any, Any], _params: types.PaginatedRequestParams | None
@@ -51,8 +51,13 @@ def create_app(tools: Tools, hosts: Sequence[str] = LOOPBACK) -> Starlette:
     ) -> types.CallToolResult:
         return await anyio.to_thread.run_sync(tools.call, params.name, dict(params.arguments or {}))
 
+    return Server(tools.name, on_list_tools=list_tools, on_call_tool=call_tool)
+
+
+def create_app(tools: Tools, hosts: Sequence[str] = LOOPBACK) -> Starlette:
+    """The application serving `tools`, reached under any of `hosts`."""
     manager = StreamableHTTPSessionManager(
-        app=Server(tools.name, on_list_tools=list_tools, on_call_tool=call_tool),
+        app=server(tools),
         json_response=True,
         stateless=True,
         security_settings=TransportSecuritySettings(

@@ -1671,6 +1671,7 @@ model = [
 [package.dev-dependencies]
 dev = [
     { name = "data-director-harness" },
+    { name = "data-director-mcp-fairsharing" },
 ]
 
 [package.metadata]
@@ -1686,7 +1687,10 @@ requires-dist = [
 provides-extras = ["model", "eval"]
 
 [package.metadata.requires-dev]
-dev = [{ name = "data-director-harness", editable = "harness" }]
+dev = [
+    { name = "data-director-harness", editable = "harness" },
+    { name = "data-director-mcp-fairsharing", editable = "mcp-fairsharing" },
+]
 
 [[package]]
 name = "data-director-agent-advisor-rights"

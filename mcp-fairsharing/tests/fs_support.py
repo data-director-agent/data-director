@@ -17,6 +17,7 @@ from dd_mcp_fairsharing.tools import Tools
 
 DATA = Path(__file__).with_name("data")
 RECORD_ID = "FAIRsharing.abc123"
+DATABASE_ID = "FAIRsharing.db0001"
 LOGIN = ("someone@example.org", "not-a-real-password")
 seen: list[httpx.Request] = []
 
@@ -29,6 +30,12 @@ def served(request: httpx.Request) -> httpx.Response:
             return httpx.Response(
                 200,
                 content=(DATA / "public-record.json").read_bytes(),
+                headers={"content-type": "application/json"},
+            )
+        if path.lstrip("/") == DATABASE_ID:
+            return httpx.Response(
+                200,
+                content=(DATA / "public-database.json").read_bytes(),
                 headers={"content-type": "application/json"},
             )
         return httpx.Response(200, text="<html></html>", headers={"content-type": "text/html"})

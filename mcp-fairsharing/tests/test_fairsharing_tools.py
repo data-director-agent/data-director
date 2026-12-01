@@ -7,7 +7,7 @@ from typing import Any
 
 import httpx
 import pytest
-from fs_support import RECORD_ID, client, registry, seen
+from fs_support import DATABASE_ID, RECORD_ID, client, registry, seen
 from jsonschema import Draft202012Validator
 
 from dd_mcp_fairsharing.client import record_id
@@ -49,6 +49,24 @@ def test_a_record_is_found_by_any_form_of_its_identifier(value: str) -> None:
     assert record["subjects"] == ["Metadata"]
     assert record["url"] == "https://fairsharing.org/FAIRsharing.abc123"
     assert "CC BY-SA" in record["licence"]
+
+
+def test_a_database_record_carries_its_curated_conditions_and_re3data_links() -> None:
+    [record] = records(registry(), "get_record", {"id": DATABASE_ID})
+    assert record["record_type"] == "repository"
+    assert record["access_condition"] == "controlled"
+    assert record["deposition_condition"] == "controlled"
+    assert record["deposition_notes"]
+    assert record["curation"] == "manual"
+    assert record["pre_publication_review"] == "yes"
+    assert record["re3data_ids"] == ["r3d100000001", "r3d100000002"]
+
+
+def test_a_record_with_no_conditions_states_none() -> None:
+    [record] = records(registry(), "get_record", {"id": RECORD_ID})
+    assert record["access_condition"] is None
+    assert record["deposition_condition"] is None
+    assert record["re3data_ids"] == []
 
 
 def test_a_record_needs_no_account() -> None:

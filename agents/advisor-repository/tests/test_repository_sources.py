@@ -1,5 +1,5 @@
 """Reading re3data and FAIRsharing: the record parsers, the pinned re3data export, FAIRsharing's
-live route over a mocked transport, its committed snapshot and the factory."""
+committed snapshot and the factory. FAIRsharing's tool server is in `test_repository_gateway.py`."""
 
 from __future__ import annotations
 
@@ -19,7 +19,6 @@ from dd_agent_advisor_repository import assess, factory, registry
 from dd_agent_advisor_repository.classes import Affiliation, Answer
 from dd_agent_advisor_repository.datacite import DataciteRegistry, Registries
 from dd_agent_advisor_repository.explain import ModelExplainer, TemplateExplainer
-from dd_agent_advisor_repository.live import FairsharingLive
 from dd_agent_advisor_repository.records import from_fairsharing_json, from_re3data_xml
 from dd_agent_advisor_repository.retrieve import find_by_name
 from dd_agent_advisor_repository.snapshot import (
@@ -121,34 +120,6 @@ def test_a_fairsharing_database_record_keeps_its_conditions() -> None:
     assert record.re3data_ids == ["r3d100010230"]
     assert record.subjects == ["Demographics", "Economics"]
     assert from_fairsharing_json({"name": "no DOI"}) is None
-
-
-# --- live routes ------------------------------------------------------------------------------
-
-
-def _client(handler: httpx.MockTransport) -> httpx.Client:
-    return httpx.Client(transport=handler)
-
-
-def test_a_failing_live_route_raises_registry_unavailable() -> None:
-    def refuse(request: httpx.Request) -> httpx.Response:
-        raise httpx.ConnectError("refused", request=request)
-
-    with pytest.raises(RegistryUnavailable):
-        FairsharingLive(_client(httpx.MockTransport(refuse))).fetch("FAIRsharing.1ky0cs")
-
-
-def test_live_fairsharing_fetch_reads_the_public_record_route() -> None:
-    def handler(request: httpx.Request) -> httpx.Response:
-        assert request.headers["accept"] == "application/json"
-        if request.url.path == "/FAIRsharing.1ky0cs":
-            return httpx.Response(200, json=FAIRSHARING_JSON)
-        return httpx.Response(200, text="<html></html>", headers={"content-type": "text/html"})
-
-    live = FairsharingLive(_client(httpx.MockTransport(handler)))
-    record = live.fetch("FAIRsharing.1ky0cs")
-    assert record is not None and record.name == "UK Data Service"
-    assert live.fetch("FAIRsharing.unknown") is None
 
 
 # --- the pinned re3data export ---------------------------------------------------------------
@@ -344,11 +315,12 @@ def test_the_model_explainer_is_on_by_default_and_says_how_to_run_without_it() -
     assert agent.spec.models
 
 
-def test_live_retrieval_asks_fairsharing_and_keeps_its_snapshot_as_fallback() -> None:
-    agent = factory.build({"DD_REPOSITORY_RETRIEVAL": "live", factory.SWITCH: "template"})
+def test_the_retired_live_route_is_a_configuration_error_that_names_the_grant() -> None:
+    with pytest.raises(ConfigError, match="tool_servers"):
+        factory.build({"DD_REPOSITORY_RETRIEVAL": "live", factory.SWITCH: "template"})
+    agent = factory.build({"DD_REPOSITORY_RETRIEVAL": "snapshot", factory.SWITCH: "template"})
     assert isinstance(agent.repositories, Registries)
-    assert isinstance(agent.databases, FairsharingLive)
-    assert isinstance(agent.databases_fallback, FairsharingSnapshot)
+    assert isinstance(agent.databases, FairsharingSnapshot)
 
 
 def test_the_model_explainer_is_declared_on_the_spec() -> None:

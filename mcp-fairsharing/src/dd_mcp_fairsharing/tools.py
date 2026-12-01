@@ -41,6 +41,13 @@ RECORD = {
         "domains": _TEXTS,
         "url": _TEXT,
         "licence": _TEXT,
+        "access_condition": _OPTIONAL_TEXT,
+        "access_notes": _OPTIONAL_TEXT,
+        "deposition_condition": _OPTIONAL_TEXT,
+        "deposition_notes": _OPTIONAL_TEXT,
+        "curation": _OPTIONAL_TEXT,
+        "pre_publication_review": _OPTIONAL_TEXT,
+        "re3data_ids": _TEXTS,
     },
     "required": [
         "id",
@@ -56,6 +63,13 @@ RECORD = {
         "domains",
         "url",
         "licence",
+        "access_condition",
+        "access_notes",
+        "deposition_condition",
+        "deposition_notes",
+        "curation",
+        "pre_publication_review",
+        "re3data_ids",
     ],
     "additionalProperties": False,
 }
@@ -77,8 +91,9 @@ GET_RECORD = Tool(
     name="get_record",
     description=(
         "The FAIRsharing record for an identifier: name, abbreviation, registry, record type, "
-        "status, description, homepage, subjects and domains. No records if FAIRsharing has no "
-        "such record. Needs no account."
+        "status, description, homepage, subjects and domains; for a database, its curated access, "
+        "deposit and curation conditions and the re3data records it cross-references. No records "
+        "if FAIRsharing has no such record. Needs no account."
     ),
     input_schema={
         "type": "object",

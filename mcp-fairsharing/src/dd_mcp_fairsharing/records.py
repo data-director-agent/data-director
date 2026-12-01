@@ -39,6 +39,17 @@ class Record(BaseModel):
     record_type: str | None = None
     subjects: list[str] = Field(default_factory=list)
     domains: list[str] = Field(default_factory=list)
+    access_condition: str | None = None
+    """How the data a database holds can be reached (`open`, `controlled`, ...), as curated."""
+    access_notes: str | None = None
+    deposition_condition: str | None = None
+    """Who may deposit in a database (`open`, `controlled`, `not applicable`), as curated."""
+    deposition_notes: str | None = None
+    curation: str | None = None
+    pre_publication_review: str | None = None
+    """Whether a database gives reviewers access before publication (`yes`, `no`)."""
+    re3data_ids: list[str] = Field(default_factory=list)
+    """The re3data records (`r3d...`) FAIRsharing cross-references, sorted."""
 
     def document(self) -> dict[str, Any]:
         return self.model_dump(mode="json")
@@ -58,6 +69,24 @@ def _text(value: Any) -> str | None:
     return value if isinstance(value, str) and value.strip() else None
 
 
+def _condition(value: Any) -> tuple[str | None, str | None]:
+    """A curated condition's type and notes, from `{"type": ..., "notes": ...}`."""
+    if not isinstance(value, dict):
+        return None, None
+    return _text(value.get("type")), _text(value.get("notes"))
+
+
+def _re3data_ids(references: Any) -> list[str]:
+    """The re3data identifiers among a record's cross-references, without the `re3data:` prefix."""
+    wanted = references if isinstance(references, list) else []
+    found = {
+        str(ref.get("name") or "").removeprefix("re3data:")
+        for ref in wanted
+        if isinstance(ref, dict) and ref.get("portal") == "re3data"
+    }
+    return sorted(i for i in found if i)
+
+
 def _record(
     numeric: str,
     meta: dict[str, Any],
@@ -69,6 +98,9 @@ def _record(
 ) -> Record:
     doi = _text(meta.get("doi"))
     ident = doi.removeprefix(DOI_PREFIX) if doi and doi.startswith(DOI_PREFIX) else numeric
+    access, access_notes = _condition(meta.get("data_access_condition"))
+    deposition, deposition_notes = _condition(meta.get("data_deposition_condition"))
+    curation = meta.get("data_curation")
     return Record(
         id=ident,
         url=PUBLIC_RECORD_URL.format(id=ident),
@@ -82,6 +114,13 @@ def _record(
         record_type=_text(record_type),
         subjects=_labels(tags.get("subjects")),
         domains=_labels(tags.get("domains")),
+        access_condition=access,
+        access_notes=access_notes,
+        deposition_condition=deposition,
+        deposition_notes=deposition_notes,
+        curation=_text(curation.get("type")) if isinstance(curation, dict) else None,
+        pre_publication_review=_text(meta.get("data_access_for_pre_publication_review")),
+        re3data_ids=_re3data_ids(meta.get("cross_references")),
     )
 
 

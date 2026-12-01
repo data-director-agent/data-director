@@ -27,9 +27,20 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from dd_agent_advisor_repository import registry
-from dd_agent_advisor_repository.live import FairsharingLive
-from dd_agent_advisor_repository.records import FAIRSHARING_RECORD_URL
+from dd_agent_advisor_repository.records import (
+    FAIRSHARING_RECORD_URL,
+    DatabaseRecord,
+    from_fairsharing_json,
+)
 from dd_agent_advisor_repository.snapshot import FAIRSHARING_SNAPSHOT, FairsharingSnapshot
+from dd_sdk.registry.fairsharing import FairsharingClient
+
+
+def fetch(api: FairsharingClient, fairsharing_id: str) -> DatabaseRecord | None:
+    """One record from FAIRsharing's public route, which needs no account. The agent itself never
+    asks FAIRsharing: it reads this snapshot, or the FAIRsharing tool server (`gateway.py`)."""
+    got = api.get_json(FAIRSHARING_RECORD_URL.format(id=fairsharing_id))
+    return from_fairsharing_json(got.value) if got.value is not None else None
 
 
 def wanted(held: Iterable[str], cited: Iterable[str]) -> list[str]:
@@ -57,10 +68,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         if r.fairsharing_id
     ]
     wanted_ids = wanted(FairsharingSnapshot().records, cited)
-    live = FairsharingLive()
+    api = FairsharingClient(follow_redirects=True)
     databases, missing = [], []
     for fid in wanted_ids:
-        db = live.fetch(fid)
+        db = fetch(api, fid)
         if db is None:
             missing.append(fid)
         else:
