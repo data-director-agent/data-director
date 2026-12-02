@@ -25,7 +25,7 @@
       "input_schema": "0000000000000000000000000000000000000000000000000000000000000008",
       "invocation_id": "01900000-0000-7000-8000-000000000003",
       "outcome": {
-        "statement": "Your draft metadata record already meets 6 of 9 checks (F 2/3, I 1/2, R 3/4). Next: Add keywords, preferably terms from a controlled vocabulary used in your discipline. No model is configured, so each recommendation is the rule table's own. It has 3 of 5 stars of open data. Next: Give the dataset a persistent identifier, such as a DOI, so that others can point to it. This is not a FAIRness evaluation.",
+        "statement": "Your draft metadata record already meets 6 of 9 checks (F 2/3, I 1/2, R 3/4). Next: Add keywords, preferably terms from a controlled vocabulary used in your discipline. No model is configured, so each recommendation is the rule table's own. As open data, it rates 3 of 5 stars. Next: Give the dataset a persistent identifier, such as a DOI, so that others can point to it. This is not a FAIRness evaluation.",
         "status": "succeeded"
       },
       "payload": {
@@ -247,7 +247,7 @@
       "input_schema": "0000000000000000000000000000000000000000000000000000000000000008",
       "invocation_id": "01900000-0000-7000-8000-000000000005",
       "outcome": {
-        "statement": "Your draft metadata record already meets 6 of 9 checks (F 2/3, I 1/2, R 3/4). Next: Add keywords, preferably terms from a controlled vocabulary used in your discipline. No model is configured, so each recommendation is the rule table's own. It has 3 of 5 stars of open data. Next: Give the dataset a persistent identifier, such as a DOI, so that others can point to it. This is not a FAIRness evaluation.",
+        "statement": "Your draft metadata record already meets 6 of 9 checks (F 2/3, I 1/2, R 3/4). Next: Add keywords, preferably terms from a controlled vocabulary used in your discipline. No model is configured, so each recommendation is the rule table's own. As open data, it rates 3 of 5 stars. Next: Give the dataset a persistent identifier, such as a DOI, so that others can point to it. This is not a FAIRness evaluation.",
         "status": "succeeded"
       },
       "parent_invocation_id": "01900000-0000-7000-8000-000000000006",
