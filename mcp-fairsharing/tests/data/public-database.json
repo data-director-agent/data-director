@@ -1,0 +1,28 @@
+{
+  "id": 5678,
+  "name": "Example Survey Archive",
+  "abbreviation": "ESA",
+  "registry": "Database",
+  "type": "repository",
+  "metadata": {
+    "doi": "10.25504/FAIRsharing.db0001",
+    "name": "Example Survey Archive",
+    "abbreviation": "ESA",
+    "status": "ready",
+    "description": "A made-up database record shaped like FAIRsharing's public route, for tests.",
+    "homepage": "https://example.org/esa",
+    "data_access_condition": {"type": "controlled", "notes": "Some collections need an approved application."},
+    "data_deposition_condition": {"type": "controlled", "notes": "Deposits are reviewed before acceptance."},
+    "data_curation": {"type": "manual"},
+    "data_access_for_pre_publication_review": "yes",
+    "cross_references": [
+      {"portal": "re3data", "name": "re3data:r3d100000002"},
+      {"portal": "re3data", "name": "re3data:r3d100000001"},
+      {"portal": "Wikidata", "name": "Q0"}
+    ]
+  },
+  "tags": {
+    "subjects": [{"label": "Social Science"}],
+    "domains": []
+  }
+}

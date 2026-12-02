@@ -22,7 +22,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from dd_agent_advisor_repository import aliases, assess, choose, given, institution, rank
+from dd_agent_advisor_repository import aliases, assess, choose, gateway, given, institution, rank
 from dd_agent_advisor_repository.classes import (
     CandidateBasis,
     RepositoryCandidate,
@@ -33,7 +33,7 @@ from dd_agent_advisor_repository.classes import (
     UnlistedRepository,
 )
 from dd_agent_advisor_repository.explain import Explainer, Item, Rationale, TemplateExplainer
-from dd_agent_advisor_repository.records import DatabaseRecord, Re3dataRecord
+from dd_agent_advisor_repository.records import Re3dataRecord
 from dd_agent_advisor_repository.retrieve import Databases, Repositories
 from dd_sdk.agent import AgentResult, AgentSpec, Derived, RunContext, abstain
 from dd_sdk.contract.classes import ClassSchema
@@ -48,22 +48,21 @@ from dd_sdk.contract.models import (
     ReasonCode,
 )
 from dd_sdk.evidence import DOCUMENT_CANONICALISATION, HASH_ALGORITHM
-from dd_sdk.registry import RegistryUnavailable, SnapshotRef, provenance
+from dd_sdk.registry import RegistryUnavailable, SnapshotRef
 from dd_sdk.tracing import retrieval_span
 
 
 class _Retrieved:
     """The records one run retrieved, and which copy of each registry answered."""
 
-    def __init__(self, re3data_ref: SnapshotRef) -> None:
+    def __init__(self, re3data_ref: SnapshotRef, databases: gateway.Found) -> None:
         self.re3data_ref = re3data_ref
         self.repositories: dict[str, Re3dataRecord] = {}
         # The copy each record was read from: re3data's export, or DataCite's snapshot.
         self.refs: dict[str, SnapshotRef] = {}
-        # Each FAIRsharing record with the copy that answered for it: the live route may fail
-        # part-way through a run, after which the snapshot answers.
-        self.databases: dict[str, tuple[DatabaseRecord, SnapshotRef]] = {}
-        self.databases_down = False
+        # Each FAIRsharing record with the route it came by: the gateway may fail part-way
+        # through a run, after which the snapshot answers.
+        self.databases = databases
         # Each name given (mandated or asked about) that several records bear, with their
         # identifiers.
         self.ambiguous: dict[str, list[str]] = {}
@@ -74,7 +73,7 @@ class _Retrieved:
     def summary(self) -> str:
         refs = [self.re3data_ref.as_string()]
         refs += sorted({r.as_string() for r in self.refs.values()} - set(refs))
-        refs += sorted({ref.as_string() for _, ref in self.databases.values()})
+        refs += sorted(self.databases.refs())
         return "; ".join(refs)
 
 
@@ -147,8 +146,7 @@ def _items(chosen: list[choose.Chosen], got: _Retrieved, needs: RepositoryNeeds)
     """What the explainer is told about each candidate chosen."""
     items: list[Item] = []
     for record, basis, _, reasons in chosen:
-        pair = got.databases.get(record.fairsharing_id or "")
-        cross = pair[0] if pair else None
+        cross = got.databases.get(record.fairsharing_id)
         items.append(
             Item(
                 record=record,
@@ -162,7 +160,11 @@ def _items(chosen: list[choose.Chosen], got: _Retrieved, needs: RepositoryNeeds)
 
 
 def _candidate(
-    item: Item, score: float | None, reasons: tuple[str, ...], rationale: Rationale
+    item: Item,
+    score: float | None,
+    reasons: tuple[str, ...],
+    rationale: Rationale,
+    databases: gateway.Found,
 ) -> RepositoryCandidate:
     grounded = [
         GroundingRef(source_id=item.record.identifier, content_hash=item.record.content_hash())
@@ -175,12 +177,7 @@ def _candidate(
             )
         )
     if item.database is not None:
-        grounded.append(
-            GroundingRef(
-                source_id=item.database.fairsharing_id,
-                content_hash=item.database.content_hash(),
-            )
-        )
+        grounded.append(databases.ref(item.database))
     return RepositoryCandidate(
         basis=item.basis,
         score=score,
@@ -228,6 +225,7 @@ class RepositoryAgent:
         accepts=(ClassSchema.of(RepositoryNeeds),),
         grounding_mode=GroundingMode.RETRIEVAL,
         payload=ClassSchema.of(RepositoryOptions),
+        tools=gateway.USES,
         derivations={
             "candidates.assigns_pids": Derived(Derivation.REGISTRY),
             "candidates.commercial": Derived(Derivation.REGISTRY),
@@ -251,11 +249,11 @@ class RepositoryAgent:
         repositories: Repositories,
         databases: Databases | None = None,
         explainer: Explainer | None = None,
-        databases_fallback: Databases | None = None,
     ) -> None:
+        """`databases` is the committed copy of FAIRsharing's records, which answers when the
+        deployment grants no FAIRsharing tool server or the server fails (`gateway.py`)."""
         self.repositories = repositories
         self.databases = databases
-        self.databases_fallback = databases_fallback
         self.explainer = explainer or TemplateExplainer()
 
     # --- retrieval ------------------------------------------------------------------------
@@ -300,8 +298,8 @@ class RepositoryAgent:
             got.repositories[record.identifier] = record
             got.refs[record.identifier] = source.snapshot_of(record)
         for record in got.repositories.values():
-            if record.fairsharing_id and record.fairsharing_id not in got.databases:
-                self._database(record.fairsharing_id, got)
+            if record.fairsharing_id:
+                got.databases.fetch(record.fairsharing_id)
         for rid, repository in got.repositories.items():
             with retrieval_span(ctx.tracer, rid, repository.content_hash()):
                 pass
@@ -312,34 +310,8 @@ class RepositoryAgent:
                 ):
                     pass
         # A FAIRsharing record by its own identifier, as the candidate cites it, not as re3data
-        # wrote it (#741).
-        for database, _ in got.databases.values():
-            with retrieval_span(ctx.tracer, database.fairsharing_id, database.content_hash()):
-                pass
-
-    def _database(self, fairsharing_id: str, got: _Retrieved) -> None:
-        """Fetch the FAIRsharing record re3data cross-references. Optional: if FAIRsharing cannot
-        be asked, the candidate stands on its re3data record alone."""
-        if self.databases is not None and not got.databases_down:
-            try:
-                # Which copy answered: FAIRsharing itself or the local cache of its live route.
-                with provenance.observed() as origins:
-                    record = self.databases.fetch(fairsharing_id)
-            except RegistryUnavailable:
-                got.databases_down = True
-            else:
-                if record is not None:
-                    ref = origins.ref(fairsharing_id, self.databases.snapshot_ref())
-                    got.databases[fairsharing_id] = (record, ref)
-                return
-        if self.databases_fallback is not None:
-            try:
-                record = self.databases_fallback.fetch(fairsharing_id)
-            except RegistryUnavailable:
-                return
-            if record is not None:
-                ref = self.databases_fallback.snapshot_ref()
-                got.databases[fairsharing_id] = (record, SnapshotRef(label=ref.label, stale=True))
+        # wrote it (#741); one the gateway returned is recorded by the conductor.
+        got.databases.spans(ctx)
 
     # --- assembly -------------------------------------------------------------------------
 
@@ -357,7 +329,7 @@ class RepositoryAgent:
 
         source = institution.wrap(self.repositories, needs.institution_repositories)
         try:
-            got = _Retrieved(source.snapshot_ref())
+            got = _Retrieved(source.snapshot_ref(), gateway.Found(self.databases, ctx.tools))
             named, matches, hits = self._from_re3data(project, source, got)
         except RegistryUnavailable as exc:
             return abstain(
@@ -392,7 +364,7 @@ class RepositoryAgent:
         explanation = self.explainer.explain(needs, items, ctx)
 
         candidates = [
-            _candidate(item, score, reasons, rationale)
+            _candidate(item, score, reasons, rationale, got.databases)
             for item, (_, _, score, reasons), rationale in zip(
                 items, chosen, explanation.rationales, strict=True
             )
@@ -405,6 +377,7 @@ class RepositoryAgent:
         statement = choose.statement(
             needs, candidates, len(evidence), got, named, ranked, shortlisted
         )
+        statement += got.databases.said()
         if project.from_inventory is not None:
             statement += project.from_inventory.said()
         statement += " The researcher chooses; human review is required. " + source.credit()
@@ -449,18 +422,5 @@ class RepositoryAgent:
                 out.append(_vouched(repository, now))
         # Keyed by the record's own identifier, which the candidate grounds on: re3data may cite
         # it in another case (FAIRsharing.d6pe1f for FAIRsharing.d6Pe1f, #741).
-        for _, (database, ref) in sorted(got.databases.items()):
-            if database.fairsharing_id in cited - {e.source_id for e in out}:
-                out.append(
-                    EvidenceItem(
-                        source_id=database.fairsharing_id,
-                        source_uri=database.source_uri,
-                        retrieved_at=ref.retrieved_at or now,
-                        snapshot_ref=ref.as_string(),
-                        hash_algorithm=HASH_ALGORITHM,
-                        canonicalisation=DOCUMENT_CANONICALISATION,
-                        content_hash=database.content_hash(),
-                        content=database.document(),
-                    )
-                )
+        out += got.databases.evidence(cited - {e.source_id for e in out}, now)
         return out

@@ -202,6 +202,10 @@ nav:
           - /artefact-checks/README.md
       - Artefact fetch library:
           - /artefact-fetch/README.md
+      - Availability statements library:
+          - /availability-statements/README.md
+      - Reuse survey:
+          - /reuse-survey/README.md
       - Registry cache library:
           - /registry-cache/README.md
       - Subjects library:

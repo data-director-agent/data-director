@@ -58,7 +58,8 @@ own.
 `RepositoryOptions` holds one candidate per repository. A candidate names its records only in
 `grounded_on`: first its registry record, re3data's, cited by the record's own DOI, or, for a
 repository re3data does not list, DataCite's, cited by its address in DataCite's API; then the
-FAIRsharing database record that re3data cross-references, when there is one; and what the
+FAIRsharing database record that re3data cross-references, when there is one, as
+`tool:fairsharing/<id>` when it came through the tool gateway; and what the
 deployment's profile vouches for, when it names the repository (*The deployment's own
 repositories* below). What the reader is shown about the repository is the
 evidence `content` of those records ([Evidence and grounding](../../docs/specs/grounding.md)). The candidate adds:
@@ -168,14 +169,10 @@ repository or makes a judgement:
 
 ## Configuration
 
-- `DD_REPOSITORY_RETRIEVAL`: how FAIRsharing's database records are read: `snapshot` (the
-  default) or `live`. The live route is public and needs no account; when it fails the agent falls
-  back to the snapshot, marked stale. re3data is always read from the pinned registry.
-- `DD_REGISTRY_CACHE_DIR`: where the live route keeps its local cache of FAIRsharing's answers
-  (in memory when unset); `DD_REGISTRY_CACHE_TTL_RECORD`, `_SEARCH` and `_MISSING` set how many
-  seconds an answer is used without asking again
-  ([example](../../config/examples/agents.env)). A record from the cache is cited as
-  `fairsharing:cache`, and as stale when FAIRsharing could not be asked.
+- FAIRsharing's database records are not chosen by a variable: the institutional profile grants
+  the agent the `fairsharing` tool server, or does not (*Sources* below). The retired
+  `DD_REPOSITORY_RETRIEVAL=live` stops `serve` at start-up with an error that says so; `snapshot`
+  is still accepted.
 - `DD_REPOSITORY_EXPLAINER`: `model` (the default; `anthropic` is its older name) or `template`,
   which calls no model and needs no key. The provider, model and key are set as for every advisor
   ([AI models](../../docs/guide/operations/ai-models.md)). With the model on, the agent's card
@@ -265,7 +262,17 @@ re3data cross-references for the repositories the agent was first tested on. It 
 both `sources.yaml` files. Rebuild it with
 `uv run python agents/advisor-repository/scripts/build_fairsharing_snapshot.py`, then pin the new
 file. Most repositories in the registry have no record in it. Their candidates stand on re3data
-alone unless `DD_REPOSITORY_RETRIEVAL=live`: TODO(#487).
+alone unless the deployment grants the FAIRsharing tool server: TODO(#487).
+
+The agent never asks FAIRsharing itself (`gateway.py`). When the profile grants it the
+`fairsharing` server (`tool_servers`), which [`mcp-fairsharing`](../../mcp-fairsharing/README.md)
+serves and the deployment lists in `DD_TOOLS_CONFIG`, each record re3data cross-references is
+read with `get_record` through the harness's tool gateway
+([Agents](../../docs/specs/agents.md#tools-mcp-servers-and-agent-skills)). The conductor records
+it, and the candidate cites it as `tool:fairsharing/<id>`. The card declares the server. With no
+grant the snapshot answers, and the statement says so. When the server fails, the snapshot
+answers for the rest of the run, cited as stale, and the statement gives the reason. Running the
+server in `dd.py start` and Docker Compose, and granting it there, is TODO(#1660).
 
 A cross-reference is followed as re3data states it. It need not be returned: re3data's CEDA
 Archive names FAIRsharing's record of the CEDA centre, which names a different re3data entry.

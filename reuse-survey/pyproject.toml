@@ -1,0 +1,50 @@
+[build-system]
+requires = ["hatchling>=1.32.4"]
+build-backend = "hatchling.build"
+
+[project]
+name = "data-director-reuse-survey"
+version = "0.1.0-alpha.0"
+description = "Runs papers through to a table of reuse criteria (statement, identifier, licence, links, files) and measures agreement with hand coding"
+readme = "README.md"
+requires-python = ">=3.14"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Joe Heffer", email = "j.heffer@sheffield.ac.uk" }]
+keywords = ["metascience", "research data", "research software", "reuse", "data availability"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Science/Research",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.14",
+  "Topic :: Scientific/Engineering :: Information Analysis",
+  "Typing :: Typed",
+]
+
+# Framework-neutral (docs/specs/system.md): it joins four contract-free members and imports
+# nothing else of the Data Director.
+dependencies = [
+  # A paper's availability statements, from its JATS full text.
+  "data-director-availability-statements",
+  # A published artefact's files, downloaded safely.
+  "data-director-artefact-fetch",
+  # An artefact folder's basics of reuse, checked by rule.
+  "data-director-artefact-checks",
+  # DOI records from DataCite and Crossref, and the cache in front of them.
+  "data-director-mcp-pid",
+]
+
+[project.scripts]
+dd-reuse-survey = "dd_reuse_survey.cli:main"
+
+[project.urls]
+Homepage = "https://data-director-agent.github.io/data-director/"
+Repository = "https://github.com/data-director-agent/data-director/tree/main/reuse-survey"
+Issues = "https://github.com/data-director-agent/data-director/issues"
+
+# What the tests use: httpx's mock transport, standing in for every service.
+[dependency-groups]
+dev = ["httpx>=0.28"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/dd_reuse_survey"]

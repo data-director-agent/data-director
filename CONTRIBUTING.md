@@ -49,6 +49,8 @@ the default home for anything.
 | `dd-units`, a library that turns a unit as a person writes it into a UCUM code | `units/` |
 | `dd-artefact-checks`, a library and command that check a code or data folder for the basics of reuse | `artefact-checks/` |
 | `dd-artefact-fetch`, a library and command that download a published artefact (Zenodo, figshare, GitHub) into a folder, safely | `artefact-fetch/` |
+| `dd-availability-statements`, a library and command that find a paper's data and code availability statements in its JATS full text, the identifiers they cite and how access is offered | `availability-statements/` |
+| `dd-reuse-survey`, a command that runs papers through to a table of reuse criteria and measures its agreement with hand coding | `reuse-survey/` |
 | `dd-subjects`, subject classifications (OECD Fields of R&D, ANZSRC Fields of Research) to suggest a field of study from | `subjects/` |
 | `dd-formats`, file formats described from the records of a pinned PRONOM release | `formats/` |
 | `dd-format-sustainability`, file formats' sustainability factors from the Library of Congress's format descriptions, built where installed | `format-sustainability/` |

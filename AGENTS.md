@@ -34,6 +34,10 @@ Put code in the package whose job it is, not the one you have open; the full tab
   `artefact-checks/`: `dd-artefact-checks`, a code or data folder's basics of reuse checked by
   rule; depends on no other member. `artefact-fetch/`: `dd-artefact-fetch`, a published
   artefact's files downloaded safely; depends on no other member.
+  `availability-statements/`: `dd-availability-statements`, a paper's data and code availability
+  statements found in its JATS and classified by rule; depends on no other member.
+  `reuse-survey/`: `dd-reuse-survey`, papers run through to a table of reuse criteria;
+  depends only on `availability-statements`, `artefact-fetch`, `artefact-checks` and `mcp-pid`.
   `formats/`: `dd-formats`, file formats described from a pinned PRONOM release's records;
   depends on no other member. `format-sustainability/`: `dd-format-sustainability`, file formats'
   sustainability factors from the Library of Congress's format descriptions, built where installed
