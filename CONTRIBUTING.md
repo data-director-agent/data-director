@@ -54,6 +54,7 @@ the default home for anything.
 | The artefact checks server, an MCP server that checks a published artefact (or, over stdio, a local folder) for the basics of reuse | `mcp-artefact-checks/` |
 | `dd-subjects`, subject classifications (OECD Fields of R&D, ANZSRC Fields of Research) to suggest a field of study from | `subjects/` |
 | `dd-formats`, file formats described from the records of a pinned PRONOM release | `formats/` |
+| `dd-format-id`, a file's format identified from its content against a pinned PRONOM release, with fido | `format-id/` |
 | `dd-format-sustainability`, file formats' sustainability factors from the Library of Congress's format descriptions, built where installed | `format-sustainability/` |
 | `dd-duo`, data use conditions from a pinned release of the GA4GH Data Use Ontology (DUO) | `duo/` |
 | `dd-journals`, journals by ISSN and title, from a pinned OpenAlex snapshot built at install | `journals/` |

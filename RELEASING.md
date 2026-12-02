@@ -70,7 +70,8 @@ stored. A version already on TestPyPI is skipped, so running the workflow again 
 Set-up, once, by a maintainer:
 
 1. On TestPyPI, add a pending trusted publisher for each of `data-director-sdk`,
-   `data-director-harness` and `data-director-inventory`: owner `data-director-agent`, repository `data-director`, workflow
+   `data-director-harness`, `data-director-inventory` and `data-director-format-id` (which the
+   inventory depends on and is published with it): owner `data-director-agent`, repository `data-director`, workflow
    `release.yaml`, environment `testpypi`.
 2. In this repository's settings, create the environment `testpypi`, limited to the `main`
    branch.
@@ -81,11 +82,13 @@ The inventory is also published to [PyPI](https://pypi.org/p/data-director-inven
 researcher can run `uvx data-director-inventory path/to/dataset` without a checkout (#552). The
 `publish-pypi` job does this on the same trigger as the TestPyPI job, with the same build, and uses trusted
 publishing in the same way: PyPI trusts `.github/workflows/release.yaml` running in the `pypi`
-environment. A version already on PyPI is skipped.
+environment. It also builds and publishes `dd-format-id`, which identifies the formats and which
+the inventory depends on. A version already on PyPI is skipped.
 
 Set-up, once, by a maintainer:
 
-1. On PyPI, add a pending trusted publisher for `data-director-inventory`: owner
+1. On PyPI, add a pending trusted publisher for each of `data-director-inventory` and
+   `data-director-format-id`, which the inventory depends on and the job publishes with it: owner
    `data-director-agent`, repository `data-director`, workflow `release.yaml`, environment `pypi`.
 2. In this repository's settings, create the environment `pypi`, limited to the `main` branch,
    with a required reviewer so that a release is published only when a maintainer approves it.

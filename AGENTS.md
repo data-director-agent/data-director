@@ -32,7 +32,8 @@ Put code in the package whose job it is, not the one you have open; the full tab
   written into a UCUM code, by rule; depends on no other member. `subjects/`: `dd-subjects`,
   subject classifications to suggest a field of study from; depends on no other member.
   `artefact-checks/`: `dd-artefact-checks`, a code or data folder's basics of reuse checked by
-  rule; depends on no other member. `artefact-fetch/`: `dd-artefact-fetch`, a published
+  rule; depends on no other member, but its `data` extra, for the data checks, on `units`,
+  `formats` and `format-id`. `artefact-fetch/`: `dd-artefact-fetch`, a published
   artefact's files downloaded safely; depends on no other member.
   `availability-statements/`: `dd-availability-statements`, a paper's data and code availability
   statements found in its JATS and classified by rule; depends on no other member.
@@ -41,7 +42,9 @@ Put code in the package whose job it is, not the one you have open; the full tab
   `mcp-artefact-checks/`: the artefact checks server, an MCP server for the reuse checks;
   depends only on `artefact-fetch` and `artefact-checks`.
   `formats/`: `dd-formats`, file formats described from a pinned PRONOM release's records;
-  depends on no other member. `format-sustainability/`: `dd-format-sustainability`, file formats'
+  depends on no other member. `format-id/`: `dd-format-id`, a file's format identified from its
+  content against a pinned PRONOM release, with fido; depends on no other member, and
+  `dd-inventory` depends on it. `format-sustainability/`: `dd-format-sustainability`, file formats'
   sustainability factors from the Library of Congress's format descriptions, built where installed
   and never committed; depends on no other member. `mcp-fdd/`: the format descriptions server, an
   MCP server for them; depends only on `dd-format-sustainability`. `duo/`: `dd-duo`, data use conditions from a pinned GA4GH Data Use

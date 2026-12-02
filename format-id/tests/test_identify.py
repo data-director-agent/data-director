@@ -1,4 +1,4 @@
-"""fido identifies formats against the PRONOM release pinned in `dd_inventory/pronom/`, and the
+"""fido identifies formats against the PRONOM release pinned in `dd_format_id/pronom/`, and the
 extension fallback takes over when the pinned copy cannot be trusted
 (docs/specs/dependencies.md)."""
 
@@ -12,15 +12,15 @@ from pathlib import Path
 
 import pytest
 
-from dd_inventory import identify
-from dd_inventory.identify import (
+from dd_format_id import identify
+from dd_format_id.identify import (
     ExtensionIdentifier,
     FidoIdentifier,
     PinnedSignatures,
     default_identifier,
 )
 
-PINNED = Path(str(files("dd_inventory") / "pronom"))
+PINNED = Path(str(files("dd_format_id") / "pronom"))
 MANIFEST = json.loads((PINNED / "manifest.json").read_text(encoding="utf-8"))
 
 
@@ -60,7 +60,7 @@ def test_a_format_added_after_fidos_own_release_is_identified(
 
 
 def _pinned_copy(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    copy = tmp_path / "dd_inventory" / "pronom"
+    copy = tmp_path / "dd_format_id" / "pronom"
     shutil.copytree(PINNED, copy)
     monkeypatch.setattr(identify, "files", lambda _package: copy.parent)
     return copy

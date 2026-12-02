@@ -2,11 +2,14 @@
 
 Checks a published code or data folder for the basics that anyone reusing it needs: a README, a
 licence, citation metadata, the code's dependencies and environment, file paths that work on
-another computer, and files that can be read without proprietary software. Each check is a fixed
-rule, so the same folder always gets the same report.
+another computer, and files that can be read without proprietary software. With the `data` extra
+it checks the data too: a data dictionary for each table, tables that are well formed, units for
+numeric columns, and each file's format as read from its content. Each check is a fixed rule, so
+the same folder always gets the same report.
 
 ```console
-$ uv run dd-artefact-checks path/to/unzipped-archive -o report.json
+$ pip install "data-director-artefact-checks[data]"
+$ dd-artefact-checks path/to/unzipped-archive -o report.json
 ```
 
 ```python
@@ -21,9 +24,12 @@ It is for studies of whether published artefacts *could* be reused, such as chec
 archive a paper links to, and for authors checking their own before deposit. It reads only the
 folder it is given and needs no network access.
 
-It is contract-free and uses only the standard library: it imports no other Data Director
-package, so it can be copied out and published on its own
-([System and boundaries](../docs/specs/system.md)).
+It is contract-free: the code checks use only the standard library, and the data checks use the
+`data` extra, which installs [Frictionless](https://framework.frictionlessdata.io/) and three
+contract-free Data Director libraries, [`dd-units`](../units/README.md),
+[`dd-formats`](../formats/README.md) and [`dd-format-id`](../format-id/README.md). It can be
+copied out and published on its own ([System and boundaries](../docs/specs/system.md)). Without
+the extra, the data checks are left out of the report and its limitations say so.
 
 ## The checks
 
@@ -41,7 +47,28 @@ without sharing the artefact.
 | `relative_paths` | No string literal in code or notebooks starts with a path on one person's computer: `/home/…`, `/Users/…`, `/mnt/…`, `/scratch/…`, `~/…`, `C:\…` and the like. Each one is reported by file and line. | Relative file paths (TADA) |
 | `text_formats` | Every file can be read as text (no NUL byte in its first 8 KB) and none is in a format that needs proprietary software (`.docx`, `.xlsx`, `.sav`, `.dta`, `.mat`, `.pdf` and others). Each other file is listed with why: `binary` or `proprietary_format`. | Files open in a text editor (TADA); interoperable, non-proprietary formats (UKRI, SORTEE) |
 
-A report also counts the folder's files, code files and notebooks, and lists its limitations.
+### The data checks
+
+These run with the `data` extra. The first three read CSV and TSV files (tables); a file named as
+a codebook or data dictionary is not one of them. Each is not applicable to a folder with no
+tables, or, for `file_formats`, with no files but code.
+
+| Check | Met when | Serves |
+|---|---|---|
+| `data_dictionary` | Each table's columns are explained: by a Frictionless data package (`datapackage.json`) or CSVW metadata (`*-metadata.json`) that describes the table's fields, by a file named as a codebook, data dictionary or list of variables (in any format), or by a text file such as a README that names at least 80% of the table's columns. Evidence pairs each table with what explains it, or lists it as `no_dictionary`. | Data richly described (FAIR R1, R1.3); supporting documentation (UKRI) |
+| `tables_well_formed` | [Frictionless](https://framework.frictionlessdata.io/) validates every table: no blank or duplicate header, every row as wide as the header, no blank rows, up to 10,000 rows each. In each column, at most one spelling of a missing value (`NA`, an empty cell, `-999` and the like) is used. Each error is reported with Frictionless's error type, and its row and column. | Community standards: the Frictionless Table Schema (FAIR R1.3) |
+| `units` | Every numeric column has a unit that reads as a [UCUM](https://ucum.org/) code by [`dd-units`](../units/README.md), or says it has none. The unit is read from a data package field's `unit`, from a data dictionary table's units column, or from the column's name (`mass (kg)`, `depth [m]`, `mass_kg`). Identifier, code and calendar columns (`site_id`, `year`) are not asked for one. Each column is reported with its UCUM code, or as `no_unit` or `not_ucum`. | Qualified references for measurements (FAIR I2, R1) |
+| `file_formats` | No file but code is in a proprietary format, as identified from its content against [PRONOM](https://www.nationalarchives.gov.uk/PRONOM/) by [`dd-format-id`](../format-id/README.md), not from its declared media type. Whether a format is open and structured comes from `openness.json`, a table by PRONOM identifier; a format it does not list is not judged. | Open formats (FAIR I1; UKRI; 5-star open data) |
+
+With the `data` extra the report also lists, under `formats`, each file but code with its PRONOM
+identifier and name, how it was identified (`signature`, `container`, `extension` or `none`), and
+whether its format is open and structured (`null` where the table does not judge it). A caller can
+rate a dataset from these, as 5-star open data does: two stars for structured data, three for
+structured data in an open format. PDF, for example, is open but not structured; Excel is
+structured but not open.
+
+A report also counts the folder's files, code files, notebooks and tables, and lists its
+limitations.
 
 ## What it does not do
 
@@ -53,9 +80,12 @@ reuse of its artefacts, and nothing about their value:
   reuse.
 - It does not identify a licence from a licence file's text. Use an SPDX matcher for that, and
   check an SPDX identifier against the [SPDX licence list](../mcp-spdx/README.md).
-- A binary file is not necessarily a problem. Images, HDF5 and NetCDF are binary, open formats.
-  `text_formats` lists them so that a person can decide; for a file's exact format, use
-  [`dd-inventory`](../inventory/README.md), which identifies each file by its PRONOM record.
+- A binary file is not necessarily a problem. Images, PDF, HDF5 and NetCDF are binary, open
+  formats. `text_formats` lists them so that a person can decide; `file_formats` judges whether
+  each is open.
+- It does not judge whether a data dictionary explains a column well, whether a unit is the right
+  one, or whether a value is plausible. A table's types are inferred from a sample of rows, and
+  formats that PRONOM has no signature for (CSV among them) are identified by their extension.
 - It does not run the code or check that it reproduces anything.
 - It does not read version-control or tool directories (`.git`, `__pycache__`,
   `node_modules`, virtual environments) or other hidden directories, and does not follow
@@ -68,8 +98,13 @@ artefact's identifier resolves, its licence, its version and the paper it is rel
 
 ## Credits and dependencies
 
-It depends on nothing beyond Python 3.14's standard library. The checks were chosen from the
-UKRI research data policy, TADA, SORTEE, FAIR and FAIR4RS, as the points that any software or data
+The code checks depend on nothing beyond Python 3.14's standard library. The `data` extra
+installs [Frictionless](https://framework.frictionlessdata.io/) (MIT), by the Open Knowledge
+Foundation and Datopian, which reads and validates the tables; `dd-units`, which reads units as
+UCUM codes; and `dd-format-id` and `dd-formats`, which identify formats with
+[fido](https://github.com/openpreserve/fido) (Apache 2.0) against The National Archives'
+PRONOM (Open Government Licence v3.0). The checks were chosen from the UKRI research data policy,
+TADA, SORTEE, FAIR, FAIR4RS and 5-star open data, as the points that any software or data
 artefact in any field needs for reuse, and that can be measured by rule.
 
 Licence: MIT ([LICENSE](LICENSE)).

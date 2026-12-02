@@ -29,7 +29,7 @@ dependencies = [
   # A published artefact's files, downloaded safely.
   "data-director-artefact-fetch",
   # An artefact folder's basics of reuse, checked by rule.
-  "data-director-artefact-checks",
+  "data-director-artefact-checks[data]",
   # DOI records from DataCite and Crossref, and the cache in front of them.
   "data-director-mcp-pid",
 ]

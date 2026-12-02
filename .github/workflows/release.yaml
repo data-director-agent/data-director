@@ -121,7 +121,11 @@ jobs:
       - name: Build
         env:
           PACKAGE: ${{ matrix.path }}
-        run: uv build --out-dir dist "${PACKAGE}"
+        # The inventory depends on dd-format-id, which goes with it; --check-url skips a version
+        # already on the index.
+        run: |
+          uv build --out-dir dist "${PACKAGE}"
+          if [ "${PACKAGE}" = inventory ]; then uv build --out-dir dist format-id; fi
       - run: uvx twine check dist/*
       - name: Publish
         run: >-
@@ -153,7 +157,11 @@ jobs:
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
           enable-cache: false
-      - run: uv build --out-dir dist inventory
+      # The inventory depends on dd-format-id, which goes with it; --check-url skips a version
+      # already on the index.
+      - run: |
+          uv build --out-dir dist inventory
+          uv build --out-dir dist format-id
       - run: uvx twine check dist/*
       - name: Publish
         run: >-

@@ -36,11 +36,11 @@ from PRONOM release v125 (2 September 2026), © Crown copyright, The National Ar
 ## Updating to a new release
 
 `scripts/pin_pronom_records.py` builds the records from a fido format file of one release, the
-one `dd-inventory` identifies against (`inventory/scripts/pin_pronom.py`), so the two stay on the
+one `dd-format-id` identifies against (`format-id/scripts/pin_pronom.py`), so the two stay on the
 same release:
 
 ```bash
-uv run --no-project --python 3.14 formats/scripts/pin_pronom_records.py inventory/src/dd_inventory/pronom/formats-v125.xml.gz --version 125 --release-created 2026-09-02
+uv run --no-project --python 3.14 formats/scripts/pin_pronom_records.py format-id/src/dd_format_id/pronom/formats-v125.xml.gz --version 125 --release-created 2026-09-02
 ```
 
 Then update the copy each deployment pins for the source check (`app/config/sources.yaml`,

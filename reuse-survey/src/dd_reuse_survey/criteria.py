@@ -19,6 +19,10 @@ CHECKS = (
     "environment",
     "relative_paths",
     "text_formats",
+    "data_dictionary",
+    "tables_well_formed",
+    "units",
+    "file_formats",
 )
 COLUMNS = (
     "paper",

@@ -43,14 +43,14 @@ class Identification:
 
 
 class Identifier(Protocol):
-    # What identified the formats, recorded in the inventory.
+    # What identified the formats, for a reader of the results to see.
     description: str
 
     def identify(self, path: Path) -> Identification: ...
 
 
 class FidoUnavailableError(Exception):
-    """fido could not be loaded; the reason is recorded in the inventory's limitations."""
+    """fido could not be loaded; the caller records the reason."""
 
 
 @dataclass(frozen=True)
@@ -64,7 +64,7 @@ class PinnedSignatures:
 
     @classmethod
     def load(cls) -> PinnedSignatures:
-        pinned = files("dd_inventory") / "pronom"
+        pinned = files("dd_format_id") / "pronom"
         manifest = json.loads((pinned / "manifest.json").read_text(encoding="utf-8"))
 
         def checked(entry: dict[str, str]) -> bytes:

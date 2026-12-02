@@ -20,6 +20,7 @@ from dd_mcp_artefact_checks.tools import DEFAULT_MAX_BYTES
 ZENODO = "https://zenodo.org/api/records/123"
 README = b"# Data\n"
 SCRIPT = b"open('/home/someone/data.csv')\n"
+TABLE = b"site,depth\nA,1.5\nB,2.0\n"
 
 
 def md5(data: bytes) -> str:
@@ -27,7 +28,7 @@ def md5(data: bytes) -> str:
 
 
 def zenodo(status: int | None = None) -> Client:
-    files = {"README.md": README, "run.py": SCRIPT}
+    files = {"README.md": README, "run.py": SCRIPT, "depths.csv": TABLE}
     record = {
         "files": [
             {
@@ -92,6 +93,21 @@ def test_a_published_artefact_is_fetched_checked_and_deleted() -> None:
     assert checks["relative_paths"]["evidence"] == [{"path": "run.py", "line": "1"}]
     assert no_integers(record)
     assert set(Path(tempfile.gettempdir()).glob("artefact-checks-*")) == before
+
+
+def test_a_published_artefact_s_data_files_are_checked_and_their_formats_listed() -> None:
+    [record] = answered(
+        Tools(client=zenodo()), "check_published_artefact", identifier="10.5281/zenodo.123"
+    )
+    checks = {c["check"]: c for c in record["checks"]}
+    for name in ("data_dictionary", "tables_well_formed", "units", "file_formats"):
+        assert name in checks, name
+    assert checks["units"]["status"] == "not_met"
+    formats = {f["path"]: f for f in record["formats"]}
+    assert formats["depths.csv"]["puid"] == "x-fmt/18"
+    assert formats["depths.csv"]["open"] is True
+    assert "run.py" not in formats
+    assert record["files"]["tables"] == "1"
 
 
 def test_an_identifier_no_rule_reads_has_no_records() -> None:
