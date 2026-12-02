@@ -28,6 +28,8 @@ dev = [
   "data-director-mcp-artefact-checks",
   "data-director-artefact-fetch",
   "httpx>=0.28",
+  # The PID resolver's DOI servers, served in process.
+  "data-director-mcp-pid",
 ]
 
 [tool.hatch.build.targets.wheel]

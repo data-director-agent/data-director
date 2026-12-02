@@ -41,6 +41,15 @@
          "title": "ArtefactStatus",
          "type": "string"
       },
+      "AssessedFrom": {
+         "description": "",
+         "enum": [
+            "registered",
+            "given"
+         ],
+         "title": "AssessedFrom",
+         "type": "string"
+      },
       "Derivation": {
          "description": "",
          "enum": [
@@ -103,6 +112,17 @@
                   "boolean",
                   "null"
                ]
+            },
+            "assessed_from": {
+               "anyOf": [
+                  {
+                     "$ref": "#/$defs/AssessedFrom"
+                  },
+                  {
+                     "type": "null"
+                  }
+               ],
+               "description": "For a published record, what the check was made on: registered, the record the DOI's registration agency holds, or given, the metadata the researcher gave, where the identifier was not resolved or the agency does not give the field. Absent for a draft."
             },
             "recommendation": {
                "description": "A suggestion for retrofitting the record when the check is not met. Absent when it is met.",
@@ -249,6 +269,23 @@
             }
          ],
          "description": "The version a person approved last, which newly_met compares with. Absent when none was approved, or when it is the version assessed."
+      },
+      "registry_outcome": {
+         "description": "What became of resolving the published record's identifier: resolved, or why not, such as not_asked (no DOI resolver is granted), not_doi, not_found or unavailable. Absent for a draft.",
+         "type": [
+            "string",
+            "null"
+         ]
+      },
+      "record_differences": {
+         "description": "The fields in which the metadata given and the registered record disagree, when the identifier was resolved: title or licence when they differ, and creators, keywords or formats when some given are not in the registered record. The values are in the records cited. Empty otherwise.",
+         "items": {
+            "type": "string"
+         },
+         "type": [
+            "array",
+            "null"
+         ]
       },
       "artefact_fetch_outcome": {
          "description": "What became of the published record's files: fetched (and checked), or why not, such as not_asked (no artefact checks server is granted), unsupported (no rule reads the identifier), not_found, too_large or unavailable. Absent for a draft.",

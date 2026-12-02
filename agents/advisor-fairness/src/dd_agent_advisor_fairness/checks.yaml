@@ -9,8 +9,9 @@
 # `priority` ranks the checks not met for the report's next steps, 1 first: what most helps others
 # find, cite and reuse the data. `after_deposit: true` marks what the repository supplies at
 # deposit, which a draft is not expected to meet yet.
-# It looks only at the metadata given and is not a FAIRness evaluation (R4). Resolving the record
-# and running a community tool is TODO(#704).
+# For a published DOI it is applied to the registered record where one is resolved (resolve.py),
+# and otherwise to the metadata given. It is not a FAIRness evaluation (R4). Running a community
+# tool such as F-UJI is TODO(#704).
 - principle: F1
   check: identifier-is-doi
   priority: 1

@@ -18,8 +18,9 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
+from dd_agent_advisor_fairness import offers
 from dd_agent_advisor_fairness.classes import ArtefactCheck, ArtefactStatus
-from dd_sdk.tools import ToolGatewayError, ToolRecord, Tools, ToolUse, split_name
+from dd_sdk.tools import ToolGatewayError, ToolRecord, Tools, ToolUse
 
 SERVER = "artefact-checks"
 TOOL = "check_published_artefact"
@@ -50,19 +51,7 @@ class FilesChecked:
 
 def offered(tools: Tools | None) -> bool:
     """Whether the gateway lists the artefact checks tool for this invocation."""
-    if tools is None:
-        return False
-    try:
-        listed = tools.listed()
-    except ToolGatewayError:
-        return False
-    for tool in listed:
-        try:
-            if split_name(str(tool.get("name"))) == (SERVER, TOOL):
-                return True
-        except ValueError:
-            continue
-    return False
+    return (SERVER, TOOL) in offers.offered(tools)
 
 
 def check_files(tools: Tools | None, identifier: str) -> FilesChecked:

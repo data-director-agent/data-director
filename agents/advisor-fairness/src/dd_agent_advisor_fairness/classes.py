@@ -34,6 +34,11 @@ class ArtefactStatus(StrEnum):
     not_applicable = "not_applicable"
 
 
+class AssessedFrom(StrEnum):
+    registered = "registered"
+    given = "given"
+
+
 class PublishedRecord(Frozen):
     schema_class: Literal["PublishedRecord"] = "PublishedRecord"
     identifier: str | None = None
@@ -62,6 +67,7 @@ class FairCheck(Frozen):
     met: bool
     after_deposit: bool | None = None
     newly_met: bool | None = None
+    assessed_from: AssessedFrom | None = None
     recommendation: str | None = None
     recommendation_derivation: Derivation | None = None
 
@@ -85,6 +91,8 @@ class FairnessReport(Grounded):
     next_steps: list[str] = Field(default_factory=list)
     assessed_version: DocumentVersionRef | None = None
     compared_with: DocumentVersionRef | None = None
+    registry_outcome: str | None = None
+    record_differences: list[str] = Field(default_factory=list)
     artefact_fetch_outcome: str | None = None
     artefact_checks: list[ArtefactCheck] = Field(default_factory=list)
     limitations: list[str] = Field(default_factory=list)

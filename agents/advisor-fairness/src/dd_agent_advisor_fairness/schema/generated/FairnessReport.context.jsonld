@@ -38,6 +38,9 @@
       "artefact_status": {
          "@id": "https://w3id.org/data-director/agents/fairness/artefact_status"
       },
+      "assessed_from": {
+         "@id": "https://w3id.org/data-director/agents/fairness/assessed_from"
+      },
       "assessed_version": {
          "@id": "https://w3id.org/data-director/agents/fairness/assessed_version",
          "@type": "@id"
@@ -96,6 +99,12 @@
       },
       "recommendation_derivation": {
          "@id": "https://w3id.org/data-director/agents/fairness/recommendation_derivation"
+      },
+      "record_differences": {
+         "@id": "https://w3id.org/data-director/agents/fairness/record_differences"
+      },
+      "registry_outcome": {
+         "@id": "https://w3id.org/data-director/agents/fairness/registry_outcome"
       },
       "schema": "http://schema.org/",
       "schema_class": {
