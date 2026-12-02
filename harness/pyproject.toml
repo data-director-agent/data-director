@@ -40,6 +40,11 @@ dependencies = [
   "python-docx>=1.2,<2",
 ]
 
+[project.urls]
+Homepage = "https://data-director-agent.github.io/data-director/"
+Repository = "https://github.com/data-director-agent/data-director/tree/main/harness"
+Issues = "https://github.com/data-director-agent/data-director/issues"
+
 [project.scripts]
 dd-harness = "dd_harness.server:main"
 
@@ -82,3 +87,8 @@ only_mutate = ["src/dd_harness/policy.py", "src/dd_harness/grounding.py"]
 # One process: the root addopts spread tests over workers, which mutmut cannot follow.
 pytest_add_cli_args = ["-n0"]
 pytest_add_cli_args_test_selection = ["tests"]
+
+# Published to TestPyPI only, until the 1.0 criteria say otherwise (scripts/publishing.py,
+# docs/specs/system.md#publishing, TODO(#260)).
+[tool.data-director.publish]
+channels = ["testpypi"]

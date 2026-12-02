@@ -210,8 +210,9 @@ the set-up each channel needs.
 
 | Asset | Channel and name | At alpha | Owner |
 |---|---|---|---|
-| Contract-free libraries (`units`, `subjects`, `formats`, `duo`, `journals`, `dmp-template`, `metadata-records`, `registry-cache`, `artefact-checks`, `artefact-fetch`, `availability-statements`, `reuse-survey`) | PyPI, `data-director-<name>` | Public | #1627 |
-| MCP servers (`mcp-pid`, `mcp-spdx`, `mcp-subjects`, `mcp-doaj`, `mcp-opf`, `mcp-fairsharing`, `mcp-artefact-checks`) | PyPI, `data-director-mcp-<name>`, run with `uvx`; listed in the MCP Registry | Public, after the libraries they import | #1626 |
+| Contract-free libraries (`units`, `subjects`, `formats`, `format-sustainability`, `duo`, `journals`, `dmp-template`, `metadata-records`, `registry-cache`, `artefact-checks`, `artefact-fetch`, `availability-statements`) | TestPyPI, then PyPI, `data-director-<name>` | Public, from each one's next release | #1627 |
+| `reuse-survey` | PyPI, `data-director-reuse-survey` | Public, after `mcp-pid`, which it requires | #1626 |
+| MCP servers (`mcp-pid`, `mcp-spdx`, `mcp-subjects`, `mcp-doaj`, `mcp-opf`, `mcp-fairsharing`, `mcp-artefact-checks`, `mcp-fdd`) | PyPI, `data-director-mcp-<name>`, run with `uvx`; listed in the MCP Registry | Public, after the libraries they import | #1626 |
 | The inventory command | PyPI, `data-director-inventory` | Public (published) | #552 |
 | `sdk`, `harness` | TestPyPI; PyPI when the 1.0 criteria say so | TestPyPI only (published) | #110, #260 |
 | Agents, app, workbench, admin, model broker, deposit broker | Wheels on the index the SDK is on, `data-director-<name>` and `data-director-agent-<name>`; and the container image below | TestPyPI | #110 |
@@ -224,6 +225,20 @@ the set-up each channel needs.
 A service's wheel follows the SDK's channel because it requires the SDK: on an index without the
 SDK it would not install. The app's wheel is published only once it carries the built `app/web`
 shell (#110).
+
+A Python member says which indexes it is published to in its own `pyproject.toml`, so that the
+choice moves with it:
+
+```toml
+[tool.data-director.publish]
+channels = ["testpypi", "pypi"]
+```
+
+`release.yaml` publishes a released member to each index it names, and to PyPI only after the same
+build has been published to TestPyPI, so `pypi` requires `testpypi`. A member that names no index
+is not published. `format-sustainability` is published as code only: the Library of Congress
+states no terms for reusing its format descriptions, so each installation builds its own copy and
+the wheel holds none.
 
 ### From the kind of capability to a channel
 
@@ -245,20 +260,24 @@ Before an asset is first published, all of these hold, and a check in CI keeps t
    on and what is open about it; a licence file and licence metadata; and data it bundles is
    licensed for redistribution, with its source recorded.
 2. It has its own release-please component, so its version and changelog are its own.
-   TODO(#1627): `formats`, `duo` and `journals` have none yet. TODO(#110): nor have several
-   agents.
-3. Its package metadata passes the channel's strict check (`twine check --strict` on PyPI), and
-   every first-party requirement is bounded (TODO(#276)).
+   TODO(#110): several agents have none yet.
+3. Its package metadata passes the channel's strict check (`twine check --strict` on PyPI);
+   every first-party requirement is published to the same index, and bounded (TODO(#276)).
 4. It is published from `.github/workflows/release.yaml` by trusted publishing (OIDC) from a
    protected environment limited to `main`; no publishing token is stored. A PyPI environment
    has a required reviewer, because a release there cannot be replaced.
 5. What is published carries a build provenance attestation; an image also carries an SBOM.
-   TODO(#1627): the PyPI and TestPyPI uploads are not attested yet.
 6. A CI job installs it from the published form in a clean environment and uses it (imports a
    library, starts a server, runs a command, renders a component).
 
+For a Python member, `scripts/publishing.py check` (CI) checks items 1 to 3 that can be checked
+before a build, CI runs `twine check --strict` on the members that name an index, and
+`release.yaml` attests each upload and then installs it from the index and imports it
+(`scripts/check_wheels.py --index-url`).
+
 Every distribution name, published or not, is reserved on its index, so that nobody else can
-publish under it and be installed in its place (TODO(#81)).
+publish under it and be installed in its place. A pending trusted publisher does not reserve a
+name; the first upload does. TODO(#81): the names of members that are not published yet.
 
 ## Rationale
 

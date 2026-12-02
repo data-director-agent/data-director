@@ -11,10 +11,10 @@ stands today:
 
 | Asset | Channel | Status |
 |---|---|---|
-| `inventory` | PyPI and TestPyPI | Published ([below](#publishing-the-inventory-to-pypi)) |
-| `sdk`, `harness` | TestPyPI | Published ([below](#publishing-to-testpypi)) |
+| `inventory` | PyPI and TestPyPI | Published ([below](#publishing-to-testpypi-and-pypi)) |
+| `sdk`, `harness` | TestPyPI | Published ([below](#publishing-to-testpypi-and-pypi)) |
 | App and in-tree agents | GHCR container image | Published ([below](#publishing-the-container-image)) |
-| Contract-free libraries | PyPI | Not yet (#1627) |
+| Contract-free libraries | PyPI and TestPyPI | From each one's next release ([below](#publishing-to-testpypi-and-pypi)) |
 | MCP servers | PyPI and the MCP Registry | Not yet (#1626) |
 | Agents, app, workbench, admin, brokers as wheels | The SDK's index (TestPyPI) | Not yet (#110) |
 | Agent Skills | The `skills` repository and its plugin marketplace | Not yet (#1628) |
@@ -46,53 +46,78 @@ records the last released version of each package.
 - Nothing is tagged or published until the release pull request is merged. Merging it tags each
   package `<component>-v<version>` (for example `harness-v0.2.0-alpha`) and creates a GitHub
   release, marked as a pre-release.
-- If the merge released `sdk`, `harness` or `inventory`, the workflow then builds that package and publishes
-  it to [TestPyPI](https://test.pypi.org/) (see below). If it released `inventory`, that package is
-  also published to PyPI. No other package is published to an index yet
-  ([What is published where](#what-is-published-where)).
+- If the merge released a package that names an index in its `pyproject.toml`, the workflow then
+  builds that package and publishes it there: to [TestPyPI](https://test.pypi.org/), then, if it
+  names PyPI as well, to [PyPI](https://pypi.org/) (see below).
 - If the merge released `app`, the workflow publishes the container image, tagged with the app's
   version (see [Publishing the container image](#publishing-the-container-image)).
 
-## Publishing to TestPyPI
+## Publishing to TestPyPI and PyPI
 
-An agent in another repository needs the SDK, and the harness's test kit, from a package index
-(ADR-0031). Until the release path is proven, they go to TestPyPI only, and install with:
+A Python member is published to a package index only if its own `pyproject.toml` names it:
+
+```toml
+[tool.data-director.publish]
+channels = ["testpypi", "pypi"]
+```
+
+| Members | Channels | Why |
+|---|---|---|
+| `sdk`, `harness` | `testpypi` | An agent in another repository needs the SDK, and the harness's test kit, from an index (ADR-0031); PyPI waits for the 1.0 criteria (TODO(#260)). |
+| `inventory` and the contract-free libraries | `testpypi`, `pypi` | A researcher runs `uvx data-director-inventory path/to/dataset` without a checkout (#552); other projects install the libraries by name (#1627). |
+
+`scripts/publishing.py check` (CI, Architecture) holds every member that names an index to the bar
+in [Publishing](docs/specs/system.md#the-bar-for-publishing): README and licence, its own
+release-please component, and only first-party requirements published to the same index. `pypi`
+needs `testpypi`, so every build is rehearsed there first.
+
+When the release pull request is merged, `release.yaml` reads the channels of each released
+package at the release commit (`publishing.py targets`) and, for each package:
+
+1. `publish-testpypi` builds it, runs `twine check --strict`, attests the build provenance of the
+   wheel and sdist, uploads them, then installs the published version from TestPyPI in a clean
+   environment, with third-party requirements from PyPI, and imports it
+   (`scripts/check_wheels.py --index-url`).
+2. If it names PyPI and every TestPyPI job passed, `publish-pypi` does the same with PyPI, once a
+   maintainer approves the `pypi` environment.
+
+Both use trusted publishing: each index trusts `.github/workflows/release.yaml` running in its
+environment, and no token is stored. A version already on the index is skipped, so running the
+workflow again is safe. To check a downloaded file's attestation:
+
+```sh
+gh attestation verify data_director_units-0.1.0a1-py3-none-any.whl --repo data-director-agent/data-director
+```
+
+To install from TestPyPI:
 
 ```sh
 pip install --pre --index-url https://test.pypi.org/simple/ \
   --extra-index-url https://pypi.org/simple/ data-director-sdk
 ```
 
-The `publish-testpypi` job uses trusted publishing: TestPyPI trusts
-`.github/workflows/release.yaml` running in the `testpypi` environment, and no token is
-stored. A version already on TestPyPI is skipped, so running the workflow again is safe.
+A PyPI release cannot be replaced, only yanked, and its name cannot be reused. The first upload is
+what reserves a name: a pending trusted publisher does not.
 
-Set-up, once, by a maintainer:
+### Adding a package
 
-1. On TestPyPI, add a pending trusted publisher for each of `data-director-sdk`,
-   `data-director-harness` and `data-director-inventory`: owner `data-director-agent`, repository `data-director`, workflow
-   `release.yaml`, environment `testpypi`.
-2. In this repository's settings, create the environment `testpypi`, limited to the `main`
-   branch.
+1. Give it a release-please component (`release-please-config.json`, and its version in
+   `.release-please-manifest.json`).
+2. Add `[tool.data-director.publish]` to its `pyproject.toml` and run
+   `uv run --no-project --python 3.14 scripts/publishing.py check`.
+3. Have a maintainer do the set-up below for its distribution name before the release pull request
+   that first includes it is merged.
 
-## Publishing the inventory to PyPI
+### Set-up, once per package, by a maintainer
 
-The inventory is also published to [PyPI](https://pypi.org/p/data-director-inventory), so that a
-researcher can run `uvx data-director-inventory path/to/dataset` without a checkout (#552). The
-`publish-pypi` job does this on the same trigger as the TestPyPI job, with the same build, and uses trusted
-publishing in the same way: PyPI trusts `.github/workflows/release.yaml` running in the `pypi`
-environment. A version already on PyPI is skipped.
+1. On TestPyPI, add a pending trusted publisher for the distribution (`data-director-<name>`):
+   owner `data-director-agent`, repository `data-director`, workflow `release.yaml`, environment
+   `testpypi`.
+2. If it names PyPI, do the same on PyPI with environment `pypi`.
 
-Set-up, once, by a maintainer:
-
-1. On PyPI, add a pending trusted publisher for `data-director-inventory`: owner
-   `data-director-agent`, repository `data-director`, workflow `release.yaml`, environment `pypi`.
-2. In this repository's settings, create the environment `pypi`, limited to the `main` branch,
-   with a required reviewer so that a release is published only when a maintainer approves it.
-
-A PyPI release cannot be replaced, only yanked, and its name cannot be reused. The sdk and harness
-stay on TestPyPI only; publishing them to PyPI is a separate decision, after the contract reaches
-1.0 or sooner (TODO(#260)).
+And once for the repository: create the environments `testpypi` and `pypi`, each limited to the
+`main` branch, and give `pypi` a required reviewer so that nothing reaches PyPI until a maintainer
+approves it.
 
 ## Publishing the container image
 

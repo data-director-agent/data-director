@@ -27,6 +27,11 @@ dependencies = [
   "watchfiles>=1.0",
 ]
 
+[project.urls]
+Homepage = "https://data-director-agent.github.io/data-director/"
+Repository = "https://github.com/data-director-agent/data-director/tree/main/sdk"
+Issues = "https://github.com/data-director-agent/data-director/issues"
+
 [project.optional-dependencies]
 # The Claude adapter behind the model seam (dd_sdk.model_anthropic, docs/specs/dependencies.md).
 anthropic = ["anthropic>=1.15.0,<2.9"]
@@ -79,3 +84,8 @@ pytest_add_cli_args_test_selection = [
   "../../harness/tests/test_grounding.py",
   "../../harness/tests/test_sources.py",
 ]
+
+# Published to TestPyPI only, until the 1.0 criteria say otherwise (scripts/publishing.py,
+# docs/specs/system.md#publishing, TODO(#260)).
+[tool.data-director.publish]
+channels = ["testpypi"]

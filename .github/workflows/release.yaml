@@ -30,7 +30,9 @@ jobs:
       pull-requests: write # to open and update the release PRs
     outputs:
       prs: ${{ steps.release.outputs.prs }}
-      publish: ${{ steps.publish.outputs.paths }}
+      # The released paths to publish to each index, as JSON lists (scripts/publishing.py).
+      testpypi: ${{ steps.publish.outputs.testpypi }}
+      pypi: ${{ steps.publish.outputs.pypi }}
       releases_created: ${{ steps.release.outputs.releases_created }}
       # Set only when this run released the app; the image is tagged with it (images.yml).
       app_version: ${{ steps.release.outputs['app--release_created'] == 'true' && steps.release.outputs['app--version'] || '' }}
@@ -47,14 +49,23 @@ jobs:
           token: ${{ secrets.RELEASE_PLEASE_TOKEN }}
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
-      # The packages that other repositories need from an index (ADR-0031), among those just
-      # released.
+      # Each member says in its own pyproject.toml which indexes it is published to
+      # ([tool.data-director.publish], docs/specs/system.md#publishing); read them at the commit
+      # the releases were tagged on (see release_sha above).
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: ${{ steps.release.outputs.releases_created == 'true' }}
+        with:
+          ref: ${{ steps.release.outputs[format('{0}--sha', fromJSON(steps.release.outputs.paths_released)[0])] }}
+          persist-credentials: false
       - name: Choose the packages to publish
         id: publish
+        if: ${{ steps.release.outputs.releases_created == 'true' }}
         env:
           RELEASED: ${{ steps.release.outputs.paths_released }}
         run: |
-          echo "paths=$(jq -c '[.[] | select(. == "sdk" or . == "harness" or . == "inventory")]' <<< "${RELEASED:-[]}")" >> "$GITHUB_OUTPUT"
+          for channel in testpypi pypi; do
+            echo "${channel}=$(python3 scripts/publishing.py targets --channel "$channel" --released "${RELEASED:-[]}")" >> "$GITHUB_OUTPUT"
+          done
 
   # release-please edits each pyproject.toml but cannot regenerate uv.lock, which records the
   # workspace members' versions. Refresh it on every release PR branch.
@@ -92,27 +103,31 @@ jobs:
           git commit -s -m "chore: refresh uv.lock for release"
           git push "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:${BRANCH}"
 
-  # Publish a released sdk, harness or inventory to TestPyPI, so that an agent outside this
-  # repository can install them (#277), and the inventory command can be tried by uvx (#552). Trusted publishing: TestPyPI trusts this workflow in the `testpypi`
-  # environment, and no token is stored. The commit is the one the release was tagged on.
+  # Publish each released package that declares TestPyPI (scripts/publishing.py): the sdk and
+  # harness, so that an agent outside this repository can install them (#277), and every package
+  # bound for PyPI, as its rehearsal. Trusted publishing: TestPyPI trusts this workflow in the
+  # `testpypi` environment, and no token is stored. Each upload carries a build provenance
+  # attestation, and is then installed from TestPyPI in a clean environment and imported.
   publish-testpypi:
     needs: release-please
-    if: ${{ needs.release-please.outputs.publish != '' && needs.release-please.outputs.publish != '[]' }}
+    if: ${{ needs.release-please.outputs.testpypi != '' && needs.release-please.outputs.testpypi != '[]' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
     environment:
       name: testpypi
       url: https://test.pypi.org/p/data-director-${{ matrix.path }}
     permissions:
       contents: read
-      id-token: write # to prove this workflow's identity to TestPyPI
+      id-token: write # to prove this workflow's identity to TestPyPI, and sign the attestation
+      attestations: write # to store the attestation
     strategy:
       fail-fast: false
       matrix:
-        path: ${{ fromJSON(needs.release-please.outputs.publish) }}
+        path: ${{ fromJSON(needs.release-please.outputs.testpypi) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ needs.release-please.outputs.release_sha }}
           persist-credentials: false
       # No cache: a publishing job must not restore anything another run could have written.
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
@@ -122,44 +137,68 @@ jobs:
         env:
           PACKAGE: ${{ matrix.path }}
         run: uv build --out-dir dist "${PACKAGE}"
-      - run: uvx twine check dist/*
+      - run: uvx twine check --strict dist/*
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/*
       - name: Publish
         run: >-
           uv publish --trusted-publishing always
           --publish-url https://test.pypi.org/legacy/
           --check-url https://test.pypi.org/simple/
           dist/*
+      # Third-party requirements come from PyPI; the package itself from TestPyPI.
+      - name: Install what was published
+        run: >-
+          uv run --no-project --python 3.14 scripts/check_wheels.py dist
+          --index-url https://test.pypi.org/simple/
+          --extra-index-url https://pypi.org/simple/
 
-  # Publish a released inventory to PyPI itself, so that `uvx data-director-inventory` works for
-  # a researcher with no checkout (#552). Only the inventory goes: the sdk and harness stay on
-  # TestPyPI (RELEASING.md). Trusted publishing: PyPI trusts this workflow in the `pypi`
-  # environment, and no token is stored.
+  # Publish each released package that declares PyPI (scripts/publishing.py), once its rehearsal on
+  # TestPyPI has passed: the contract-free libraries and the inventory command, which researchers
+  # and other projects install by name (#552, #1627). The sdk and harness stay on TestPyPI
+  # (RELEASING.md). Trusted publishing: PyPI trusts this workflow in the `pypi` environment, which
+  # has a required reviewer, and no token is stored.
   publish-pypi:
-    needs: release-please
-    if: ${{ needs.release-please.outputs.publish != '' && contains(fromJSON(needs.release-please.outputs.publish), 'inventory') }}
+    needs: [release-please, publish-testpypi]
+    if: ${{ needs.release-please.outputs.pypi != '' && needs.release-please.outputs.pypi != '[]' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
     environment:
       name: pypi
-      url: https://pypi.org/p/data-director-inventory
+      url: https://pypi.org/p/data-director-${{ matrix.path }}
     permissions:
       contents: read
-      id-token: write # to prove this workflow's identity to PyPI
+      id-token: write # to prove this workflow's identity to PyPI, and sign the attestation
+      attestations: write # to store the attestation
+    strategy:
+      fail-fast: false
+      matrix:
+        path: ${{ fromJSON(needs.release-please.outputs.pypi) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ needs.release-please.outputs.release_sha }}
           persist-credentials: false
       # No cache: a publishing job must not restore anything another run could have written.
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
           enable-cache: false
-      - run: uv build --out-dir dist inventory
-      - run: uvx twine check dist/*
+      - name: Build
+        env:
+          PACKAGE: ${{ matrix.path }}
+        run: uv build --out-dir dist "${PACKAGE}"
+      - run: uvx twine check --strict dist/*
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/*
       - name: Publish
         run: >-
           uv publish --trusted-publishing always
           --check-url https://pypi.org/simple/
           dist/*
+      - name: Install what was published
+        run: uv run --no-project --python 3.14 scripts/check_wheels.py dist --index-url https://pypi.org/simple/
 
   # One Zenodo version per merged release PR, however many packages it released.
   zenodo:
