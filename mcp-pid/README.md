@@ -55,6 +55,20 @@ A DOI record also gives what someone needs to go from a paper to its data or sof
   `is-supplemented-by` a dataset. A DOI in this list is bare and lower-case, so it can be
   compared with a paper's DOI as it is.
 
+A DataCite record also gives what someone needs to judge how findable and reusable the work is
+from its registered metadata, as the FAIR Assessor does (`advisor.fairness`, #704):
+
+- `subjects`: its first 50 subjects or keywords, each once.
+- `formats`: its first 25 formats, such as media types, as written.
+- `creator_identifiers`: the first identifier of each creator who has one, such as an ORCID iD,
+  in the order of `creators`. Fewer of them than creators means some creator has none.
+- `has_description`: whether it gives an abstract. The text itself is not given, so a record
+  stays small and no long free text reaches an agent's prompt.
+
+A Crossref record gives none of these. Adding them changed the DOI tools' output schema, so a
+deployment that pins the `datacite` and `crossref` tool lists re-pins them
+(`dd-harness tools pins`).
+
 A record that declares none of these has an empty list, or no version. That an agency records no
 link does not show that no link exists: a link may be in the paper or on the landing page only.
 

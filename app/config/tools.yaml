@@ -7,12 +7,12 @@ servers:
     url: http://127.0.0.1:8310/datacite/mcp
     id_field: doi
     canonicalisation: dd-json-document-v1
-    tools_sha256: "7ef56b401b11e7442fa48d277ba20ceee0bb1fa9b86ed907460e466cbefaa159"
+    tools_sha256: "f24918dd0b311e07697d431bdd6c75024454f67bd033503a3ea58f1469204e1c"
   - name: crossref
     url: http://127.0.0.1:8310/crossref/mcp
     id_field: doi
     canonicalisation: dd-json-document-v1
-    tools_sha256: "a4b605a6c04121f32f75f5deea89c3785b8b9a78642e10c9101a39dac1aa77dd"
+    tools_sha256: "4f2ed9f568bd1af96df3d56fc48ca5f1232ae06c02901869532fc10680e8bf31"
   - name: orcid
     url: http://127.0.0.1:8310/orcid/mcp
     id_field: orcid

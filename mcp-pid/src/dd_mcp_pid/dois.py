@@ -23,6 +23,9 @@ DATACITE_API = "https://api.datacite.org/dois"
 MAX_CREATORS = 25
 # A record names its first related works only: a popular article is cited by thousands.
 MAX_RELATED = 100
+# A record names its first subjects and formats only.
+MAX_SUBJECTS = 50
+MAX_FORMATS = 25
 CROSSREF_API = "https://api.crossref.org/works"
 
 # A DOI: the 10. prefix, a registrant code and any suffix without spaces.
@@ -54,7 +57,8 @@ class RelatedIdentifier(BaseModel):
 
 
 class DoiRecord(BaseModel):
-    """What a DOI names, as its registration agency describes it, cut to what linking needs."""
+    """What a DOI names, as its registration agency describes it, cut to what linking and assessing
+    it need."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
@@ -78,6 +82,15 @@ class DoiRecord(BaseModel):
     otherwise the licence's URI."""
     related: list[RelatedIdentifier] = []
     """The first `MAX_RELATED` related works, in the agency's order."""
+    subjects: list[str] = []
+    """The first `MAX_SUBJECTS` subjects or keywords, each once (DataCite only)."""
+    formats: list[str] = []
+    """The first `MAX_FORMATS` formats, such as media types, as written (DataCite only)."""
+    creator_identifiers: list[str] = []
+    """The first identifier of each creator who has one, such as an ORCID iD as a URL, in the
+    order of `creators` (DataCite only)."""
+    has_description: bool = False
+    """Whether the record gives an abstract (DataCite only). The text is not given."""
 
     def document(self) -> dict[str, Any]:
         return self.model_dump(mode="json")
@@ -120,6 +133,33 @@ def _datacite_licence(rights: Any) -> str:
     return str(rights.get("rightsUri") or "").strip()
 
 
+def _texts(values: Any, key: str | None = None) -> list[str]:
+    """Each non-empty text in `values`, or in each item's `key`, once, in order."""
+    found = (value.get(key) if key and isinstance(value, dict) else value for value in values or [])
+    return _unique([" ".join(text.split()) for text in found if isinstance(text, str)])
+
+
+def _creator_identifiers(creators: Any) -> list[str]:
+    found = []
+    for creator in (creators or [])[:MAX_CREATORS]:
+        if not isinstance(creator, dict) or not creator.get("name"):
+            continue
+        identifiers = _texts(creator.get("nameIdentifiers"), "nameIdentifier")
+        if identifiers:
+            found.append(identifiers[0])
+    return found
+
+
+def _has_abstract(descriptions: Any) -> bool:
+    return any(
+        isinstance(d, dict)
+        and d.get("descriptionType") == "Abstract"
+        and isinstance(d.get("description"), str)
+        and d["description"].strip()
+        for d in descriptions or []
+    )
+
+
 def _datacite_related(attrs: dict[str, Any]) -> list[RelatedIdentifier]:
     found = (
         _related(r.get("relationType"), r.get("relatedIdentifier"), r.get("relatedIdentifierType"))
@@ -158,6 +198,10 @@ def _datacite_record(doi: str, attrs: dict[str, Any]) -> DoiRecord:
         version=_as_text(attrs.get("version")),
         licences=_unique([_datacite_licence(r) for r in attrs.get("rightsList") or []]),
         related=_datacite_related(attrs),
+        subjects=_texts(attrs.get("subjects"), "subject")[:MAX_SUBJECTS],
+        formats=_texts(attrs.get("formats"))[:MAX_FORMATS],
+        creator_identifiers=_creator_identifiers(attrs.get("creators")),
+        has_description=_has_abstract(attrs.get("descriptions")),
     )
 
 

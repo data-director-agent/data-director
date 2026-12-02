@@ -59,6 +59,10 @@ DOI_RECORD = {
                 "additionalProperties": False,
             },
         },
+        "subjects": _TEXTS,
+        "formats": _TEXTS,
+        "creator_identifiers": _TEXTS,
+        "has_description": {"type": "boolean"},
     },
     "required": [
         "doi",
@@ -72,6 +76,10 @@ DOI_RECORD = {
         "version",
         "licences",
         "related",
+        "subjects",
+        "formats",
+        "creator_identifiers",
+        "has_description",
     ],
     "additionalProperties": False,
 }
