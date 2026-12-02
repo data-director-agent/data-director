@@ -33,6 +33,7 @@ members = [
     "data-director-app",
     "data-director-artefact-checks",
     "data-director-artefact-fetch",
+    "data-director-availability-statements",
     "data-director-deposit-broker",
     "data-director-dmp-template",
     "data-director-duo",
@@ -49,6 +50,7 @@ members = [
     "data-director-metadata-records",
     "data-director-model-broker",
     "data-director-registry-cache",
+    "data-director-reuse-survey",
     "data-director-sdk",
     "data-director-subjects",
     "data-director-units",
@@ -1181,6 +1183,7 @@ dependencies = [
     { name = "data-director-app" },
     { name = "data-director-artefact-checks" },
     { name = "data-director-artefact-fetch" },
+    { name = "data-director-availability-statements" },
     { name = "data-director-deposit-broker" },
     { name = "data-director-dmp-template" },
     { name = "data-director-duo" },
@@ -1197,6 +1200,7 @@ dependencies = [
     { name = "data-director-metadata-records" },
     { name = "data-director-model-broker" },
     { name = "data-director-registry-cache" },
+    { name = "data-director-reuse-survey" },
     { name = "data-director-sdk" },
     { name = "data-director-subjects" },
     { name = "data-director-units" },
@@ -1263,6 +1267,7 @@ requires-dist = [
     { name = "data-director-app", editable = "app" },
     { name = "data-director-artefact-checks", editable = "artefact-checks" },
     { name = "data-director-artefact-fetch", editable = "artefact-fetch" },
+    { name = "data-director-availability-statements", editable = "availability-statements" },
     { name = "data-director-deposit-broker", editable = "deposit-broker" },
     { name = "data-director-dmp-template", editable = "dmp-template" },
     { name = "data-director-duo", editable = "duo" },
@@ -1279,6 +1284,7 @@ requires-dist = [
     { name = "data-director-metadata-records", editable = "metadata-records" },
     { name = "data-director-model-broker", editable = "broker" },
     { name = "data-director-registry-cache", editable = "registry-cache" },
+    { name = "data-director-reuse-survey", editable = "reuse-survey" },
     { name = "data-director-sdk", editable = "sdk" },
     { name = "data-director-subjects", editable = "subjects" },
     { name = "data-director-units", editable = "units" },
@@ -1958,6 +1964,21 @@ dependencies = [
 requires-dist = [{ name = "httpx", specifier = ">=0.28" }]
 
 [[package]]
+name = "data-director-availability-statements"
+version = "0.1.0a0"
+source = { editable = "availability-statements" }
+dependencies = [
+    { name = "httpx" },
+    { name = "lxml" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "httpx", specifier = ">=0.28" },
+    { name = "lxml", specifier = ">=6.0" },
+]
+
+[[package]]
 name = "data-director-deposit-broker"
 version = "0.1.0a1"
 source = { editable = "deposit-broker" }
@@ -2366,6 +2387,33 @@ dev = [
 name = "data-director-registry-cache"
 version = "0.1.0a0"
 source = { editable = "registry-cache" }
+
+[[package]]
+name = "data-director-reuse-survey"
+version = "0.1.0a0"
+source = { editable = "reuse-survey" }
+dependencies = [
+    { name = "data-director-artefact-checks" },
+    { name = "data-director-artefact-fetch" },
+    { name = "data-director-availability-statements" },
+    { name = "data-director-mcp-pid" },
+]
+
+[package.dev-dependencies]
+dev = [
+    { name = "httpx" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "data-director-artefact-checks", editable = "artefact-checks" },
+    { name = "data-director-artefact-fetch", editable = "artefact-fetch" },
+    { name = "data-director-availability-statements", editable = "availability-statements" },
+    { name = "data-director-mcp-pid", editable = "mcp-pid" },
+]
+
+[package.metadata.requires-dev]
+dev = [{ name = "httpx", specifier = ">=0.28" }]
 
 [[package]]
 name = "data-director-sdk"

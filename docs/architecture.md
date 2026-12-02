@@ -108,6 +108,8 @@ Solid arrows are calls at run time; dotted arrows are imports.
 | `units/` | `dd-units`, a library that turns a unit as a person writes it ("micrometres", "°C") into a UCUM code, by rule. The Documentation Editor fills a data dictionary's unit codes with it. It needs no other part of Data Director. | [`units/README.md`](../units/README.md), [Drafting documents](specs/drafting.md) |
 | `artefact-checks/` | `dd-artefact-checks`, a library and command that check a published code or data folder for the basics of reuse: a README, a licence, citation metadata, dependencies, a described environment, relative file paths and files readable as text. Each check is a rule; it imports no other member. |
 | `artefact-fetch/` | `dd-artefact-fetch`, a library and command that download a published artefact's files (Zenodo, figshare, GitHub) into a new folder, size-capped and checksum-checked, with archives unpacked safely. It imports no other member. |
+| `availability-statements/` | `dd-availability-statements`, a library and command that find a paper's data and code availability statements in its JATS full text, extract the identifiers they cite and classify how access is offered, by rule. It imports no other member. |
+| `reuse-survey/` | `dd-reuse-survey`, a command that runs papers through to a table of reuse criteria and measures its agreement with hand coding. It joins `dd-availability-statements`, `dd-artefact-fetch`, `dd-artefact-checks` and the PID resolver's DOI clients, and imports nothing else. |
 
 ### The dependency rules
 

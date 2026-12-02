@@ -187,6 +187,20 @@
         "artefact-fetch/tests"
       ]
     },
+    "availability-statements": {
+      "component": "availability-statements",
+      "release-type": "python",
+      "exclude-paths": [
+        "availability-statements/tests"
+      ]
+    },
+    "reuse-survey": {
+      "component": "reuse-survey",
+      "release-type": "python",
+      "exclude-paths": [
+        "reuse-survey/tests"
+      ]
+    },
     "registry-cache": {
       "component": "registry-cache",
       "release-type": "python",
