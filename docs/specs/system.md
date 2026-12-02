@@ -4,8 +4,8 @@
 
 Data Director is built as separate packages in one uv workspace, so that each can be installed,
 deployed and eventually moved on its own. This spec says what each package is for, what it may
-depend on, which way the dependencies run, and when a package may leave this repository. It also
-fixes what the word "harness" names.
+depend on, which way the dependencies run, when a package may leave this repository, and where
+each kind of asset is published. It also fixes what the word "harness" names.
 
 | Member | Distribution | What it is |
 |---|---|---|
@@ -188,14 +188,74 @@ vocabulary snapshots and libraries usable without the contract.
 
 - it has maintainers beyond the core team, or needs a release cadence of its own;
 - it requires only packages published to a package index, with bounded versions. Not possible
-  yet: nothing is published (TODO(#277)) and versions between members are not bounded
-  (TODO(#276));
+  yet: the SDK and harness are on TestPyPI only ([Publishing](#publishing)) and versions between
+  members are not bounded (TODO(#276));
 - it does something real, with evaluations behind it ([Evaluation and conformance](evaluation.md));
 - it passes the boundary check with no exception.
 
 It then moves with its history to a repository of its own and is registered by URL like any
 other remote agent. The SDK and the harness move last, if at all, and not before the contract
 reaches 1.0.
+
+## Publishing
+
+Each kind of asset has one channel, the open one its users already search, and every asset meets
+the same bar before its first publication. [RELEASING.md](../../RELEASING.md) has the jobs and
+the set-up each channel needs.
+
+### Channels
+
+| Asset | Channel and name | At alpha | Owner |
+|---|---|---|---|
+| Contract-free libraries (`units`, `subjects`, `formats`, `duo`, `journals`, `dmp-template`, `metadata-records`, `registry-cache`, `artefact-checks`, `artefact-fetch`) | PyPI, `data-director-<name>` | Public | #1627 |
+| MCP servers (`mcp-pid`, `mcp-spdx`, `mcp-subjects`, `mcp-doaj`, `mcp-opf`, `mcp-fairsharing`) | PyPI, `data-director-mcp-<name>`, run with `uvx`; listed in the MCP Registry | Public, after the libraries they import | #1626 |
+| The inventory command | PyPI, `data-director-inventory` | Public (published) | #552 |
+| `sdk`, `harness` | TestPyPI; PyPI when the 1.0 criteria say so | TestPyPI only (published) | #110, #260 |
+| Agents, app, workbench, admin, model broker, deposit broker | Wheels on the index the SDK is on, `data-director-<name>` and `data-director-agent-<name>`; and the container image below | TestPyPI | #110 |
+| Container image (app and every in-tree agent) | GHCR, `ghcr.io/data-director-agent/data-director`, `edge` and release tags | Public (published) | #1626 for per-server images |
+| Agent Skills | The organisation's `skills` repository, which is also a plugin marketplace; agents vendor a pinned release ([Agents](agents.md#tools-mcp-servers-and-agent-skills)) | Public once one has real content | #1628, #280 |
+| Browser libraries (`@data-director/agent-view`, `@data-director/inventory`) | npm, `@data-director` scope | Public | #1629 |
+| Contract schemas and `dd.*` trace conventions | Their `https://w3id.org/data-director/` URIs, served with the documentation site | Not yet resolvable | #1219, #3 |
+| A deployment's agent card | Its own `/.well-known/agent-card.json`; no registry listing | Not served | #1221 |
+
+A service's wheel follows the SDK's channel because it requires the SDK: on an index without the
+SDK it would not install. The app's wheel is published only once it carries the built `app/web`
+shell (#110).
+
+### From the kind of capability to a channel
+
+How a capability is placed (a lookup, a procedure, a computation or a decision) is decided by
+where it goes (TODO(#1621)). Each place has one channel:
+
+| The capability is | It is built as | Published to |
+|---|---|---|
+| A lookup in an external or pinned source | An MCP server, reached through the tool gateway | PyPI and the MCP Registry |
+| A procedure a model follows | An Agent Skill | The `skills` repository and its marketplace |
+| A computation another project could reuse | A library, wrapped by an MCP server if an agent needs it as a tool | PyPI |
+| The agent's own decision | Agent code, with the decision in its evidence | The agent's wheel and the container image |
+
+### The bar for publishing
+
+Before an asset is first published, all of these hold, and a check in CI keeps them holding:
+
+1. It has a README that says what it does, what it needs (data, network, keys), what it depends
+   on and what is open about it; a licence file and licence metadata; and data it bundles is
+   licensed for redistribution, with its source recorded.
+2. It has its own release-please component, so its version and changelog are its own.
+   TODO(#1627): `formats`, `duo` and `journals` have none yet. TODO(#110): nor have several
+   agents.
+3. Its package metadata passes the channel's strict check (`twine check --strict` on PyPI), and
+   every first-party requirement is bounded (TODO(#276)).
+4. It is published from `.github/workflows/release.yaml` by trusted publishing (OIDC) from a
+   protected environment limited to `main`; no publishing token is stored. A PyPI environment
+   has a required reviewer, because a release there cannot be replaced.
+5. What is published carries a build provenance attestation; an image also carries an SBOM.
+   TODO(#1627): the PyPI and TestPyPI uploads are not attested yet.
+6. A CI job installs it from the published form in a clean environment and uses it (imports a
+   library, starts a server, runs a command, renders a component).
+
+Every distribution name, published or not, is reserved on its index, so that nobody else can
+publish under it and be installed in its place (TODO(#81)).
 
 ## Rationale
 
@@ -222,6 +282,12 @@ contributors who do not need the contract should not have to learn it.
 "Workbench" in a harness name misleads the people who operate or integrate a deployment, which
 uses the harness without the workbench.
 
+Contract-free assets are public at alpha because reuse is their purpose and they do not change
+with the contract; the SDK and harness wait, because an outside agent built on an alpha contract
+would break with it. Publishing through PyPI, npm, the MCP Registry and a plugin marketplace puts
+each asset where its users already look, with the trust those channels already offer (trusted
+publishing, attestations), so the project runs no index of its own.
+
 ## Rejected alternatives
 
 - **Leaving the harness inside the workbench.** The app could not use it without depending on a
@@ -237,6 +303,13 @@ uses the harness without the workbench.
   every package is alpha, so a clean rename cost less than carrying both.
 - **Giving the harness its own CLI.** The harness is a library with an A2A endpoint; a CLI for
   developers is the workbench's job.
+- **A Data Director registry or catalogue of its own.** It would duplicate the open channels and
+  ask every user to trust one more.
+- **One repository per Agent Skill.** One `skills` repository is one marketplace to add, one set
+  of checks and one release process.
+- **Publishing a service's wheel to PyPI before the SDK.** It would not install.
+- **A stored publishing token.** It can leak and be replayed; trusted publishing proves the
+  workflow instead.
 
 ## Non-functional requirements
 
@@ -259,6 +332,9 @@ uses the harness without the workbench.
   `agents/README.md` still say "the workbench" where they mean the harness.
 - TODO(#3): whether `https://w3id.org/data-director/schema/core` is registered with w3id.
 - TODO(#260): the criteria for the contract, and so the SDK and harness, reaching 1.0.
+- TODO(#1626): the MCP Registry namespace for the servers, and whether each server also ships as
+  an image.
+- TODO(#1629): the `@data-director` npm scope is not yet held by the organisation.
 - TODO(#280): the first framework-neutral repositories, and whether agents are also reached over
   MCP. How a persona consumes an MCP server or an Agent Skill is decided in
   [Agents](agents.md#tools-mcp-servers-and-agent-skills).

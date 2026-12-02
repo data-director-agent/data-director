@@ -407,6 +407,10 @@ then continue the rebase or merge. Release pull requests are re-locked by `relea
 and what to do when it goes wrong. A pull request needs nothing more than a Conventional Commit
 title; release-please reads it.
 
+Where each kind of asset is published, and the bar it meets first (README, licence, its own
+version, trusted publishing, an attestation and a check in CI), is in
+[Publishing](docs/specs/system.md#publishing). A new member takes its channel from that table.
+
 ## Credit
 
 Everyone who authors or co-authors a commit is cited as an author of the software. In your first
