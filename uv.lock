@@ -1,5 +1,5 @@
 version = 1
-revision = 5
+revision = 3
 requires-python = ">=3.14"
 resolution-markers = [
     "python_full_version >= '3.15' and sys_platform == 'win32'",
@@ -1482,7 +1482,10 @@ dependencies = [
 
 [package.dev-dependencies]
 dev = [
+    { name = "data-director-artefact-fetch" },
     { name = "data-director-harness" },
+    { name = "data-director-mcp-artefact-checks" },
+    { name = "httpx" },
 ]
 
 [package.metadata]
@@ -1494,7 +1497,12 @@ requires-dist = [
 ]
 
 [package.metadata.requires-dev]
-dev = [{ name = "data-director-harness", editable = "harness" }]
+dev = [
+    { name = "data-director-artefact-fetch", editable = "artefact-fetch" },
+    { name = "data-director-harness", editable = "harness" },
+    { name = "data-director-mcp-artefact-checks", editable = "mcp-artefact-checks" },
+    { name = "httpx", specifier = ">=0.28" },
+]
 
 [[package]]
 name = "data-director-agent-advisor-files"

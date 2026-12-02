@@ -89,12 +89,13 @@ Checking a published artefact makes the server reach Zenodo, figshare or GitHub,
 must allow those hosts. Each call downloads, checks and deletes. Nothing is cached, and each file
 is checked on a worker thread so that the server keeps answering.
 
-## Not yet wired in
+## Who calls it
 
-No deployment runs this server yet, and no agent calls it (#1674). Adding it to a deployment's
-`tools.yaml` with a pinned digest, granting it in the institutional profile, and having an agent
-such as the FAIRness or Linking Adviser check a deposit's DOI after publication are decisions for
-a later change.
+The FAIR Assessor (`advisor.fairness`) calls `check_published_artefact` for a published record's
+identifier, where a deployment grants it the server (#1677). No deployment runs the server yet.
+Adding it to a deployment's `tools.yaml` with a pinned digest and granting it in the
+institutional profile (`tool_servers`) is a decision for a later change. A gateway's call must
+finish within 60 seconds, so give such a deployment a modest `DD_ARTEFACT_CHECKS_MAX_BYTES`.
 
 ## Credits and dependencies
 

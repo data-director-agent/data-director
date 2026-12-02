@@ -28,6 +28,12 @@ class FairPrinciple(StrEnum):
     R = "R"
 
 
+class ArtefactStatus(StrEnum):
+    met = "met"
+    not_met = "not_met"
+    not_applicable = "not_applicable"
+
+
 class PublishedRecord(Frozen):
     schema_class: Literal["PublishedRecord"] = "PublishedRecord"
     identifier: str | None = None
@@ -60,6 +66,12 @@ class FairCheck(Frozen):
     recommendation_derivation: Derivation | None = None
 
 
+class ArtefactCheck(Frozen):
+    artefact_check: str
+    artefact_status: ArtefactStatus
+    artefact_evidence: list[str] = Field(default_factory=list)
+
+
 class PrincipleTally(Frozen):
     principle_group: FairPrinciple
     tally_met: int
@@ -73,4 +85,6 @@ class FairnessReport(Grounded):
     next_steps: list[str] = Field(default_factory=list)
     assessed_version: DocumentVersionRef | None = None
     compared_with: DocumentVersionRef | None = None
+    artefact_fetch_outcome: str | None = None
+    artefact_checks: list[ArtefactCheck] = Field(default_factory=list)
     limitations: list[str] = Field(default_factory=list)

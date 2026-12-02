@@ -18,9 +18,14 @@ is not a FAIRness evaluation (R4). Whether each check is met is decided by the r
 a model (`rules.py`); so are the tallies and next steps (`feedback.py`). The recommendation for
 each check to act on comes from a writer (`write.py`): text a model writes for this record by
 default, or, with `DD_FAIRNESS_WRITER=template` (`factory.py`), the table's own text, recorded in
-`recommendation_derivation`. It retrieves nothing and resolves no identifier, so its grounding
-mode is `input_only` and it cites only its input. Resolving the record and running a community
-FAIRness tool is TODO(#704); discovering related datasets is TODO(#954).
+`recommendation_derivation`.
+
+For a published record with an identifier, where the deployment grants it the artefact checks
+server (`artefacts.py`, #1677), it downloads the record's files through the tool gateway and reports
+whether they hold the basics of reuse (`artefact_checks`), citing the tool's record. Otherwise it
+reads only its input and says why the files were not checked. Its grounding mode is `retrieval`,
+so the input it reads itself is under a retrieval span. Resolving the record's metadata and
+running a community FAIRness tool is TODO(#704); discovering related datasets is TODO(#954).
 """
 
 from __future__ import annotations
@@ -28,7 +33,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from dd_agent_advisor_fairness import datacite
+from dd_agent_advisor_fairness import artefacts, datacite
 from dd_agent_advisor_fairness.classes import (
     FairCheck,
     FairnessReport,
@@ -57,6 +62,7 @@ from dd_sdk.contract.models import (
     OutcomeStatus,
     ReasonCode,
 )
+from dd_sdk.tracing import retrieval_span
 
 NOT_AN_EVALUATION = (
     "This is not a FAIRness evaluation: it checks only whether the metadata given here are present "
@@ -64,8 +70,8 @@ NOT_AN_EVALUATION = (
 )
 LIMITATIONS = (
     NOT_AN_EVALUATION,
-    "Nothing was retrieved: the identifier was not resolved and the repository's record, files and "
-    "landing page were not read.",
+    "The identifier was not resolved: the repository's metadata record and landing page were not "
+    "read, only the metadata given here.",
     "It does not yet discover related datasets or outputs.",
     "Its recommendations change no record. Submit any change to the repository yourself.",
 )
@@ -101,7 +107,7 @@ class Assessment:
 class FairAssessor:
     spec = AgentSpec(
         agent_id="advisor.fairness",
-        version="0.3.0a1",
+        version="0.4.0a1",
         title="FAIR Assessor",
         icon="🌱",
         description=(
@@ -110,12 +116,14 @@ class FairAssessor:
             "metadata record. It says what is already met first, tallies the checks for each of "
             "F, A, I and R, names the next steps most worth taking and, for a draft, what is newly "
             "met since the version approved. With a model configured, the recommendations are "
-            "tailored to the record. Not a FAIRness evaluation; retrieves nothing and changes no "
-            "record."
+            "tailored to the record. Given a published record's identifier and an artefact checks "
+            "server, it also checks the record's files for the basics of reuse. Not a FAIRness "
+            "evaluation; changes no record."
         ),
         action_class="advise",
         accepts=(ClassSchema.of(PublishedRecord), ClassSchema.of(ProjectMetadataDraft)),
-        grounding_mode=GroundingMode.INPUT_ONLY,
+        grounding_mode=GroundingMode.RETRIEVAL,
+        tools=artefacts.USES,
         payload=ClassSchema.of(FairnessReport),
         derivations={
             "checks.principle": Derived(Derivation.TEMPLATE),
@@ -128,6 +136,10 @@ class FairAssessor:
             ),
             "principle_tallies": Derived(Derivation.LEXICAL),
             "next_steps": Derived(Derivation.LEXICAL),
+            "artefact_fetch_outcome": Derived(Derivation.REGISTRY),
+            "artefact_checks.artefact_check": Derived(Derivation.REGISTRY),
+            "artefact_checks.artefact_status": Derived(Derivation.REGISTRY),
+            "artefact_checks.artefact_evidence": Derived(Derivation.REGISTRY),
             "limitations": Derived(Derivation.TEMPLATE),
         },
         serves=("deposit.fairness", "post.fairness", "post.retrofit"),
@@ -146,7 +158,15 @@ class FairAssessor:
             assessed = self._published(given)
         if isinstance(assessed, AgentResult):
             return assessed
-        return self._report(assessed, ctx, draft=isinstance(given, ProjectMetadataDraft))
+        # The agent reads its input itself, and in retrieval mode a cited input needs a retrieval
+        # span (G2). The files, where checked, are retrieved and recorded by the gateway.
+        with retrieval_span(ctx.tracer, ctx.input_ref, ctx.input_hash):
+            pass
+        files = None
+        if isinstance(given, PublishedRecord) and given.identifier:
+            files = artefacts.check_files(ctx.tools, given.identifier.strip())
+        draft = isinstance(given, ProjectMetadataDraft)
+        return self._report(assessed, ctx, draft=draft, files=files)
 
     def _published(self, record: PublishedRecord) -> Assessment | AgentResult:
         if not record.identifier and not record.title:
@@ -196,7 +216,14 @@ class FairAssessor:
             return None, None
         return PublishedRecord.model_validate(fields), approved.version_ref
 
-    def _report(self, assessed: Assessment, ctx: RunContext, *, draft: bool) -> AgentResult:
+    def _report(
+        self,
+        assessed: Assessment,
+        ctx: RunContext,
+        *,
+        draft: bool,
+        files: artefacts.FilesChecked | None = None,
+    ) -> AgentResult:
         verdicts = assessed.verdicts
         to_act_on = [v for v in verdicts if v.to_act_on]
         writing = self.writer.write(
@@ -208,7 +235,12 @@ class FairAssessor:
         counted = tallies(verdicts)
         steps = next_steps(verdicts)
         by_model = any(r.derivation == Derivation.MODEL for r in writing.recommendations)
-        limitations = [*assessed.limitations, *((MODEL_LIMITATION,) if by_model else ())]
+        limitations = [
+            *assessed.limitations,
+            *((MODEL_LIMITATION,) if by_model else ()),
+            *((files.limitation,) if files else ()),
+        ]
+        cited = files.records if files else ()
         whose, verb = (
             ("Your draft metadata record", "meets") if draft else ("The metadata given", "meet")
         )
@@ -218,7 +250,7 @@ class FairAssessor:
                 status=OutcomeStatus.SUCCEEDED,
                 statement=(
                     f"{summary(whose, verb, verdicts, counted, steps)} {_how_written(writing)} "
-                    "This is not a FAIRness evaluation."
+                    f"{_files_said(files)}This is not a FAIRness evaluation."
                 ),
             ),
             payload=FairnessReport(
@@ -227,10 +259,12 @@ class FairAssessor:
                 next_steps=steps,
                 assessed_version=assessed.assessed_version,
                 compared_with=assessed.compared_with,
+                artefact_fetch_outcome=files.outcome if files else None,
+                artefact_checks=list(files.checks) if files else [],
                 limitations=limitations,
-                grounded_on=[input_ref(ctx)],
+                grounded_on=[input_ref(ctx), *(r.ref() for r in cited)],
             ),
-            evidence=[input_evidence(ctx)],
+            evidence=[input_evidence(ctx), *(r.evidence() for r in cited)],
             model_id=writing.model_id,
             input_tokens=writing.usage.input_tokens,
             output_tokens=writing.usage.output_tokens,
@@ -255,6 +289,15 @@ def _checks(verdicts: Sequence[Verdict], written: dict[str, Recommendation]) -> 
             )
         )
     return checks
+
+
+def _files_said(files: artefacts.FilesChecked | None) -> str:
+    """What the statement says about the record's files, when they were checked."""
+    if files is None or not files.checks:
+        return ""
+    applies = [c for c in files.checks if c.artefact_status != "not_applicable"]
+    met = sum(c.artefact_status == "met" for c in applies)
+    return f"Its files meet {met} of the {len(applies)} reuse checks that apply to them. "
 
 
 def _how_written(writing: Writing) -> str:
