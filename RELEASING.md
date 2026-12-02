@@ -3,6 +3,26 @@
 How versions are chosen, how a release is made and what a release does and does not change. The
 commit and pull request conventions that drive it are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## What is published where
+
+Which channel each kind of asset uses, what is public at alpha and the bar an asset meets before
+it is first published are decided in [Publishing](docs/specs/system.md#publishing). Where each
+stands today:
+
+| Asset | Channel | Status |
+|---|---|---|
+| `inventory` | PyPI and TestPyPI | Published ([below](#publishing-the-inventory-to-pypi)) |
+| `sdk`, `harness` | TestPyPI | Published ([below](#publishing-to-testpypi)) |
+| App and in-tree agents | GHCR container image | Published ([below](#publishing-the-container-image)) |
+| Contract-free libraries | PyPI | Not yet (#1627) |
+| MCP servers | PyPI and the MCP Registry | Not yet (#1626) |
+| Agents, app, workbench, admin, brokers as wheels | The SDK's index (TestPyPI) | Not yet (#110) |
+| Agent Skills | The `skills` repository and its plugin marketplace | Not yet (#1628) |
+| `@data-director/agent-view`, `@data-director/inventory` | npm | Not yet (#1629) |
+| Contract schemas and trace conventions | w3id URIs with the documentation site | Not yet (#1219) |
+
+Each issue adds its channel's job and set-up steps to this page when it lands.
+
 ## How it works
 
 [release-please](https://github.com/googleapis/release-please) does the work; nobody edits a
@@ -28,7 +48,8 @@ records the last released version of each package.
   release, marked as a pre-release.
 - If the merge released `sdk`, `harness` or `inventory`, the workflow then builds that package and publishes
   it to [TestPyPI](https://test.pypi.org/) (see below). If it released `inventory`, that package is
-  also published to PyPI. No other package is published to an index.
+  also published to PyPI. No other package is published to an index yet
+  ([What is published where](#what-is-published-where)).
 - If the merge released `app`, the workflow publishes the container image, tagged with the app's
   version (see [Publishing the container image](#publishing-the-container-image)).
 
@@ -71,7 +92,7 @@ Set-up, once, by a maintainer:
 
 A PyPI release cannot be replaced, only yanked, and its name cannot be reused. The sdk and harness
 stay on TestPyPI only; publishing them to PyPI is a separate decision, after the contract reaches
-1.0 or sooner (TODO(#260, #277)).
+1.0 or sooner (TODO(#260)).
 
 ## Publishing the container image
 
@@ -199,4 +220,5 @@ Until `ZENODO_RECORD_ID` is set, `zenodo.yml` does nothing.
 
 Change this page in the same pull request as any change to `release-please-config.json`,
 `.release-please-manifest.json`, `.github/workflows/release.yaml`,
-`.github/workflows/zenodo.yml` or `scripts/zenodo.py`.
+`.github/workflows/zenodo.yml` or `scripts/zenodo.py`, and in the same pull request as a change
+to what is published or where.
