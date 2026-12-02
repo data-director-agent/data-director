@@ -52,6 +52,8 @@ UNPUBLISHED = (
     "inventory/src/dd_inventory/pronom/*",
     # The licence of the pinned PRONOM records, which travels with the data.
     "formats/src/dd_formats/data/*",
+    # The source of the LoC format descriptions, built where installed, which travels with them.
+    "format-sustainability/src/dd_format_sustainability/data/*",
     # The licence of the pinned GA4GH Data Use Ontology terms, which travels with the data.
     "duo/src/dd_duo/data/*",
     # The licences of the XML Schemas a library's tests validate against, which travel with them.

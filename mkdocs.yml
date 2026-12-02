@@ -214,6 +214,8 @@ nav:
           - /subjects/README.md
       - Formats library:
           - /formats/README.md
+      - Format sustainability library:
+          - /format-sustainability/README.md
       - Data use ontology library:
           - /duo/README.md
       - Journals library:
@@ -226,6 +228,8 @@ nav:
           - /mcp-fairsharing/README.md
       - SPDX licence list server:
           - /mcp-spdx/README.md
+      - Format descriptions server:
+          - /mcp-fdd/README.md
       - Subject classifications server:
           - /mcp-subjects/README.md
       - DOAJ server:

@@ -35,7 +35,7 @@ which gets one line that points to the code.
 
 | Spec | What it covers |
 |---|---|
-| [System and boundaries](system.md) | The packages, what each may depend on, the harness as its own package, what lives in other repositories, and names. |
+| [System and boundaries](system.md) | The packages, what each may depend on, the harness as its own package, what lives in other repositories, where each kind of asset is published, and names. |
 | [Dependencies](dependencies.md) | How a dependency is tiered, the fallback each one needs, and the current register. |
 | [Contract](contract.md) | The core contract, agent-owned classes, LinkML as its source, identifiers, outcomes and problem reports, the dataset profile and RO-Crate. |
 | [Evidence and grounding](grounding.md) | Grounding modes, evidence and its canonicalisations, the grounding linter and the source check. |

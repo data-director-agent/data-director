@@ -33,6 +33,31 @@ name = "handle_starttag"
 how = "html.parser.HTMLParser calls it as it reads the page"
 
 [[reached]]
+path = "format-sustainability/src/dd_format_sustainability/loc_xml.py"
+name = "CharacterDataHandler"
+how = "an expat parser's handler, which expat calls by that attribute name as it parses"
+
+[[reached]]
+path = "format-sustainability/src/dd_format_sustainability/loc_xml.py"
+name = "EndElementHandler"
+how = "an expat parser's handler, which expat calls by that attribute name as it parses"
+
+[[reached]]
+path = "format-sustainability/src/dd_format_sustainability/loc_xml.py"
+name = "EntityDeclHandler"
+how = "an expat parser's handler, which expat calls by that attribute name as it parses"
+
+[[reached]]
+path = "format-sustainability/src/dd_format_sustainability/loc_xml.py"
+name = "StartDoctypeDeclHandler"
+how = "an expat parser's handler, which expat calls by that attribute name as it parses"
+
+[[reached]]
+path = "format-sustainability/src/dd_format_sustainability/loc_xml.py"
+name = "StartElementHandler"
+how = "an expat parser's handler, which expat calls by that attribute name as it parses"
+
+[[reached]]
 path = "harness/src/dd_harness/observe.py"
 name = "step_finished"
 how = "a run observer's method, which the run calls by name (`_tell`)"

@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.14"
 resolution-markers = [
     "python_full_version >= '3.15' and sys_platform == 'win32'",
@@ -37,6 +37,7 @@ members = [
     "data-director-deposit-broker",
     "data-director-dmp-template",
     "data-director-duo",
+    "data-director-format-sustainability",
     "data-director-formats",
     "data-director-harness",
     "data-director-inventory",
@@ -44,6 +45,7 @@ members = [
     "data-director-mcp-artefact-checks",
     "data-director-mcp-doaj",
     "data-director-mcp-fairsharing",
+    "data-director-mcp-fdd",
     "data-director-mcp-opf",
     "data-director-mcp-pid",
     "data-director-mcp-spdx",
@@ -1188,6 +1190,7 @@ dependencies = [
     { name = "data-director-deposit-broker" },
     { name = "data-director-dmp-template" },
     { name = "data-director-duo" },
+    { name = "data-director-format-sustainability" },
     { name = "data-director-formats" },
     { name = "data-director-harness", extra = ["serve"] },
     { name = "data-director-inventory" },
@@ -1195,6 +1198,7 @@ dependencies = [
     { name = "data-director-mcp-artefact-checks" },
     { name = "data-director-mcp-doaj" },
     { name = "data-director-mcp-fairsharing" },
+    { name = "data-director-mcp-fdd" },
     { name = "data-director-mcp-opf" },
     { name = "data-director-mcp-pid" },
     { name = "data-director-mcp-spdx" },
@@ -1273,6 +1277,7 @@ requires-dist = [
     { name = "data-director-deposit-broker", editable = "deposit-broker" },
     { name = "data-director-dmp-template", editable = "dmp-template" },
     { name = "data-director-duo", editable = "duo" },
+    { name = "data-director-format-sustainability", editable = "format-sustainability" },
     { name = "data-director-formats", editable = "formats" },
     { name = "data-director-harness", extras = ["serve"], editable = "harness" },
     { name = "data-director-inventory", editable = "inventory" },
@@ -1280,6 +1285,7 @@ requires-dist = [
     { name = "data-director-mcp-artefact-checks", editable = "mcp-artefact-checks" },
     { name = "data-director-mcp-doaj", editable = "mcp-doaj" },
     { name = "data-director-mcp-fairsharing", editable = "mcp-fairsharing" },
+    { name = "data-director-mcp-fdd", editable = "mcp-fdd" },
     { name = "data-director-mcp-opf", editable = "mcp-opf" },
     { name = "data-director-mcp-pid", editable = "mcp-pid" },
     { name = "data-director-mcp-spdx", editable = "mcp-spdx" },
@@ -1492,9 +1498,10 @@ dev = [{ name = "data-director-harness", editable = "harness" }]
 
 [[package]]
 name = "data-director-agent-advisor-files"
-version = "0.3.0a1"
+version = "0.4.0a1"
 source = { editable = "agents/advisor-files" }
 dependencies = [
+    { name = "data-director-format-sustainability" },
     { name = "data-director-formats" },
     { name = "data-director-sdk" },
     { name = "pydantic" },
@@ -1508,6 +1515,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "data-director-format-sustainability", editable = "format-sustainability" },
     { name = "data-director-formats", editable = "formats" },
     { name = "data-director-sdk", editable = "sdk" },
     { name = "pydantic", specifier = ">=2.14.1,<3" },
@@ -2015,6 +2023,11 @@ version = "0.1.0a0"
 source = { editable = "duo" }
 
 [[package]]
+name = "data-director-format-sustainability"
+version = "0.1.0a0"
+source = { editable = "format-sustainability" }
+
+[[package]]
 name = "data-director-formats"
 version = "0.1.0a0"
 source = { editable = "formats" }
@@ -2227,6 +2240,39 @@ requires-dist = [
     { name = "mcp", specifier = ">=2.3,<2.4" },
     { name = "mcp-types", specifier = ">=2.3,<2.4" },
     { name = "pydantic", specifier = ">=2.14.1,<3" },
+    { name = "starlette", specifier = ">=0.40" },
+    { name = "uvicorn", specifier = ">=0.30" },
+]
+
+[package.metadata.requires-dev]
+dev = [
+    { name = "data-director-harness", extras = ["gateway"], editable = "harness" },
+    { name = "data-director-sdk", editable = "sdk" },
+]
+
+[[package]]
+name = "data-director-mcp-fdd"
+version = "0.1.0a0"
+source = { editable = "mcp-fdd" }
+dependencies = [
+    { name = "data-director-format-sustainability" },
+    { name = "mcp" },
+    { name = "mcp-types" },
+    { name = "starlette" },
+    { name = "uvicorn" },
+]
+
+[package.dev-dependencies]
+dev = [
+    { name = "data-director-harness", extra = ["gateway"] },
+    { name = "data-director-sdk" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "data-director-format-sustainability", editable = "format-sustainability" },
+    { name = "mcp", specifier = ">=2.3,<2.4" },
+    { name = "mcp-types", specifier = ">=2.3,<2.4" },
     { name = "starlette", specifier = ">=0.40" },
     { name = "uvicorn", specifier = ">=0.30" },
 ]
@@ -6599,11 +6645,11 @@ wheels = [
 
 [[package]]
 name = "semver"
-version = "3.1.0"
+version = "3.1.3"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/92/f5/e1dfe8e1d91c54ce212fd93916eb01fd1c590f413be0a0978c39a97aa1bb/semver-3.1.0.tar.gz", hash = "sha256:14bc073439513d7773662a338f4db9829cf16c12b74b9568e2d2689975fbd7fc", size = 304162, upload-time = "2026-09-12T18:38:14.045Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/15/53/9a5ad827127982b7d8e4a5b9d95fcc50c9eb5dec06a4990a9455c77236c8/semver-3.1.3.tar.gz", hash = "sha256:87c113ec65f76e40fa471cce41041382cecf8516240d97e0d8b29d866a0557d1", size = 294258, upload-time = "2026-11-26T09:59:26.013Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/be/02/bce7a1d70e9d0f6ea8623c16386138c251b5855af6cd3a11433d3fba4e66/semver-3.1.0-py3-none-any.whl", hash = "sha256:6e4998f8b4762acdfea85f9bfd5b4032e0bb50038dc04bf82011b42d5d1145c5", size = 18783, upload-time = "2026-09-12T18:38:12.457Z" },
+    { url = "https://files.pythonhosted.org/packages/6c/9b/62a54478970a9a56b08cef0fb95d8fd1ae22f4859565bcb3fea0395ed92d/semver-3.1.3-py3-none-any.whl", hash = "sha256:3d0612c1d1e7fd52371329f466b0de4a84ffb57fc082b546b9d90657ce77b835", size = 19835, upload-time = "2026-11-26T09:59:24.707Z" },
 ]
 
 [[package]]

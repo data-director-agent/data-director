@@ -145,6 +145,20 @@ sources:
     use: pinned
     match:
       snapshot_ref_prefixes: ["pronom:"]
+  - id: loc-fdd
+    name: Library of Congress, Sustainability of Digital Formats
+    url: https://www.loc.gov/preservation/digital/formats/
+    kind: data
+    # The Library states no terms for the descriptions; the copy is built where installed, never
+    # redistributed (format-sustainability/src/dd_format_sustainability/data/SOURCE.md).
+    licence: LicenseRef-LoC-terms-unstated
+    licence_url: https://www.loc.gov/legal/
+    attribution: "Source: Library of Congress, Sustainability of Digital Formats."
+    credit_required: true
+    non_commercial: false
+    use: pinned
+    match:
+      snapshot_ref_prefixes: ["loc-fdd:"]
   - id: spdx
     name: SPDX License List
     url: https://spdx.org/licenses/

@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 import dd_agent_advisor_files
+import dd_format_sustainability
 import dd_formats
 from dd_agent_advisor_files.agent import LIMITATIONS, UNKNOWN, FileArchivist, load_formats
 from dd_agent_advisor_files.classes import CheckKind, FormatAssessment, JudgedBy
@@ -29,6 +30,38 @@ from dd_sdk.schema import gen
 
 SAMPLES = Path(__file__).resolve().parents[3] / "workbench" / "samples"
 SCHEMA = Path(dd_agent_advisor_files.__file__).parent / "schema" / "files.yaml"
+
+
+@pytest.fixture(autouse=True)
+def no_built_descriptions(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Whether LoC's descriptions are built where the tests run does not change what they see:
+    none are, unless a test gives some."""
+    monkeypatch.setenv("DD_FORMAT_SUSTAINABILITY_DATA", str(tmp_path / "no-descriptions"))
+
+
+def described(fdd_id: str, *puids: str) -> dd_format_sustainability.FormatDescription:
+    return dd_format_sustainability.FormatDescription(
+        fdd_id=fdd_id,
+        name=f"Example {fdd_id}",
+        short_name=None,
+        short_description=None,
+        status="Full",
+        updated="2024-05-07",
+        url=f"https://www.loc.gov/preservation/digital/formats/fdd/{fdd_id}.shtml",
+        puids=puids,
+        media_types=(),
+        extensions=(),
+        factors=dict.fromkeys(dd_format_sustainability.FACTORS, "None."),
+    )
+
+
+def descriptions(
+    *listed: dd_format_sustainability.FormatDescription,
+) -> dd_format_sustainability.Snapshot:
+    release = dd_format_sustainability.Release(
+        "2026-12", "test", "fdd.jsonl.gz", "0" * 64, len(listed)
+    )
+    return dd_format_sustainability.Snapshot(release, listed)
 
 
 def sample() -> FileInventory:
@@ -136,6 +169,37 @@ def test_each_record_cited_is_in_the_evidence_and_rehashes(runs_dir: Path) -> No
         assert item.content is not None and item.snapshot_ref
         assert verify(item.content, item.canonicalisation, item.content_hash)
         assert ref in payload.grounded_on
+
+
+def test_cites_the_loc_descriptions_that_list_a_files_pronom_identifier(runs_dir: Path) -> None:
+    built = descriptions(described("fdd000323", "x-fmt/18"), described("fdd000999", "fmt/999"))
+    files = of_files(file("data/readings.csv", pronom=("x-fmt/18",), media_type="text/csv"))
+    env = make_conductor(runs_dir, FileArchivist(descriptions=built)).invoke(
+        request("advisor.files", files), acting_for=TEST_PRINCIPAL
+    )
+    assert env.outcome.status == OutcomeStatus.SUCCEEDED, env.outcome.statement
+    [assessment] = env.payload_as(FormatAssessment).assessments
+    assert [g.source_id for g in assessment.grounded_on] == ["x-fmt/18", "fdd000323"]
+    cited = {e.source_id: e for e in env.evidence}
+    assert cited["fdd000323"].snapshot_ref == "loc-fdd:2026-12"
+    assert (cited["x-fmt/18"].snapshot_ref or "").startswith("pronom:")
+    assert "fdd000999" not in cited
+    item = cited["fdd000323"]
+    assert item.content is not None
+    assert verify(item.content, item.canonicalisation, item.content_hash)
+
+
+def test_with_no_loc_descriptions_built_only_pronom_is_cited() -> None:
+    assert FileArchivist().descriptions is None
+    assessment = FileArchivist()._assess(file("data/readings.csv", pronom=("x-fmt/18",)))
+    assert [g.source_id for g in assessment.grounded_on] == ["x-fmt/18"]
+
+
+def test_the_judgement_of_openness_does_not_change_with_loc_descriptions() -> None:
+    given = file("data/readings.csv", pronom=("x-fmt/18",))
+    plain = FileArchivist()._assess(given)
+    built = FileArchivist(descriptions=descriptions(described("fdd000323", "x-fmt/18")))
+    assert built._assess(given).open_format == plain.open_format
 
 
 def test_falls_back_to_the_extension_and_says_when_nothing_is_known(runs_dir: Path) -> None:

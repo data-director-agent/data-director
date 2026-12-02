@@ -1,0 +1,5 @@
+# Built where installed by `dd-format-sustainability fetch` (or `dd-sources prepare`) from the
+# Library of Congress's fddXML.zip; never committed or packaged (SOURCE.md).
+fdd.jsonl.gz
+manifest.json
+fddXML*.zip
