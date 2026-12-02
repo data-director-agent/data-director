@@ -206,6 +206,8 @@ nav:
           - /availability-statements/README.md
       - Reuse survey:
           - /reuse-survey/README.md
+      - Artefact checks MCP server:
+          - /mcp-artefact-checks/README.md
       - Registry cache library:
           - /registry-cache/README.md
       - Subjects library:

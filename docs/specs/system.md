@@ -23,6 +23,7 @@ each kind of asset is published. It also fixes what the word "harness" names.
 | `artefact-fetch/` | `data-director-artefact-fetch` | Downloads a published artefact (a Zenodo or figshare record, or a GitHub repository) into a new folder: size-capped, checked against published checksums, archives unpacked safely. Depends only on httpx; imports no other member. |
 | `availability-statements/` | `data-director-availability-statements` | Finds a paper's data and code availability statements in its JATS full text (from a file or Europe PMC), the identifiers they cite and how access is offered, by rule. Depends on httpx and lxml; imports no other member. |
 | `reuse-survey/` | `data-director-reuse-survey` | Runs papers through to a table of reuse criteria (availability statement, identifier, licence, links back, versions, the artefact's files) and measures agreement with hand coding. Depends on `availability-statements`, `artefact-fetch`, `artefact-checks` and `mcp-pid` only. |
+| `mcp-artefact-checks/` | `data-director-mcp-artefact-checks` | An MCP server that downloads a published artefact and checks it for the basics of reuse; over stdio with `--local`, it also checks a folder on the same computer. Depends only on `artefact-fetch` and `artefact-checks`. |
 | `subjects/` | `data-director-subjects` | Subject classifications held as data with their sources and licences (OECD Fields of R&D, ANZSRC 2020 Fields of Research); the model orchestrator suggests fields of study from them when it asks for a researcher's discipline ([Orchestration](orchestration.md)). Imports no other member. |
 | `formats/` | `data-director-formats` | File formats described from the records of a pinned PRONOM release, held as data with their source and licence; the File Archivist names each file's format from the PRONOM identifiers the inventory gives, and cites the record ([Grounding](grounding.md)). Standard library only; imports no other member. |
 | `journals/` | `data-director-journals` | Journals by ISSN and title, from a pinned OpenAlex snapshot built at install with a SQLite index; the PID resolver serves it to agents, and each journal links to its ISSN Portal record (#1514). Standard library only; imports no other member. |
@@ -209,8 +210,8 @@ the set-up each channel needs.
 
 | Asset | Channel and name | At alpha | Owner |
 |---|---|---|---|
-| Contract-free libraries (`units`, `subjects`, `formats`, `duo`, `journals`, `dmp-template`, `metadata-records`, `registry-cache`, `artefact-checks`, `artefact-fetch`) | PyPI, `data-director-<name>` | Public | #1627 |
-| MCP servers (`mcp-pid`, `mcp-spdx`, `mcp-subjects`, `mcp-doaj`, `mcp-opf`, `mcp-fairsharing`) | PyPI, `data-director-mcp-<name>`, run with `uvx`; listed in the MCP Registry | Public, after the libraries they import | #1626 |
+| Contract-free libraries (`units`, `subjects`, `formats`, `duo`, `journals`, `dmp-template`, `metadata-records`, `registry-cache`, `artefact-checks`, `artefact-fetch`, `availability-statements`, `reuse-survey`) | PyPI, `data-director-<name>` | Public | #1627 |
+| MCP servers (`mcp-pid`, `mcp-spdx`, `mcp-subjects`, `mcp-doaj`, `mcp-opf`, `mcp-fairsharing`, `mcp-artefact-checks`) | PyPI, `data-director-mcp-<name>`, run with `uvx`; listed in the MCP Registry | Public, after the libraries they import | #1626 |
 | The inventory command | PyPI, `data-director-inventory` | Public (published) | #552 |
 | `sdk`, `harness` | TestPyPI; PyPI when the 1.0 criteria say so | TestPyPI only (published) | #110, #260 |
 | Agents, app, workbench, admin, model broker, deposit broker | Wheels on the index the SDK is on, `data-director-<name>` and `data-director-agent-<name>`; and the container image below | TestPyPI | #110 |
