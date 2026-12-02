@@ -29,6 +29,10 @@ export interface FairCheck {
   principle: string;
   /** The check's identifier, such as `licence-present`. */
   check: string;
+  /** The RDA and FAIRsFAIR indicators it bears on, such as `RDA-F2-01M`. */
+  indicators?: string[] | null;
+  /** The RDA model's priority of its first RDA indicator. */
+  maturity?: "essential" | "important" | "useful" | null;
   met: boolean;
   /** Left until deposit, when the repository supplies it, and not counted on a draft. */
   after_deposit?: boolean | null;
@@ -57,6 +61,10 @@ export interface FairnessReport {
   next_steps: string[];
   assessed_version?: VersionRef | null;
   compared_with?: VersionRef | null;
+  /** The 5-star open data rating, 0 to 5, when the report gives one. */
+  open_data_stars?: number | null;
+  /** What the next star needs; absent at five stars. */
+  next_star_needs?: string | null;
   limitations: string[];
 }
 

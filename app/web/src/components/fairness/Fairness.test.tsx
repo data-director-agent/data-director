@@ -40,10 +40,23 @@ describe("FairnessPanel, the project's tab", () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
+  it("rates the data on the 5-star open data scheme", async () => {
+    renderPanel([
+      aRun(
+        aReport({ open_data_stars: 2, next_star_needs: "Use an open format." }),
+        "2026-01-03T00:00:00Z",
+      ),
+    ]);
+    const rating = await screen.findByText(/2 of 5 stars/);
+    expect(rating).toHaveTextContent("Use an open format.");
+  });
+
   it("has a button that opens the conversation with the FAIR question ready", async () => {
     const user = userEvent.setup();
     renderPanel([aRun(aReport(), "2026-01-03T00:00:00Z")]);
-    await user.click(await screen.findByRole("button", { name: "Check again" }));
+    await user.click(
+      await screen.findByRole("button", { name: "Check again" }),
+    );
     expect(location.search).toBe("?fair=check");
   });
 

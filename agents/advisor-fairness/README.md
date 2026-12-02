@@ -45,7 +45,8 @@ It accepts two classes:
   text that is not a JSON object.
 
 `FairnessReport` holds one `FairCheck` per rule: the FAIR sub-principle (`F1`, `R1.1`, …), the
-check's short identifier, whether it is `met`, and, for a check to act on, a `recommendation` with
+check's short identifier, the community `indicators` it bears on and their `maturity`
+([below](#community-indicators)), whether it is `met`, and, for a check to act on, a `recommendation` with
 its `recommendation_derivation` (`template` or `model`). The feedback is shaped to be constructive:
 
 - **What is met comes first.** `checks` lists the checks met, then those to act on, most
@@ -59,6 +60,9 @@ its `recommendation_derivation` (`template` or `model`). The feedback is shaped 
 - **What a draft cannot meet yet.** The DOI, the identifier in the record and how the data are
   accessed are supplied by the repository at deposit. A draft that lacks them has those checks
   marked `after_deposit`, with no recommendation, and they are not counted.
+
+- **A 5-star open data rating** (`open_data_stars`, with `next_star_needs`):
+  [below](#5-star-open-data).
 
 It also lists the assessor's `limitations`. The app shows the tallies in the project area,
 recognising the report by its class ([FAIR feedback](../../docs/ui/fair-feedback.md)). Comparing
@@ -82,6 +86,54 @@ The recommendation for each check to act on comes from a writer (`write.py`):
   record does not give, is dropped, and that check keeps its template text, marked `template`. A
   refusal, a reply that does not match the schema or a model that cannot be reached leaves every
   recommendation as the template's. The statement says which happened.
+
+### Community indicators
+
+Each check names the indicators it bears on (`indicators`), so that the report can be read beside
+a community tool's:
+
+- the [RDA FAIR Data Maturity Model](https://doi.org/10.15497/RDA00050) (v1.0, 2020), such as
+  `RDA-F1-01D`;
+- the [FAIRsFAIR data object assessment metrics](https://doi.org/10.5281/zenodo.6461229) (v0.5,
+  2022) that [F-UJI](https://github.com/pangaea-data-publisher/fuji) implements, such as
+  `FsF-F1-02D`.
+
+`maturity` is the RDA model's priority of the check's first RDA indicator: `essential`,
+`important` or `useful`. A check tests only part of what an indicator asks; for example
+`keywords-present` is one attribute of `RDA-F2-01M`'s rich metadata. Both documents are under
+CC BY 4.0; only their identifiers are used. Choosing which framework the Data Director adopts is
+#431.
+
+### The licence and formats
+
+Where the deployment grants them, it looks up the licence and the formats through the harness's
+tool gateway (`openness.py`). Both servers read a local copy, so nothing leaves the deployment.
+
+- **Licence** ([`mcp-spdx`](../../mcp-spdx/README.md), `spdx.get_licence`): a licence the SPDX
+  licence list marks as free (`isFsfLibre`) or open source (`isOsiApproved`) meets
+  `licence-open`, as well as the open data licences the rule table lists, which SPDX does not
+  mark (such as `ODC-By-1.0` and `PDDL-1.0`). So `MIT` for code counts, and `CC-BY-NC-4.0` does
+  not. `licence_outcome` says what became of the lookup: `found`, `not_found` (not an SPDX
+  identifier), `not_asked` (no server granted; only the table's licences count) or
+  `unavailable`. The report cites the SPDX record (`tool:spdx/<id>`).
+- **Formats** ([`mcp-fdd`](../../mcp-fdd/README.md), `fdd.find_format_descriptions`): the Library
+  of Congress's sustainability description of each declared media type, listed in
+  `format_descriptions` and cited (`tool:fdd/<fdd_id>`). The descriptions are prose, not a verdict
+  on whether a format is open, so they decide no check: `open-format` stays on the rule table's
+  list.
+
+To grant them, list the servers in the deployment's tool configuration and grant `spdx` and `fdd`
+to `advisor.fairness` in the institutional profile (`tool_servers`).
+
+### 5-star open data
+
+The report rates the data on Tim Berners-Lee's [5-star open data](https://5stardata.info/) scheme
+(`stars.py`, `stars.yaml`), by rule: one star for an open licence (`licence-open`), two for a
+machine-readable structured format, three for one that is also non-proprietary, four for a DOI
+(`identifier-is-doi`) and five for links to other outputs (`related-identifiers-present`). The
+stars are cumulative: a record has as many as it meets in a row from the first, and
+`next_star_needs` says what the next one needs. A draft's rating stops at the fourth star, whose
+DOI the repository supplies at deposit. It rates how open the data are, not how FAIR.
 
 ### The registered record
 

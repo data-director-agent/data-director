@@ -9,7 +9,7 @@ title: advisor.fairness classes
 description: >-
   What a researcher says about a dataset that is already published, or the project's draft
   metadata record, and the FAIR Assessor's checks and feedback in reply.
-version: 0.4.0
+version: 0.5.0
 license: MIT
 
 prefixes:
@@ -75,6 +75,10 @@ classes:
       - record_differences
       - artefact_fetch_outcome
       - artefact_checks
+      - licence_outcome
+      - format_descriptions
+      - open_data_stars
+      - next_star_needs
       - limitations
 
   ArtefactCheck:
@@ -102,6 +106,8 @@ classes:
     slots:
       - principle
       - check
+      - indicators
+      - maturity
       - met
       - after_deposit
       - newly_met
@@ -149,6 +155,16 @@ slots:
   check:
     description: The check's short identifier in checks.yaml, e.g. identifier-is-doi.
     required: true
+  indicators:
+    description: >-
+      The community indicators the check bears on: the RDA FAIR Data Maturity Model's (e.g.
+      RDA-F1-01D) and the FAIRsFAIR metrics' that F-UJI implements (e.g. FsF-F1-02D). The check
+      tests only part of what each asks.
+    multivalued: true
+  maturity:
+    description: >-
+      The RDA FAIR Data Maturity Model's priority of the check's first RDA indicator.
+    range: IndicatorMaturity
   met:
     description: Whether the record, as given, meets the check.
     range: boolean
@@ -237,6 +253,23 @@ slots:
       The files the status rests on, as paths in the record, with a line number after a colon
       where the check names one (e.g. src/run.py:12). It names files, never their content.
     multivalued: true
+  licence_outcome:
+    description: >-
+      What became of looking the licence up in the SPDX licence list: found, or why not, such as
+      not_asked (no SPDX server is granted), not_found or unavailable. Absent when no licence is
+      given.
+  format_descriptions:
+    description: >-
+      The Library of Congress's sustainability descriptions of the formats declared (e.g.
+      fdd000323), each cited. They decide no check. Empty when none was looked up or found.
+    multivalued: true
+  open_data_stars:
+    description: >-
+      The 5-star open data rating (5stardata.info), from 0 to 5: each star up to the first the
+      record does not meet. A rating of openness, not of FAIRness.
+    range: integer
+  next_star_needs:
+    description: What the next star needs, from the rating's table. Absent at five stars.
   principle_group:
     description: The FAIR principle, by its letter.
     range: FairPrinciple
@@ -251,6 +284,15 @@ slots:
     required: true
 
 enums:
+
+  IndicatorMaturity:
+    permissible_values:
+      essential:
+        description: The RDA model's highest priority.
+      important:
+        description: The RDA model's middle priority.
+      useful:
+        description: The RDA model's lowest priority.
 
   AssessedFrom:
     permissible_values:

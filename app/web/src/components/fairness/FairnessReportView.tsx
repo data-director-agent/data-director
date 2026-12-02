@@ -44,12 +44,31 @@ function CheckRow({ check }: { check: FairCheck }) {
         <Icon size="1em" aria-hidden="true" /> {word}
       </span>{" "}
       <span>
-        {checkLabel(check)} <span className="hint">({check.principle})</span>
+        {checkLabel(check)}{" "}
+        <span className="hint">
+          ({[check.principle, ...(check.indicators ?? [])].join(", ")})
+        </span>
       </span>
       {!check.met && !check.after_deposit && check.recommendation && (
         <p className="fair-check-advice">{check.recommendation}</p>
       )}
     </li>
+  );
+}
+
+/** The 5-star open data rating (5stardata.info), in words, with what the next star needs. */
+function OpenDataStars({ report }: { report: FairnessReport }) {
+  const stars = report.open_data_stars;
+  if (stars === null || stars === undefined) return null;
+  return (
+    <p className="fair-stars">
+      <span aria-hidden="true">
+        {"★".repeat(stars)}
+        {"☆".repeat(5 - stars)}
+      </span>{" "}
+      Open data: {stars} of 5 stars.
+      {report.next_star_needs && <> Next: {report.next_star_needs}</>}
+    </p>
   );
 }
 
@@ -110,6 +129,7 @@ export function FairnessReportView({
   return (
     <div className="fair-report">
       <PrincipleMeters report={report} previous={previous} />
+      <OpenDataStars report={report} />
       {ready && (
         <p className="fair-ready" role="note">
           <PartyPopper size="1em" aria-hidden="true" /> Every check a draft can
@@ -152,7 +172,10 @@ export function FairnessReportView({
                 <details key={id} className="fair-principle">
                   <summary>
                     {name}{" "}
-                    <span className="hint">({checks.length} {checks.length === 1 ? "check" : "checks"})</span>
+                    <span className="hint">
+                      ({checks.length}{" "}
+                      {checks.length === 1 ? "check" : "checks"})
+                    </span>
                   </summary>
                   <ul className="fair-checks">
                     {checks.map((check) => (

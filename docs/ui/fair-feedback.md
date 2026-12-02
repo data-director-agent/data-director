@@ -75,8 +75,12 @@ and the shell does not route (App spec, invariant 3).
 - **A principle a draft cannot meet.** At present every Accessible check needs the repository.
   That row says "Checked at deposit" and draws no empty bar, so that a draft is not shown as
   failing what only deposit can supply.
+- **Open data stars.** Below the meters, the report's 5-star open data rating in words ("Open data:
+  2 of 5 stars") with what the next star needs. The drawn stars are hidden from screen readers,
+  which read the words.
 - **Every check.** On the tab, every check sits under its principle: met, to do with its
-  recommendation, or checked at deposit.
+  recommendation, or checked at deposit. Beside its sub-principle are the RDA and FAIRsFAIR
+  indicators it bears on, so that the report can be read beside a community tool's.
 - **What these checks are not.** The report's limitations, closed until opened.
 
 ### Drawing researchers to improve it

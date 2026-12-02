@@ -34,6 +34,12 @@ class ArtefactStatus(StrEnum):
     not_applicable = "not_applicable"
 
 
+class IndicatorMaturity(StrEnum):
+    essential = "essential"
+    important = "important"
+    useful = "useful"
+
+
 class AssessedFrom(StrEnum):
     registered = "registered"
     given = "given"
@@ -64,6 +70,8 @@ class ProjectMetadataDraft(Frozen):
 class FairCheck(Frozen):
     principle: str
     check: str
+    indicators: list[str] = Field(default_factory=list)
+    maturity: IndicatorMaturity | None = None
     met: bool
     after_deposit: bool | None = None
     newly_met: bool | None = None
@@ -95,4 +103,8 @@ class FairnessReport(Grounded):
     record_differences: list[str] = Field(default_factory=list)
     artefact_fetch_outcome: str | None = None
     artefact_checks: list[ArtefactCheck] = Field(default_factory=list)
+    licence_outcome: str | None = None
+    format_descriptions: list[str] = Field(default_factory=list)
+    open_data_stars: int | None = None
+    next_star_needs: str | None = None
     limitations: list[str] = Field(default_factory=list)
