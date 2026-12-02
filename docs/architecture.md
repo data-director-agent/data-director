@@ -110,6 +110,7 @@ Solid arrows are calls at run time; dotted arrows are imports.
 | `artefact-fetch/` | `dd-artefact-fetch`, a library and command that download a published artefact's files (Zenodo, figshare, GitHub) into a new folder, size-capped and checksum-checked, with archives unpacked safely. It imports no other member. |
 | `availability-statements/` | `dd-availability-statements`, a library and command that find a paper's data and code availability statements in its JATS full text, extract the identifiers they cite and classify how access is offered, by rule. It imports no other member. |
 | `reuse-survey/` | `dd-reuse-survey`, a command that runs papers through to a table of reuse criteria and measures its agreement with hand coding. It joins `dd-availability-statements`, `dd-artefact-fetch`, `dd-artefact-checks` and the PID resolver's DOI clients, and imports nothing else. |
+| `mcp-artefact-checks/` | The artefact checks server: an MCP server that runs `dd-artefact-fetch` and `dd-artefact-checks` on a published artefact, and, over stdio only, on a local folder. It imports nothing else. |
 
 ### The dependency rules
 

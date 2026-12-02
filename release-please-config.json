@@ -201,6 +201,13 @@
         "reuse-survey/tests"
       ]
     },
+    "mcp-artefact-checks": {
+      "component": "mcp-artefact-checks",
+      "release-type": "python",
+      "exclude-paths": [
+        "mcp-artefact-checks/tests"
+      ]
+    },
     "registry-cache": {
       "component": "registry-cache",
       "release-type": "python",

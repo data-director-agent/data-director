@@ -38,6 +38,8 @@ Put code in the package whose job it is, not the one you have open; the full tab
   statements found in its JATS and classified by rule; depends on no other member.
   `reuse-survey/`: `dd-reuse-survey`, papers run through to a table of reuse criteria;
   depends only on `availability-statements`, `artefact-fetch`, `artefact-checks` and `mcp-pid`.
+  `mcp-artefact-checks/`: the artefact checks server, an MCP server for the reuse checks;
+  depends only on `artefact-fetch` and `artefact-checks`.
   `formats/`: `dd-formats`, file formats described from a pinned PRONOM release's records;
   depends on no other member. `duo/`: `dd-duo`, data use conditions from a pinned GA4GH Data Use
   Ontology release; depends on no other member.

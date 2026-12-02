@@ -51,6 +51,7 @@ the default home for anything.
 | `dd-artefact-fetch`, a library and command that download a published artefact (Zenodo, figshare, GitHub) into a folder, safely | `artefact-fetch/` |
 | `dd-availability-statements`, a library and command that find a paper's data and code availability statements in its JATS full text, the identifiers they cite and how access is offered | `availability-statements/` |
 | `dd-reuse-survey`, a command that runs papers through to a table of reuse criteria and measures its agreement with hand coding | `reuse-survey/` |
+| The artefact checks server, an MCP server that checks a published artefact (or, over stdio, a local folder) for the basics of reuse | `mcp-artefact-checks/` |
 | `dd-subjects`, subject classifications (OECD Fields of R&D, ANZSRC Fields of Research) to suggest a field of study from | `subjects/` |
 | `dd-formats`, file formats described from the records of a pinned PRONOM release | `formats/` |
 | `dd-duo`, data use conditions from a pinned release of the GA4GH Data Use Ontology (DUO) | `duo/` |
