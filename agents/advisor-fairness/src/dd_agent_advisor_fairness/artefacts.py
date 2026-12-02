@@ -11,6 +11,11 @@ identifier.
 Every way of not getting checks is an outcome the report states, never an exception: no server
 granted, the gateway or the host failing, an identifier no rule reads, or files that could not be
 fetched (not found, too large, an unsafe archive).
+
+Where the server has its data checks, the record also lists each file's format as identified from
+its content, and whether it is open and structured (`formats`). Those formats then decide the
+open format check and the open data stars, rather than the media types the metadata declare
+(`formats.py`).
 """
 
 from __future__ import annotations
@@ -20,6 +25,7 @@ from typing import Any
 
 from dd_agent_advisor_fairness import offers
 from dd_agent_advisor_fairness.classes import ArtefactCheck, ArtefactStatus
+from dd_agent_advisor_fairness.formats import Kind
 from dd_sdk.tools import ToolGatewayError, ToolRecord, Tools, ToolUse
 
 SERVER = "artefact-checks"
@@ -47,6 +53,17 @@ class FilesChecked:
     limitation: str
     checks: tuple[ArtefactCheck, ...] = ()
     records: tuple[ToolRecord, ...] = field(default=())
+    formats: tuple[Kind, ...] = ()
+    """Each file's format, as identified from its content, where the server identified them."""
+
+    def status(self, check: str) -> ArtefactStatus | None:
+        """The answer to one of the files' checks, or None if it was not made."""
+        return next((c.artefact_status for c in self.checks if c.artefact_check == check), None)
+
+    @property
+    def decide_formats(self) -> bool:
+        """Whether the formats identified in the files decide, rather than those declared."""
+        return self.outcome == "fetched" and bool(self.formats)
 
 
 def offered(tools: Tools | None) -> bool:
@@ -80,7 +97,16 @@ def check_files(tools: Tools | None, identifier: str) -> FilesChecked:
         CHECKED.format(source=source),
         tuple(_check(c) for c in content.get("checks") or []),
         (record,),
+        tuple(_kind(f) for f in content.get("formats") or [] if isinstance(f, dict)),
     )
+
+
+def _kind(identified: dict[str, Any]) -> Kind:
+    def flag(name: str) -> bool | None:
+        value = identified.get(name)
+        return value if isinstance(value, bool) else None
+
+    return Kind(flag("open"), flag("structured"))
 
 
 def _check(answered: dict[str, Any]) -> ArtefactCheck:

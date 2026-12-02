@@ -27,6 +27,10 @@ dev = [
   # The artefact checks server, served in process, and the fetcher and httpx its tests mock.
   "data-director-mcp-artefact-checks",
   "data-director-artefact-fetch",
+  # The artefact checks' table of open formats and the PRONOM records, which a test keeps in step
+  # with formats.yaml.
+  "data-director-artefact-checks",
+  "data-director-formats",
   "httpx>=0.28",
   # The PID resolver's DOI servers, served in process.
   "data-director-mcp-pid",

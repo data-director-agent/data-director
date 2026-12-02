@@ -43,6 +43,7 @@ class IndicatorMaturity(StrEnum):
 class AssessedFrom(StrEnum):
     registered = "registered"
     given = "given"
+    files = "files"
 
 
 class PublishedRecord(Frozen):
@@ -106,5 +107,6 @@ class FairnessReport(Grounded):
     licence_outcome: str | None = None
     format_descriptions: list[str] = Field(default_factory=list)
     open_data_stars: int | None = None
+    open_data_stars_from: AssessedFrom | None = None
     next_star_needs: str | None = None
     limitations: list[str] = Field(default_factory=list)
