@@ -9,7 +9,7 @@ title: advisor.fairness classes
 description: >-
   What a researcher says about a dataset that is already published, or the project's draft
   metadata record, and the FAIR Assessor's checks and feedback in reply.
-version: 0.2.0
+version: 0.3.0
 license: MIT
 
 prefixes:
@@ -71,7 +71,20 @@ classes:
       - next_steps
       - assessed_version
       - compared_with
+      - artefact_fetch_outcome
+      - artefact_checks
       - limitations
+
+  ArtefactCheck:
+    description: >-
+      One check of a published record's files for the basics of reuse, as the artefact checks
+      server answered it (mcp-artefact-checks): whether a README, a licence, citation metadata,
+      a dependency file, a described environment, relative file paths and files readable as text
+      are present. Never a judgement of whether they are adequate.
+    slots:
+      - artefact_check
+      - artefact_status
+      - artefact_evidence
 
   PrincipleTally:
     description: >-
@@ -180,6 +193,29 @@ slots:
       approved, or when it is the version assessed.
     range: DocumentVersionRef
     inlined: true
+  artefact_fetch_outcome:
+    description: >-
+      What became of the published record's files: fetched (and checked), or why not, such as
+      not_asked (no artefact checks server is granted), unsupported (no rule reads the
+      identifier), not_found, too_large or unavailable. Absent for a draft.
+  artefact_checks:
+    description: >-
+      The checks of the published record's files, when they were fetched. Empty otherwise.
+    range: ArtefactCheck
+    multivalued: true
+    inlined_as_list: true
+  artefact_check:
+    description: The check's identifier, e.g. readme, licence or relative_paths.
+    required: true
+  artefact_status:
+    description: Whether the files meet the check, or it does not apply to them.
+    range: ArtefactStatus
+    required: true
+  artefact_evidence:
+    description: >-
+      The files the status rests on, as paths in the record, with a line number after a colon
+      where the check names one (e.g. src/run.py:12). It names files, never their content.
+    multivalued: true
   principle_group:
     description: The FAIR principle, by its letter.
     range: FairPrinciple
@@ -194,6 +230,16 @@ slots:
     required: true
 
 enums:
+
+  ArtefactStatus:
+    permissible_values:
+      met:
+        description: The files meet the check.
+      not_met:
+        description: The files do not meet the check.
+      not_applicable:
+        description: >-
+          The check does not apply, e.g. a dependency file to a record that holds no code.
 
   FairPrinciple:
     permissible_values:

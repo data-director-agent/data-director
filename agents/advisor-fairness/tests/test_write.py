@@ -68,7 +68,7 @@ def test_unmet_checks_get_the_models_recommendation_and_met_stays_by_rule(
     replies = [(check, f"{TAILORED} ({check})") for check in UNMET]
     env, payload = invoke(runs_dir, FakeModel(writer_reply(replies), model_id=MODEL))
 
-    assert env.grounding_mode == GroundingMode.INPUT_ONLY
+    assert env.grounding_mode == GroundingMode.RETRIEVAL
     assert [(c.check, c.met) for c in payload.checks] == [
         (c.check, c.met) for c in template_run(runs_dir).checks
     ]

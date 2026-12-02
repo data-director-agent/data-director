@@ -1,6 +1,9 @@
 {
    "@context": {
       "@vocab": "https://w3id.org/data-director/agents/fairness/",
+      "ArtefactCheck": {
+         "@id": "https://w3id.org/data-director/agents/fairness/ArtefactCheck"
+      },
       "DocumentVersionRef": {
          "@id": "https://w3id.org/data-director/DocumentVersionRef"
       },
@@ -18,6 +21,22 @@
       },
       "after_deposit": {
          "@id": "https://w3id.org/data-director/agents/fairness/after_deposit"
+      },
+      "artefact_check": {
+         "@id": "https://w3id.org/data-director/agents/fairness/artefact_check"
+      },
+      "artefact_checks": {
+         "@id": "https://w3id.org/data-director/agents/fairness/artefact_checks",
+         "@type": "@id"
+      },
+      "artefact_evidence": {
+         "@id": "https://w3id.org/data-director/agents/fairness/artefact_evidence"
+      },
+      "artefact_fetch_outcome": {
+         "@id": "https://w3id.org/data-director/agents/fairness/artefact_fetch_outcome"
+      },
+      "artefact_status": {
+         "@id": "https://w3id.org/data-director/agents/fairness/artefact_status"
       },
       "assessed_version": {
          "@id": "https://w3id.org/data-director/agents/fairness/assessed_version",

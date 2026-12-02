@@ -24,6 +24,10 @@ dd-advisor-fairness = "dd_agent_advisor_fairness.factory:main"
 [dependency-groups]
 dev = [
   "data-director-harness",
+  # The artefact checks server, served in process, and the fetcher and httpx its tests mock.
+  "data-director-mcp-artefact-checks",
+  "data-director-artefact-fetch",
+  "httpx>=0.28",
 ]
 
 [tool.hatch.build.targets.wheel]

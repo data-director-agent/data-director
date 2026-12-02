@@ -218,7 +218,7 @@ roster for #353 found:
 |---|---|
 | `advisor.ethics`, `advisor.dmp` | Model-backed alpha first: the rules are the weak point and the task is reading language. |
 | `advisor.rights`, `advisor.metadata` | Model-backed alpha, choosing from a closed set (rights) or suggesting beside a value (metadata). |
-| `advisor.fairness` | Model-backed alpha for its recommendations only; little gain until it retrieves. Also gives constructive feedback on the project's draft metadata record at any time (`GivenProjectMetadataRecord`, #432). |
+| `advisor.fairness` | Model-backed alpha for its recommendations only. Retrieves a published record's files through the artefact checks server, where granted (#1677); not its metadata record (#704). Also gives constructive feedback on the project's draft metadata record at any time (`GivenProjectMetadataRecord`, #432). |
 | `advisor.quality` | Stays rule-based in its findings; it overlaps the FAIR Assessor (#18). Since every advisor became model-backed by default, a model writes a summary beside them (`dd_sdk.summary`). |
 | `advisor.linking`, `advisor.files` | Identifier syntax, checksums and format lookup are exact and stay in rules. Their next step is retrieval (#360, #354); `advisor.linking` has taken it for DOIs, ORCID iDs, ROR ids and grant numbers, through the tool gateway and the PID resolver (`mcp-pid/`), the first MCP server in this repository, and suggests a DOI's DataCite relation from the type of work its record names. Since every advisor became model-backed by default, each is a model-backed alpha whose model only writes a summary beside the rules' findings (`dd_sdk.summary`). |
 | `orchestrator.stub`, `example.hello` | Stay deterministic by design. |
@@ -423,6 +423,15 @@ the conductor recorded (`tool:subjects/<scheme>:<code>`, hashed whole under
 as a retrieval, and with no `subjects` server it suggests no category and says so. The server is
 `mcp-subjects`, over the schemes `dd-subjects` holds; no deployment runs it yet, as with `mcp-spdx`.
 Keywords from terminology services wait for the spike that chooses them (TODO(#956)).
+
+**Worked example: `advisor.fairness`** (#1677). For a published record with an identifier, the FAIR
+Assessor calls `artefact-checks.check_published_artefact` through the gateway
+(`advisor-fairness/artefacts.py`). The server (`mcp-artefact-checks`) downloads the record's files and
+checks them for the basics of reuse. The report keeps those checks apart from its FAIR checks
+(`artefact_checks`, `artefact_fetch_outcome`) and cites the record the conductor recorded
+(`tool:artefact-checks/<identifier>`, under `dd-json-document-v1`). It has moved from `input_only`
+to `retrieval`. With no `artefact-checks` server granted, or an identifier on a host no rule reads, it
+checks the metadata alone and says why. No deployment runs the server yet.
 
 ## Rationale
 

@@ -30,7 +30,7 @@ def test_checks_the_record_and_suggests_retrofits(runs_dir: Path) -> None:
     conductor = make_conductor(runs_dir, FairAssessor())
     env = conductor.invoke(request("advisor.fairness", sample()), acting_for=TEST_PRINCIPAL)
     assert env.outcome.status == OutcomeStatus.SUCCEEDED, env.outcome.statement
-    assert env.grounding_mode == GroundingMode.INPUT_ONLY
+    assert env.grounding_mode == GroundingMode.RETRIEVAL
     payload = env.payload_as(FairnessReport)
     unmet = {(c.principle, c.check) for c in payload.checks if not c.met}
     assert unmet == {

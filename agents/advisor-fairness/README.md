@@ -83,7 +83,35 @@ The recommendation for each check to act on comes from a writer (`write.py`):
   refusal, a reply that does not match the schema or a model that cannot be reached leaves every
   recommendation as the template's. The statement says which happened.
 
-Its grounding mode is `input_only`, and it cites only its input.
+### The record's files
+
+For a published record with an identifier, it also checks the record's files, where the
+deployment grants it the artefact checks server ([`mcp-artefact-checks`](../../mcp-artefact-checks/README.md),
+#1677). It calls `artefact-checks.check_published_artefact` through the harness's tool gateway
+(`artefacts.py`). The server downloads a Zenodo or figshare record, or a GitHub repository, and
+checks whether the files hold a README, a licence, citation metadata, a dependency file, a
+described environment, relative file paths and files readable as text.
+
+- `artefact_checks` lists each check: `met`, `not_met` or `not_applicable`, with the files it
+  rests on (`path`, or `path:line`).
+- `artefact_fetch_outcome` says what became of the files:
+  - `fetched`;
+  - `not_asked`: no server is granted;
+  - `unsupported`: not a Zenodo, figshare or GitHub identifier;
+  - `not_found`, `too_large` or `unavailable`.
+- A limitation says the same in words.
+
+These checks are of presence only, and are kept apart from the FAIR checks and their tallies. The
+report cites the tool's record (`tool:artefact-checks/<identifier>`) as well as its input. A draft
+has no DOI yet, so its files are not checked.
+
+Its grounding mode is `retrieval`: it records reading its input as a retrieval, and the gateway
+records the tool's answer.
+
+To grant the server, list it in the deployment's tool configuration and grant it to
+`advisor.fairness` in the institutional profile (`tool_servers`). A download must finish within
+the gateway's 60-second call limit, so set the server's `DD_ARTEFACT_CHECKS_MAX_BYTES` modestly,
+such as 20 MiB. No deployment grants it yet.
 
 ## Settings
 
@@ -99,9 +127,10 @@ setting stops `dd-advisor-fairness serve` at start-up.
 ## What it does not do
 
 - It is not a FAIRness evaluation, and the Blueprint does not ask the tool to replicate one (R4).
-- It retrieves nothing: it does not resolve the identifier or read the repository's record, files
-  or landing page, so it cannot tell whether what was given is true. Resolving the record and
-  running a community FAIRness tool such as F-UJI is TODO(#704).
+- It does not resolve the identifier or read the repository's metadata record or landing page,
+  so it cannot tell whether the metadata given are true. It reads the record's files only through
+  the artefact checks server, where one is granted. Resolving the record and running a community
+  FAIRness tool such as F-UJI is TODO(#704).
 - It does not discover related datasets or outputs: TODO(#954).
 - It changes no record, draft or published.
 

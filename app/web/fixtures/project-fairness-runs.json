@@ -8,7 +8,7 @@
         "principal_kind": "person"
       },
       "agent_id": "advisor.fairness",
-      "agent_version": "0.3.0a1",
+      "agent_version": "0.4.0a1",
       "completed_at": "2026-01-01T00:00:00Z",
       "contract_version": "0.28.0",
       "conversation_id": "01900000-0000-7000-8000-000000000001",
@@ -21,7 +21,7 @@
           "source_id": "input:01900000-0000-7000-8000-000000000002"
         }
       ],
-      "grounding_mode": "input_only",
+      "grounding_mode": "retrieval",
       "input_schema": "0000000000000000000000000000000000000000000000000000000000000008",
       "invocation_id": "01900000-0000-7000-8000-000000000003",
       "outcome": {
@@ -29,6 +29,7 @@
         "status": "succeeded"
       },
       "payload": {
+        "artefact_checks": [],
         "checks": [
           {
             "check": "title-present",
@@ -158,7 +159,7 @@
         "principal_kind": "person"
       },
       "agent_id": "advisor.fairness",
-      "agent_version": "0.3.0a1",
+      "agent_version": "0.4.0a1",
       "completed_at": "2026-01-01T00:00:00Z",
       "contract_version": "0.28.0",
       "conversation_id": "01900000-0000-7000-8000-000000000001",
@@ -171,7 +172,7 @@
           "source_id": "input:01900000-0000-7000-8000-000000000002"
         }
       ],
-      "grounding_mode": "input_only",
+      "grounding_mode": "retrieval",
       "input_schema": "0000000000000000000000000000000000000000000000000000000000000008",
       "invocation_id": "01900000-0000-7000-8000-000000000005",
       "outcome": {
@@ -180,6 +181,7 @@
       },
       "parent_invocation_id": "01900000-0000-7000-8000-000000000006",
       "payload": {
+        "artefact_checks": [],
         "checks": [
           {
             "check": "title-present",
