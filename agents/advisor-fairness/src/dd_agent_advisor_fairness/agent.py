@@ -24,8 +24,14 @@ For a published record with an identifier, where the deployment grants it the ar
 server (`artefacts.py`, #1677), it downloads the record's files through the tool gateway and reports
 whether they hold the basics of reuse (`artefact_checks`), citing the tool's record. Otherwise it
 reads only its input and says why the files were not checked. Its grounding mode is `retrieval`,
-so the input it reads itself is under a retrieval span. Resolving the record's metadata and
-running a community FAIRness tool is TODO(#704); discovering related datasets is TODO(#954).
+so the input it reads itself is under a retrieval span.
+
+For a published record whose identifier is a DOI, where the deployment grants it the PID
+resolver's DOI tools (`resolve.py`, #704), it resolves the DOI and makes each check on the record
+the registration agency holds, which is what others see, rather than on what was typed; each check
+says which it was made on (`assessed_from`), and where the two disagree the report says so
+(`record_differences`). Running a community FAIRness tool such as F-UJI is TODO(#704); discovering
+related datasets is TODO(#954).
 """
 
 from __future__ import annotations
@@ -33,8 +39,9 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from dd_agent_advisor_fairness import artefacts, datacite
+from dd_agent_advisor_fairness import artefacts, datacite, resolve
 from dd_agent_advisor_fairness.classes import (
+    AssessedFrom,
     FairCheck,
     FairnessReport,
     ProjectMetadataDraft,
@@ -68,10 +75,13 @@ NOT_AN_EVALUATION = (
     "This is not a FAIRness evaluation: it checks only whether the metadata given here are present "
     "and in an expected form, against a short list."
 )
+NOT_RESOLVED = (
+    "The identifier was not resolved: the repository's metadata record and landing page were not "
+    "read, only the metadata given here."
+)
 LIMITATIONS = (
     NOT_AN_EVALUATION,
-    "The identifier was not resolved: the repository's metadata record and landing page were not "
-    "read, only the metadata given here.",
+    "It does not read the repository's landing page or run a community FAIRness tool.",
     "It does not yet discover related datasets or outputs.",
     "Its recommendations change no record. Submit any change to the repository yourself.",
 )
@@ -102,12 +112,22 @@ class Assessment:
     limitations: tuple[str, ...]
     assessed_version: DocumentVersionRef | None = None
     compared_with: DocumentVersionRef | None = None
+    resolved: resolve.Resolved | None = None
+    draft: bool = False
+
+    def assessed_from(self, check_field: str) -> AssessedFrom | None:
+        """What a check of `check_field` was made on: none for a draft."""
+        if self.draft:
+            return None
+        if self.resolved is not None and check_field in self.resolved.registered_fields:
+            return AssessedFrom.registered
+        return AssessedFrom.given
 
 
 class FairAssessor:
     spec = AgentSpec(
         agent_id="advisor.fairness",
-        version="0.4.0a1",
+        version="0.5.0a1",
         title="FAIR Assessor",
         icon="🌱",
         description=(
@@ -117,13 +137,14 @@ class FairAssessor:
             "F, A, I and R, names the next steps most worth taking and, for a draft, what is newly "
             "met since the version approved. With a model configured, the recommendations are "
             "tailored to the record. Given a published record's identifier and an artefact checks "
-            "server, it also checks the record's files for the basics of reuse. Not a FAIRness "
-            "evaluation; changes no record."
+            "server, it also checks the record's files for the basics of reuse. Given a DOI and "
+            "a DOI resolver, it checks the record the registration agency holds and says where it "
+            "differs from what was given. Not a FAIRness evaluation; changes no record."
         ),
         action_class="advise",
         accepts=(ClassSchema.of(PublishedRecord), ClassSchema.of(ProjectMetadataDraft)),
         grounding_mode=GroundingMode.RETRIEVAL,
-        tools=artefacts.USES,
+        tools=(*artefacts.USES, *resolve.USES),
         payload=ClassSchema.of(FairnessReport),
         derivations={
             "checks.principle": Derived(Derivation.TEMPLATE),
@@ -131,11 +152,14 @@ class FairAssessor:
             "checks.met": Derived(Derivation.LEXICAL),
             "checks.after_deposit": Derived(Derivation.LEXICAL),
             "checks.newly_met": Derived(Derivation.LEXICAL),
+            "checks.assessed_from": Derived(Derivation.LEXICAL),
             "checks.recommendation": Derived(
                 Derivation.MODEL, recorded_in="recommendation_derivation"
             ),
             "principle_tallies": Derived(Derivation.LEXICAL),
             "next_steps": Derived(Derivation.LEXICAL),
+            "registry_outcome": Derived(Derivation.REGISTRY),
+            "record_differences": Derived(Derivation.LEXICAL),
             "artefact_fetch_outcome": Derived(Derivation.REGISTRY),
             "artefact_checks.artefact_check": Derived(Derivation.REGISTRY),
             "artefact_checks.artefact_status": Derived(Derivation.REGISTRY),
@@ -155,7 +179,7 @@ class FairAssessor:
             assessed = self._draft(given)
         else:
             assert isinstance(given, PublishedRecord)  # the conductor checked spec.accepts
-            assessed = self._published(given)
+            assessed = self._published(given, ctx)
         if isinstance(assessed, AgentResult):
             return assessed
         # The agent reads its input itself, and in retrieval mode a cited input needs a retrieval
@@ -168,12 +192,23 @@ class FairAssessor:
         draft = isinstance(given, ProjectMetadataDraft)
         return self._report(assessed, ctx, draft=draft, files=files)
 
-    def _published(self, record: PublishedRecord) -> Assessment | AgentResult:
-        if not record.identifier and not record.title:
+    def _published(self, given: PublishedRecord, ctx: RunContext) -> Assessment | AgentResult:
+        if not given.identifier and not given.title:
             return abstain(
                 ReasonCode.INSUFFICIENT_INPUT, "Give the published dataset's identifier or title."
             )
-        return Assessment(record, judge(self.rules, record, draft=False), LIMITATIONS)
+        if not given.identifier:
+            return Assessment(
+                given, judge(self.rules, given, draft=False), (*LIMITATIONS, NOT_RESOLVED)
+            )
+        resolved = resolve.resolve(ctx.tools, given)
+        record = resolved.record or given
+        return Assessment(
+            record,
+            judge(self.rules, record, draft=False),
+            (*LIMITATIONS, resolved.limitation),
+            resolved=resolved,
+        )
 
     def _draft(self, given: ProjectMetadataDraft) -> Assessment | AgentResult:
         draft = given.project_metadata_draft
@@ -198,6 +233,7 @@ class FairAssessor:
             limitations,
             assessed_version=draft.version_ref if draft is not None else None,
             compared_with=compared_with,
+            draft=True,
         )
 
     @staticmethod
@@ -240,25 +276,27 @@ class FairAssessor:
             *((MODEL_LIMITATION,) if by_model else ()),
             *((files.limitation,) if files else ()),
         ]
-        cited = files.records if files else ()
-        whose, verb = (
-            ("Your draft metadata record", "meets") if draft else ("The metadata given", "meet")
-        )
+        resolved = assessed.resolved
+        cited = (*(resolved.records if resolved else ()), *(files.records if files else ()))
+        whose, verb = _whose(draft=draft, resolved=resolved)
         calls = writing.calls
         return AgentResult(
             outcome=Outcome(
                 status=OutcomeStatus.SUCCEEDED,
                 statement=(
                     f"{summary(whose, verb, verdicts, counted, steps)} {_how_written(writing)} "
-                    f"{_files_said(files)}This is not a FAIRness evaluation."
+                    f"{_differences_said(resolved)}{_files_said(files)}"
+                    "This is not a FAIRness evaluation."
                 ),
             ),
             payload=FairnessReport(
-                checks=_checks(verdicts, written),
+                checks=_checks(verdicts, written, assessed),
                 principle_tallies=counted,
                 next_steps=steps,
                 assessed_version=assessed.assessed_version,
                 compared_with=assessed.compared_with,
+                registry_outcome=resolved.outcome if resolved else None,
+                record_differences=list(resolved.differences) if resolved else [],
                 artefact_fetch_outcome=files.outcome if files else None,
                 artefact_checks=list(files.checks) if files else [],
                 limitations=limitations,
@@ -273,7 +311,9 @@ class FairAssessor:
         )
 
 
-def _checks(verdicts: Sequence[Verdict], written: dict[str, Recommendation]) -> list[FairCheck]:
+def _checks(
+    verdicts: Sequence[Verdict], written: dict[str, Recommendation], assessed: Assessment
+) -> list[FairCheck]:
     checks = []
     for verdict in verdicts:
         got = written.get(verdict.rule.check)
@@ -284,11 +324,29 @@ def _checks(verdicts: Sequence[Verdict], written: dict[str, Recommendation]) -> 
                 met=verdict.met,
                 after_deposit=verdict.after_deposit or None,
                 newly_met=verdict.newly_met,
+                assessed_from=assessed.assessed_from(verdict.rule.field),
                 recommendation=got.text if got else None,
                 recommendation_derivation=got.derivation if got else None,
             )
         )
     return checks
+
+
+def _whose(*, draft: bool, resolved: resolve.Resolved | None) -> tuple[str, str]:
+    """Whose metadata the statement says were checked, and the verb that agrees with it."""
+    if draft:
+        return "Your draft metadata record", "meets"
+    if resolved is not None and resolved.record is not None:
+        return "The registered record", "meets"
+    return "The metadata given", "meet"
+
+
+def _differences_said(resolved: resolve.Resolved | None) -> str:
+    """What the statement says about where the metadata given and the registered record differ."""
+    if resolved is None or not resolved.differences:
+        return ""
+    named = ", ".join(resolved.differences)
+    return f"The metadata given differ from the registered record in: {named}. "
 
 
 def _files_said(files: artefacts.FilesChecked | None) -> str:

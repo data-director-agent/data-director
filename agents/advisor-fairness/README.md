@@ -66,8 +66,8 @@ with the previous assessment, rather than the approved version, is TODO(#1417).
 
 ## What it does
 
-It applies the twelve rules in `src/dd_agent_advisor_fairness/checks.yaml` to its input
-(`rules.py`): for example, whether the identifier is a DOI (F1), keywords are given (F2), at least
+It applies the twelve rules in `src/dd_agent_advisor_fairness/checks.yaml` to its input, or to a
+published DOI's registered record ([below](#the-registered-record)) (`rules.py`): for example, whether the identifier is a DOI (F1), keywords are given (F2), at least
 one format is open (I1), related identifiers are given (I3), there is a licence (R1.1) and every
 creator has an identifier (R1.2). Whether a check is met is always decided by these rules, and so
 are the order, the tallies and the next steps (`feedback.py`).
@@ -82,6 +82,31 @@ The recommendation for each check to act on comes from a writer (`write.py`):
   record does not give, is dropped, and that check keeps its template text, marked `template`. A
   refusal, a reply that does not match the schema or a model that cannot be reached leaves every
   recommendation as the template's. The statement says which happened.
+
+### The registered record
+
+For a published record whose identifier is a DOI, it resolves the DOI where the deployment grants
+it the PID resolver's DOI tools ([`mcp-pid`](../../mcp-pid/README.md), #704). It calls
+`datacite.get_doi`, then `crossref.get_doi`, through the harness's tool gateway (`resolve.py`), and
+makes the checks on the record the registration agency holds, which is what others see, rather
+than on what the researcher typed:
+
+- Each check says what it was made on (`assessed_from`): `registered`, or `given` where the DOI
+  was not resolved or the agency does not give the field. DataCite gives every field the rules
+  check; Crossref gives no keywords, formats or creator identifiers, so those are taken from what
+  was given.
+- `registry_outcome` says what became of the DOI: `resolved`, or `not_asked` (no resolver is
+  granted), `not_doi`, `not_found` or `unavailable`. A limitation says the same in words.
+- `record_differences` names each field in which what was given and the registered record
+  disagree: a title or licence that differs, or creators, keywords or formats given that the
+  registered record does not hold. Creators' names match whatever the order of their parts. The
+  values are in the records cited, not copied into the report.
+
+The report cites the DOI record (`tool:datacite/<doi>` or `tool:crossref/<doi>`). A licence the
+registry gives as a Creative Commons or Open Data Commons URI is read as its SPDX identifier. Only
+the DOI leaves the deployment ([what is sent](../../mcp-pid/README.md#what-is-sent-and-to-whom)).
+To grant the resolvers, grant `datacite` and `crossref` to `advisor.fairness` in the institutional
+profile (`tool_servers`), as for the Linking Adviser.
 
 ### The record's files
 
@@ -106,7 +131,7 @@ report cites the tool's record (`tool:artefact-checks/<identifier>`) as well as 
 has no DOI yet, so its files are not checked.
 
 Its grounding mode is `retrieval`: it records reading its input as a retrieval, and the gateway
-records the tool's answer.
+records each tool's answer.
 
 To grant the server, list it in the deployment's tool configuration and grant it to
 `advisor.fairness` in the institutional profile (`tool_servers`). A download must finish within
@@ -127,10 +152,9 @@ setting stops `dd-advisor-fairness serve` at start-up.
 ## What it does not do
 
 - It is not a FAIRness evaluation, and the Blueprint does not ask the tool to replicate one (R4).
-- It does not resolve the identifier or read the repository's metadata record or landing page,
-  so it cannot tell whether the metadata given are true. It reads the record's files only through
-  the artefact checks server, where one is granted. Resolving the record and running a community
-  FAIRness tool such as F-UJI is TODO(#704).
+- It resolves only a DOI, and only through the PID resolver where it is granted. It does not read
+  the repository's landing page. It reads the record's files only through the artefact checks
+  server, where one is granted. Running a community FAIRness tool such as F-UJI is TODO(#704).
 - It does not discover related datasets or outputs: TODO(#954).
 - It changes no record, draft or published.
 

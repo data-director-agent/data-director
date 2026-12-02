@@ -8,7 +8,7 @@
         "principal_kind": "person"
       },
       "agent_id": "advisor.fairness",
-      "agent_version": "0.4.0a1",
+      "agent_version": "0.5.0a1",
       "completed_at": "2026-01-01T00:00:00Z",
       "contract_version": "0.28.0",
       "conversation_id": "01900000-0000-7000-8000-000000000001",
@@ -138,6 +138,7 @@
             "tally_met": 3.0
           }
         ],
+        "record_differences": [],
         "schema_class": "FairnessReport"
       },
       "payload_schema": "0000000000000000000000000000000000000000000000000000000000000009",
@@ -159,7 +160,7 @@
         "principal_kind": "person"
       },
       "agent_id": "advisor.fairness",
-      "agent_version": "0.4.0a1",
+      "agent_version": "0.5.0a1",
       "completed_at": "2026-01-01T00:00:00Z",
       "contract_version": "0.28.0",
       "conversation_id": "01900000-0000-7000-8000-000000000001",
@@ -290,6 +291,7 @@
             "tally_met": 3.0
           }
         ],
+        "record_differences": [],
         "schema_class": "FairnessReport"
       },
       "payload_schema": "0000000000000000000000000000000000000000000000000000000000000009",

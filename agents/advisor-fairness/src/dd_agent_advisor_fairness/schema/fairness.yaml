@@ -9,7 +9,7 @@ title: advisor.fairness classes
 description: >-
   What a researcher says about a dataset that is already published, or the project's draft
   metadata record, and the FAIR Assessor's checks and feedback in reply.
-version: 0.3.0
+version: 0.4.0
 license: MIT
 
 prefixes:
@@ -71,6 +71,8 @@ classes:
       - next_steps
       - assessed_version
       - compared_with
+      - registry_outcome
+      - record_differences
       - artefact_fetch_outcome
       - artefact_checks
       - limitations
@@ -103,6 +105,7 @@ classes:
       - met
       - after_deposit
       - newly_met
+      - assessed_from
       - recommendation
       - recommendation_derivation
 
@@ -193,6 +196,24 @@ slots:
       approved, or when it is the version assessed.
     range: DocumentVersionRef
     inlined: true
+  assessed_from:
+    description: >-
+      For a published record, what the check was made on: registered, the record the DOI's
+      registration agency holds, or given, the metadata the researcher gave, where the identifier
+      was not resolved or the agency does not give the field. Absent for a draft.
+    range: AssessedFrom
+  registry_outcome:
+    description: >-
+      What became of resolving the published record's identifier: resolved, or why not, such as
+      not_asked (no DOI resolver is granted), not_doi, not_found or unavailable. Absent for a
+      draft.
+  record_differences:
+    description: >-
+      The fields in which the metadata given and the registered record disagree, when the
+      identifier was resolved: title or licence when they differ, and creators, keywords or
+      formats when some given are not in the registered record. The values are in the records
+      cited. Empty otherwise.
+    multivalued: true
   artefact_fetch_outcome:
     description: >-
       What became of the published record's files: fetched (and checked), or why not, such as
@@ -230,6 +251,13 @@ slots:
     required: true
 
 enums:
+
+  AssessedFrom:
+    permissible_values:
+      registered:
+        description: The record the DOI's registration agency holds.
+      given:
+        description: The metadata the researcher gave.
 
   ArtefactStatus:
     permissible_values:

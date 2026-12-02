@@ -1485,6 +1485,7 @@ dev = [
     { name = "data-director-artefact-fetch" },
     { name = "data-director-harness" },
     { name = "data-director-mcp-artefact-checks" },
+    { name = "data-director-mcp-pid" },
     { name = "httpx" },
 ]
 
@@ -1501,6 +1502,7 @@ dev = [
     { name = "data-director-artefact-fetch", editable = "artefact-fetch" },
     { name = "data-director-harness", editable = "harness" },
     { name = "data-director-mcp-artefact-checks", editable = "mcp-artefact-checks" },
+    { name = "data-director-mcp-pid", editable = "mcp-pid" },
     { name = "httpx", specifier = ">=0.28" },
 ]
 

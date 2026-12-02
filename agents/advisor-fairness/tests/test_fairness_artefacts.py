@@ -93,7 +93,7 @@ def run(
 
 def test_the_card_declares_the_artefact_checks_tool() -> None:
     declared = {(use.server, tool) for use in FairAssessor.spec.tools for tool in use.tools}
-    assert declared == {(SERVER, TOOL)}
+    assert (SERVER, TOOL) in declared
 
 
 def test_a_granted_server_checks_the_files_and_the_report_cites_its_record(tmp_path: Path) -> None:
