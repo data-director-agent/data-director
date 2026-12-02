@@ -29,6 +29,14 @@ It is contract-free. It depends only on [httpx](https://www.python-httpx.org/) a
 other Data Director package, so it can be copied out and published on its own
 ([System and boundaries](../docs/specs/system.md)).
 
+## Install
+
+From PyPI (an alpha, hence `--pre`):
+
+```sh
+pip install --pre data-director-artefact-fetch
+```
+
 ## Outcomes
 
 `fetch` answers a `FetchResult` with one outcome. Every outcome but `fetched` leaves nothing on

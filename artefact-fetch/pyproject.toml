@@ -35,3 +35,8 @@ Issues = "https://github.com/data-director-agent/data-director/issues"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/dd_artefact_fetch"]
+
+# The package indexes this member is published to when release-please releases it
+# (docs/specs/system.md#publishing, RELEASING.md). scripts/publishing.py reads it.
+[tool.data-director]
+publish = ["testpypi", "pypi"]

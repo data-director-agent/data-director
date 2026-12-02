@@ -8,8 +8,9 @@ version = "0.1.0-alpha.0"
 description = "Data use conditions from a pinned release of the GA4GH Data Use Ontology (DUO)"
 readme = "README.md"
 requires-python = ">=3.14"
-license = "MIT"
-license-files = ["LICENSE"]
+# The code is MIT; the bundled data keeps its source's licence (src/dd_duo/data/LICENCE.md).
+license = "MIT AND CC-BY-4.0"
+license-files = ["LICENSE", "src/dd_duo/data/LICENCE.md"]
 authors = [{ name = "Joe Heffer", email = "j.heffer@sheffield.ac.uk" }]
 keywords = ["data use ontology", "duo", "ga4gh", "consent", "research data"]
 classifiers = [
@@ -32,3 +33,8 @@ Issues = "https://github.com/data-director-agent/data-director/issues"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/dd_duo"]
+
+# The package indexes this member is published to when release-please releases it
+# (docs/specs/system.md#publishing, RELEASING.md). scripts/publishing.py reads it.
+[tool.data-director]
+publish = ["testpypi", "pypi"]

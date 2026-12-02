@@ -26,6 +26,14 @@ approved record through it to validate, package and deposit it, and the Metadata
 Documentation Editor and the FAIR Assessor read records through it. No module outside a
 definition names one of its standard's properties (`scripts/check_standard_keys.py`).
 
+## Install
+
+From PyPI (an alpha, hence `--pre`):
+
+```sh
+pip install --pre data-director-metadata-records
+```
+
 ## Codecs
 
 A codec is identified by an identifier that names one byte output for good. The same tree always

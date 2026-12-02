@@ -26,6 +26,14 @@ library, so it can be copied out and published on its own
 ([System and boundaries](../docs/specs/system.md)). The File Archivist (`advisor.files`) uses it
 to name each file's format from the PUIDs `dd-inventory` recorded, and cites the record it used.
 
+## Install
+
+From PyPI (an alpha, hence `--pre`):
+
+```sh
+pip install --pre data-director-formats
+```
+
 ## Sources and licences
 
 The code is under the MIT licence (`LICENSE`). The records in `src/dd_formats/data/` are derived

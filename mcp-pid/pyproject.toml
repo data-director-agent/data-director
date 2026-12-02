@@ -34,9 +34,9 @@ dependencies = [
   "uvicorn>=0.30",
   "anyio>=4",
   # The journal registry and its index, from a pinned OpenAlex snapshot (the `journals` server).
-  "data-director-journals",
+  "data-director-journals>=0.1.0a0,<0.2",
   # The cache of the registries' answers, which the offline mode answers from.
-  "data-director-registry-cache",
+  "data-director-registry-cache>=0.1.0a0,<0.2",
 ]
 
 [project.scripts]
@@ -55,3 +55,8 @@ dev = ["data-director-harness[gateway]", "data-director-sdk"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/dd_mcp_pid"]
+
+# The package indexes this member is published to when release-please releases it
+# (docs/specs/system.md#publishing, RELEASING.md). scripts/publishing.py reads it.
+[tool.data-director]
+publish = ["testpypi", "pypi"]

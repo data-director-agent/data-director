@@ -210,8 +210,8 @@ the set-up each channel needs.
 
 | Asset | Channel and name | At alpha | Owner |
 |---|---|---|---|
-| Contract-free libraries (`units`, `subjects`, `formats`, `duo`, `journals`, `dmp-template`, `metadata-records`, `registry-cache`, `artefact-checks`, `artefact-fetch`, `availability-statements`, `reuse-survey`) | PyPI, `data-director-<name>` | Public | #1627 |
-| MCP servers (`mcp-pid`, `mcp-spdx`, `mcp-subjects`, `mcp-doaj`, `mcp-opf`, `mcp-fairsharing`, `mcp-artefact-checks`) | PyPI, `data-director-mcp-<name>`, run with `uvx`; listed in the MCP Registry | Public, after the libraries they import | #1626 |
+| Contract-free libraries (`units`, `subjects`, `formats`, `format-sustainability`, `duo`, `journals`, `dmp-template`, `metadata-records`, `registry-cache`, `artefact-checks`, `artefact-fetch`, `availability-statements`, `reuse-survey`) | PyPI, `data-director-<name>`, rehearsed on TestPyPI | Public | #1627 |
+| MCP servers (`mcp-pid`, `mcp-spdx`, `mcp-subjects`, `mcp-doaj`, `mcp-opf`, `mcp-fairsharing`, `mcp-artefact-checks`) | PyPI, `data-director-mcp-<name>`, run with `uvx`; listed in the MCP Registry | Public, after the libraries they import; `mcp-pid` with the libraries, because `reuse-survey` requires it | #1626 |
 | The inventory command | PyPI, `data-director-inventory` | Public (published) | #552 |
 | `sdk`, `harness` | TestPyPI; PyPI when the 1.0 criteria say so | TestPyPI only (published) | #110, #260 |
 | Agents, app, workbench, admin, model broker, deposit broker | Wheels on the index the SDK is on, `data-director-<name>` and `data-director-agent-<name>`; and the container image below | TestPyPI | #110 |
@@ -220,6 +220,11 @@ the set-up each channel needs.
 | Browser libraries (`@data-director/agent-view`, `@data-director/inventory`) | npm, `@data-director` scope | Public | #1629 |
 | Contract schemas and `dd.*` trace conventions | Their `https://w3id.org/data-director/` URIs, served with the documentation site | Not yet resolvable | #1219, #3 |
 | A deployment's agent card | Its own `/.well-known/agent-card.json`; no registry listing | Not served | #1221 |
+
+A member names the indexes it is published to in its own `pyproject.toml`
+(`[tool.data-director] publish`), so the choice moves with it, and the release workflow reads it
+there rather than naming packages. A library's data that is built where it is installed
+(`journals`, `format-sustainability`) is not in its wheel.
 
 A service's wheel follows the SDK's channel because it requires the SDK: on an index without the
 SDK it would not install. The app's wheel is published only once it carries the built `app/web`
@@ -239,21 +244,23 @@ where it goes (TODO(#1621)). Each place has one channel:
 
 ### The bar for publishing
 
-Before an asset is first published, all of these hold, and a check in CI keeps them holding:
+Before an asset is first published, all of these hold, and a check in CI keeps them holding
+(`scripts/publishing.py check` for items 1 to 3 on a package index):
 
 1. It has a README that says what it does, what it needs (data, network, keys), what it depends
    on and what is open about it; a licence file and licence metadata; and data it bundles is
    licensed for redistribution, with its source recorded.
 2. It has its own release-please component, so its version and changelog are its own.
-   TODO(#1627): `formats`, `duo` and `journals` have none yet. TODO(#110): nor have several
-   agents.
+   TODO(#110): several agents have none yet.
 3. Its package metadata passes the channel's strict check (`twine check --strict` on PyPI), and
-   every first-party requirement is bounded (TODO(#276)).
+   every first-party requirement is bounded below and capped at the next breaking version of
+   what it requires ([RELEASING.md](../../RELEASING.md#versions-packages-require-of-each-other)).
+   TODO(#276): the requirements of members not yet published are not all bounded.
 4. It is published from `.github/workflows/release.yaml` by trusted publishing (OIDC) from a
    protected environment limited to `main`; no publishing token is stored. A PyPI environment
    has a required reviewer, because a release there cannot be replaced.
-5. What is published carries a build provenance attestation; an image also carries an SBOM.
-   TODO(#1627): the PyPI and TestPyPI uploads are not attested yet.
+5. What is published carries a build provenance attestation (on PyPI and TestPyPI, a PEP 740
+   attestation signed by the publishing workflow); an image also carries an SBOM.
 6. A CI job installs it from the published form in a clean environment and uses it (imports a
    library, starts a server, runs a command, renders a component).
 
