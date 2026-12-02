@@ -2271,6 +2271,7 @@ name = "data-director-mcp-fdd"
 version = "0.1.0a0"
 source = { editable = "mcp-fdd" }
 dependencies = [
+    { name = "anyio" },
     { name = "data-director-format-sustainability" },
     { name = "mcp" },
     { name = "mcp-types" },
@@ -2286,6 +2287,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "anyio", specifier = ">=4" },
     { name = "data-director-format-sustainability", editable = "format-sustainability" },
     { name = "mcp", specifier = ">=2.3,<2.4" },
     { name = "mcp-types", specifier = ">=2.3,<2.4" },
@@ -2368,6 +2370,7 @@ name = "data-director-mcp-spdx"
 version = "0.1.0a0"
 source = { editable = "mcp-spdx" }
 dependencies = [
+    { name = "anyio" },
     { name = "mcp" },
     { name = "mcp-types" },
     { name = "starlette" },
@@ -2382,6 +2385,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "anyio", specifier = ">=4" },
     { name = "mcp", specifier = ">=2.3,<2.4" },
     { name = "mcp-types", specifier = ">=2.3,<2.4" },
     { name = "starlette", specifier = ">=0.40" },
@@ -2399,6 +2403,7 @@ name = "data-director-mcp-subjects"
 version = "0.1.0a0"
 source = { editable = "mcp-subjects" }
 dependencies = [
+    { name = "anyio" },
     { name = "data-director-subjects" },
     { name = "mcp" },
     { name = "mcp-types" },
@@ -2414,6 +2419,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "anyio", specifier = ">=4" },
     { name = "data-director-subjects", editable = "subjects" },
     { name = "mcp", specifier = ">=2.3,<2.4" },
     { name = "mcp-types", specifier = ">=2.3,<2.4" },

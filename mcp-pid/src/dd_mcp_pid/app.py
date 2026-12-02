@@ -1,4 +1,5 @@
-"""The ASGI application: one MCP server per registry, each at its own path.
+"""The ASGI application: one MCP server per registry, each at its own path; and `run_stdio`, one
+registry's server over standard input and output for a client that starts it itself.
 
 `/datacite/mcp`, `/crossref/mcp`, `/orcid/mcp`, `/ror/mcp`, `/journals/mcp` and `/grants/mcp`
 each serve one registry's tools over MCP's streamable HTTP transport, statelessly and with JSON
@@ -17,8 +18,10 @@ import contextlib
 from collections.abc import AsyncIterator, Sequence
 from typing import Any
 
+import anyio
 import anyio.to_thread
 from mcp.server import Server, ServerRequestContext
+from mcp.server.stdio import stdio_server
 from mcp.server.streamable_http_manager import StreamableHTTPSessionManager
 from mcp.server.transport_security import TransportSecuritySettings
 from mcp_types import CallToolRequestParams, CallToolResult, ListToolsResult, PaginatedRequestParams
@@ -94,3 +97,15 @@ def create_app(registries: Sequence[Registry], hosts: Sequence[str] = LOOPBACK) 
         for name, m in managers.items()
     ]
     return Starlette(routes=routes, lifespan=lifespan)
+
+
+async def serve_stdio(registry: Registry) -> None:
+    """Serve one registry's tools to one client on standard input and output. One registry per
+    connection, as over HTTP: DataCite and Crossref both offer `get_doi`."""
+    server = mcp_server(registry)
+    async with stdio_server() as (read_stream, write_stream):
+        await server.run(read_stream, write_stream, server.create_initialization_options())
+
+
+def run_stdio(registry: Registry) -> None:
+    anyio.run(serve_stdio, registry)

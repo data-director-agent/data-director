@@ -35,6 +35,8 @@ dependencies = [
 
 [project.scripts]
 dd-mcp-fairsharing = "dd_mcp_fairsharing.cli:main"
+# The distribution's own name, so that `uvx data-director-mcp-fairsharing stdio` starts it.
+data-director-mcp-fairsharing = "dd_mcp_fairsharing.cli:main"
 
 [project.urls]
 Homepage = "https://data-director-agent.github.io/data-director/"
@@ -48,3 +50,10 @@ dev = ["data-director-harness[gateway]", "data-director-sdk"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/dd_mcp_fairsharing"]
+
+# Published to TestPyPI, then PyPI, with an image on GHCR and an entry in the MCP Registry, when
+# release-please releases it (scripts/publishing.py, scripts/mcp_registry.py,
+# docs/specs/system.md#publishing).
+[tool.data-director]
+publish = ["testpypi", "pypi"]
+mcp-registry = true
