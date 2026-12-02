@@ -1,0 +1,49 @@
+[build-system]
+requires = ["hatchling>=1.32.4"]
+build-backend = "hatchling.build"
+
+[project]
+name = "data-director-mcp-fdd"
+version = "0.1.0-alpha.0"
+description = "A read-only MCP server for the Library of Congress's format descriptions: a file format's sustainability factors"
+readme = "README.md"
+requires-python = ">=3.14"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Joe Heffer", email = "j.heffer@sheffield.ac.uk" }]
+keywords = ["mcp", "file format", "sustainability", "library of congress", "research data"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Science/Research",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.14",
+  "Topic :: System :: Archiving",
+  "Typing :: Typed",
+]
+
+# Framework-neutral (docs/specs/system.md): the only workspace member imported is the library it
+# serves, so publishing the two together is a copy. The MCP SDK is pinned like the SPDX server's.
+# The snapshot is packaged with the library, so nothing is fetched at run time.
+dependencies = [
+  "data-director-format-sustainability",
+  "mcp>=2.3,<2.4",
+  "mcp-types>=2.3,<2.4",
+  "starlette>=0.40",
+  "uvicorn>=0.30",
+]
+
+[project.scripts]
+dd-mcp-fdd = "dd_mcp_fdd.cli:main"
+
+[project.urls]
+Homepage = "https://data-director-agent.github.io/data-director/"
+Repository = "https://github.com/data-director-agent/data-director/tree/main/mcp-fdd"
+Issues = "https://github.com/data-director-agent/data-director/issues"
+
+# What this package's tests import from the workspace (docs/specs/system.md,
+# scripts/check_boundaries.py): the gateway and the SDK's evidence hashing.
+[dependency-groups]
+dev = ["data-director-harness[gateway]", "data-director-sdk"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/dd_mcp_fdd"]

@@ -14,9 +14,12 @@ hold personal data (docs/specs/personal-data.md).
 It describes each file's format from the PRONOM record (`dd_formats`, a pinned PRONOM release)
 of the first PRONOM identifier the inventory gives that the release has; `dd-inventory` read those
 identifiers from the file's content with fido. Each such assessment cites its record (grounding mode
-`retrieval`, #955). Whether a format is open is the agent's own judgement, from `formats.yaml`,
-since PRONOM does not say. Failing a PRONOM record, it judges by the media type the inventory gives,
-then the file's last extension, from the same table, and cites only its input. An identifier the
+`retrieval`, #955) and, where they are built for this installation, the Library of Congress's
+format descriptions that list the same identifier (`dd_format_sustainability`, #1656), whose
+sustainability factors bear on whether a format is open. Whether a format is open is still the
+agent's own judgement, from `formats.yaml`: neither PRONOM nor LoC says so in a form to read.
+Failing a PRONOM record, it judges by the media type the inventory gives, then the file's last
+extension, from the same table, and cites only its input. An identifier the
 release does not have is reported as identified but not described, and a known extension that the
 record does not list is a check for a person.
 It reads no file and sends nothing anywhere. Each format and check is decided by rule; a
@@ -34,6 +37,7 @@ from pathlib import Path, PurePosixPath
 
 import yaml
 
+import dd_format_sustainability
 import dd_formats
 from dd_agent_advisor_files.classes import (
     CheckKind,
@@ -84,6 +88,8 @@ LIMITATIONS = (
     "extension, using a short table of formats.",
     "Whether a format is open is the agent's own judgement from a short table, not PRONOM's: a "
     "format outside it is described but not judged open or not.",
+    "It cites the Library of Congress's sustainability notes on a format only where they are "
+    "built for this installation and list the format's PRONOM identifier; it does not weigh them.",
     "It does not weigh the inventory's table fields.",
     "It does not check that files open or suggest conversions.",
     "It reads folder, file and field names, never contents: a file it does not list for a person "
@@ -125,17 +131,34 @@ def load_formats(path: Path = FORMATS) -> Formats:
 
 @dataclass(frozen=True)
 class Cited:
-    """A PRONOM record as the agent cites it: its reference and its evidence content."""
+    """A record as the agent cites it: its reference, its evidence content, where it is published
+    and the snapshot it was read from."""
 
     ref: GroundingRef
     content: dict[str, object]
     url: str
+    snapshot_ref: str
 
 
-def _cite(record: dd_formats.FormatRecord) -> Cited:
-    content = project(record.as_dict(), DOCUMENT_CANONICALISATION)
+def _cite(source_id: str, document: dict[str, object], url: str, snapshot: str) -> Cited:
+    content = project(document, DOCUMENT_CANONICALISATION)
     digest = content_hash(content, DOCUMENT_CANONICALISATION)
-    return Cited(GroundingRef(source_id=record.puid, content_hash=digest), content, record.url)
+    return Cited(GroundingRef(source_id=source_id, content_hash=digest), content, url, snapshot)
+
+
+def _pronom(record: dd_formats.FormatRecord) -> Cited:
+    return _cite(record.puid, record.as_dict(), record.url, snapshot_ref())
+
+
+def _described(description: dd_format_sustainability.FormatDescription, snapshot: str) -> Cited:
+    return _cite(description.fdd_id, description.as_dict(), description.url, snapshot)
+
+
+def _installed_descriptions() -> dd_format_sustainability.Snapshot | None:
+    """The LoC format descriptions built for this installation, or None if none are."""
+    if not dd_format_sustainability.installed():
+        return None
+    return dd_format_sustainability.snapshot()
 
 
 def _display_name(record: dd_formats.FormatRecord) -> str:
@@ -148,7 +171,7 @@ def _display_name(record: dd_formats.FormatRecord) -> str:
 class FileArchivist:
     spec = AgentSpec(
         agent_id="advisor.files",
-        version="0.3.0a1",
+        version="0.4.0a1",
         title="File Archivist",
         icon="🗄️",
         description=(
@@ -185,8 +208,11 @@ class FileArchivist:
         formats: Formats | None = None,
         hints: tuple[Rule, ...] = RULES,
         summariser: summary.Summariser | None = None,
+        descriptions: dd_format_sustainability.Snapshot | None = None,
     ) -> None:
         self.formats = formats if formats is not None else load_formats()
+        # The LoC descriptions: those given, else those built here, else none (cited when there).
+        self.descriptions = descriptions or _installed_descriptions()
         self.hints = hints
         self.summariser = summariser or summary.TemplateSummariser()
         self.by_media_type: dict[str, Format] = {}
@@ -245,10 +271,19 @@ class FileArchivist:
             record = dd_formats.lookup(assessment.pronom_id)
             if record is None or record.puid in cited:
                 continue
-            cited[record.puid] = _cite(record)
-            with retrieval_span(ctx.tracer, record.puid, cited[record.puid].ref.content_hash):
-                pass
+            for each in (_pronom(record), *self._descriptions_of(record.puid)):
+                if each.ref.source_id not in cited:
+                    cited[each.ref.source_id] = each
+                    with retrieval_span(ctx.tracer, each.ref.source_id, each.ref.content_hash):
+                        pass
         return list(cited.values())
+
+    def _descriptions_of(self, puid: str) -> list[Cited]:
+        """The LoC descriptions that list `puid`, as cited; none if none are built."""
+        if self.descriptions is None:
+            return []
+        snapshot = self.descriptions.release.snapshot_ref
+        return [_described(d, snapshot) for d in self.descriptions.by_puid(puid)]
 
     @staticmethod
     def _evidence(cited: Cited) -> EvidenceItem:
@@ -256,7 +291,7 @@ class FileArchivist:
             source_id=cited.ref.source_id,
             source_uri=cited.url,
             retrieved_at=datetime.now(UTC),
-            snapshot_ref=snapshot_ref(),
+            snapshot_ref=cited.snapshot_ref,
             hash_algorithm=HASH_ALGORITHM,
             canonicalisation=DOCUMENT_CANONICALISATION,
             content_hash=cited.ref.content_hash,
@@ -315,7 +350,7 @@ class FileArchivist:
                 open_format=self.formats.open.get(record.puid),
                 judged_by=JudgedBy.PRONOM,
                 pronom_id=record.puid,
-                grounded_on=[_cite(record).ref],
+                grounded_on=[c.ref for c in (_pronom(record), *self._descriptions_of(record.puid))],
             )
         if file.file_pronom_ids:
             return FileAssessment(

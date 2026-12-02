@@ -39,7 +39,10 @@ Put code in the package whose job it is, not the one you have open; the full tab
   `reuse-survey/`: `dd-reuse-survey`, papers run through to a table of reuse criteria;
   depends only on `availability-statements`, `artefact-fetch`, `artefact-checks` and `mcp-pid`.
   `formats/`: `dd-formats`, file formats described from a pinned PRONOM release's records;
-  depends on no other member. `duo/`: `dd-duo`, data use conditions from a pinned GA4GH Data Use
+  depends on no other member. `format-sustainability/`: `dd-format-sustainability`, file formats'
+  sustainability factors from the Library of Congress's format descriptions, built where installed
+  and never committed; depends on no other member. `mcp-fdd/`: the format descriptions server, an
+  MCP server for them; depends only on `dd-format-sustainability`. `duo/`: `dd-duo`, data use conditions from a pinned GA4GH Data Use
   Ontology release; depends on no other member.
   `journals/`: `dd-journals`, journals by ISSN and title, from a pinned OpenAlex snapshot built at
   install; depends on no other member.

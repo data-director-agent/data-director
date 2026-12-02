@@ -30,6 +30,7 @@ REGISTER_ROWS = {
     "Jisc Open Policy Finder, Crossref journals": {"open-policy-finder"},
     "Directory of Open Access Journals (DOAJ)": {"doaj"},
     "PRONOM": {"pronom"},
+    "Library of Congress, Sustainability of Digital Formats": {"loc-fdd"},
     "GA4GH Data Use Ontology (DUO)": {"duo"},
     "SPDX licence list": {"spdx"},
 }

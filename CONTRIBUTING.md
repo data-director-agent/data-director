@@ -53,12 +53,14 @@ the default home for anything.
 | `dd-reuse-survey`, a command that runs papers through to a table of reuse criteria and measures its agreement with hand coding | `reuse-survey/` |
 | `dd-subjects`, subject classifications (OECD Fields of R&D, ANZSRC Fields of Research) to suggest a field of study from | `subjects/` |
 | `dd-formats`, file formats described from the records of a pinned PRONOM release | `formats/` |
+| `dd-format-sustainability`, file formats' sustainability factors from the Library of Congress's format descriptions, built where installed | `format-sustainability/` |
 | `dd-duo`, data use conditions from a pinned release of the GA4GH Data Use Ontology (DUO) | `duo/` |
 | `dd-journals`, journals by ISSN and title, from a pinned OpenAlex snapshot built at install | `journals/` |
 | `dd-dmp-template`, the core requirements of a Data Management Plan (after Science Europe's) | `dmp-template/` |
 | `dd-metadata-records`, metadata records in any standard: codecs, standards' definitions and the pivot a record is checked and converted through | `metadata-records/` |
 | The FAIRsharing server, an MCP server that looks up FAIRsharing records for agents through the tool gateway | `mcp-fairsharing/` |
 | The SPDX server, an MCP server that looks up licences in a pinned release of the SPDX licence list for agents through the tool gateway | `mcp-spdx/` |
+| The format descriptions server, an MCP server for the Library of Congress's format descriptions that `dd-format-sustainability` builds | `mcp-fdd/` |
 | The subjects server, an MCP server that lists the fields of a subject classification (ANZSRC, OECD) for agents through the tool gateway | `mcp-subjects/` |
 | The DOAJ server, a client and MCP server that reads an open access journal's terms from the Directory of Open Access Journals | `mcp-doaj/` |
 | The Open Policy Finder server, a client and MCP server that reads funders', publishers' and journals' open access policies from Jisc Open Policy Finder | `mcp-opf/` |
