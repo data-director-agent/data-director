@@ -40,6 +40,14 @@ It is contract-free. It depends on [httpx](https://www.python-httpx.org/) and
 [lxml](https://lxml.de/) and imports no other Data Director package, so it can be copied out and
 published on its own ([System and boundaries](../docs/specs/system.md)).
 
+## Install
+
+From PyPI (an alpha, hence `--pre`):
+
+```sh
+pip install --pre data-director-availability-statements
+```
+
 ## Where statements are found
 
 JATS has no single element for an availability statement, so the library reads each of these,

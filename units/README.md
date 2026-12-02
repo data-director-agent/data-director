@@ -18,6 +18,14 @@ published on its own ([System and boundaries](../docs/specs/system.md)). The Doc
 uses it to fill a data dictionary's `unit_code` column
 ([Drafting documents](../docs/specs/drafting.md)).
 
+## Install
+
+From PyPI (an alpha, hence `--pre`):
+
+```sh
+pip install --pre data-director-units
+```
+
 ## How a unit is matched
 
 In order, and never by guessing:

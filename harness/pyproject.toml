@@ -15,9 +15,9 @@ authors = [{ name = "Joe Heffer", email = "j.heffer@sheffield.ac.uk" }]
 # The harness imports `dd_sdk` and these libraries only, never the workbench, the app or an
 # agent (docs/specs/system.md; enforced by tests/test_harness_boundary.py).
 dependencies = [
-  "data-director-sdk>=0.2.0a0",
+  "data-director-sdk>=0.2.0a0,<0.3",
   # A metadata record read with its standard's definition (docs/specs/metadata-standards.md).
-  "data-director-metadata-records>=0.1.0a0",
+  "data-director-metadata-records>=0.1.0a0,<0.2",
   "httpx>=0.28",
   "opentelemetry-sdk>=1.44",
   "a2a-sdk[http-server]>=1.2.2,<2",
@@ -82,3 +82,8 @@ only_mutate = ["src/dd_harness/policy.py", "src/dd_harness/grounding.py"]
 # One process: the root addopts spread tests over workers, which mutmut cannot follow.
 pytest_add_cli_args = ["-n0"]
 pytest_add_cli_args_test_selection = ["tests"]
+
+# The package indexes this member is published to when release-please releases it
+# (docs/specs/system.md#publishing, RELEASING.md). scripts/publishing.py reads it.
+[tool.data-director]
+publish = ["testpypi"]

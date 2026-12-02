@@ -29,6 +29,14 @@ library, so it can be copied out and published on its own
 answers when it asks for a researcher's discipline, from the scheme its `fields_of_study`
 setting names ([Orchestration](../docs/specs/orchestration.md)).
 
+## Install
+
+From PyPI (an alpha, hence `--pre`):
+
+```sh
+pip install --pre data-director-subjects
+```
+
 ## Sources and licences
 
 The code is under the MIT licence (`LICENSE`). The data are the publishers', each file in

@@ -25,6 +25,14 @@ It is contract-free and uses only the standard library: it imports no other Data
 package, so it can be copied out and published on its own
 ([System and boundaries](../docs/specs/system.md)).
 
+## Install
+
+From PyPI (an alpha, hence `--pre`):
+
+```sh
+pip install --pre data-director-artefact-checks
+```
+
 ## The checks
 
 Each check answers `met`, `not_met` or `not_applicable`, with evidence: the relative paths it

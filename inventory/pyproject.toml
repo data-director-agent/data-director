@@ -81,3 +81,8 @@ packages = ["src/dd_inventory"]
 # Python distribution.
 [tool.hatch.build.targets.sdist]
 exclude = ["browser"]
+
+# The package indexes this member is published to when release-please releases it
+# (docs/specs/system.md#publishing, RELEASING.md). scripts/publishing.py reads it.
+[tool.data-director]
+publish = ["testpypi", "pypi"]

@@ -14,6 +14,14 @@ library, so it can be copied out and published on its own
 sections, and the Data Management Planner has a model review an attached plan against
 their questions ([Drafting documents](../docs/specs/drafting.md), [`advisor.dmp`](../agents/advisor-dmp/README.md)).
 
+## Install
+
+From PyPI (an alpha, hence `--pre`):
+
+```sh
+pip install --pre data-director-dmp-template
+```
+
 ## The sections
 
 `SECTIONS` holds the six core requirements of Science Europe's
