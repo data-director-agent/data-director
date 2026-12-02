@@ -22,6 +22,14 @@ tool gateway, which pins each server's tools and records every record an agent r
 ([Agents](../docs/specs/agents.md#tools-mcp-servers-and-agent-skills)). The Linking Adviser
 (`advisor.linking`) is the first agent to use it (#953, #360).
 
+## Install
+
+From PyPI (an alpha, hence `--pre`):
+
+```sh
+pip install --pre data-director-mcp-pid
+```
+
 ## Answers
 
 Each tool takes one string (`resolve_grant` also an optional funder) and answers `structuredContent` of the form `{"records": [...]}`,

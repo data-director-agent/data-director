@@ -31,6 +31,14 @@ contract-free Data Director libraries, [`dd-units`](../units/README.md),
 copied out and published on its own ([System and boundaries](../docs/specs/system.md)). Without
 the extra, the data checks are left out of the report and its limitations say so.
 
+## Install
+
+From PyPI (an alpha, hence `--pre`):
+
+```sh
+pip install --pre data-director-artefact-checks
+```
+
 ## The checks
 
 Each check answers `met`, `not_met` or `not_applicable`, with evidence: the relative paths it

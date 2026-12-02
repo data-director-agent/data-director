@@ -11,11 +11,11 @@ stands today:
 
 | Asset | Channel | Status |
 |---|---|---|
-| `inventory` | PyPI and TestPyPI | Published ([below](#publishing-the-inventory-to-pypi)) |
-| `sdk`, `harness` | TestPyPI | Published ([below](#publishing-to-testpypi)) |
+| `inventory` | PyPI and TestPyPI | Published ([below](#publishing-to-pypi-and-testpypi)) |
+| `sdk`, `harness` | TestPyPI | Published ([below](#publishing-to-pypi-and-testpypi)) |
 | App and in-tree agents | GHCR container image | Published ([below](#publishing-the-container-image)) |
-| Contract-free libraries | PyPI | Not yet (#1627) |
-| MCP servers | PyPI and the MCP Registry | Not yet (#1626) |
+| Contract-free libraries, and `mcp-pid` | PyPI and TestPyPI | From their next release ([below](#publishing-to-pypi-and-testpypi), #1627) |
+| Other MCP servers; every server's MCP Registry listing | PyPI and the MCP Registry | Not yet (#1626) |
 | Agents, app, workbench, admin, brokers as wheels | The SDK's index (TestPyPI) | Not yet (#110) |
 | Agent Skills | The `skills` repository and its plugin marketplace | Not yet (#1628) |
 | `@data-director/agent-view`, `@data-director/inventory` | npm | Not yet (#1629) |
@@ -46,56 +46,72 @@ records the last released version of each package.
 - Nothing is tagged or published until the release pull request is merged. Merging it tags each
   package `<component>-v<version>` (for example `harness-v0.2.0-alpha`) and creates a GitHub
   release, marked as a pre-release.
-- If the merge released `sdk`, `harness` or `inventory`, the workflow then builds that package and publishes
-  it to [TestPyPI](https://test.pypi.org/) (see below). If it released `inventory`, that package is
-  also published to PyPI. No other package is published to an index yet
-  ([What is published where](#what-is-published-where)).
+- If the merge released a package that names a package index in its `pyproject.toml`, the
+  workflow then builds it and publishes it there, then installs it from the index to check it
+  (see [Publishing to PyPI and TestPyPI](#publishing-to-pypi-and-testpypi)).
 - If the merge released `app`, the workflow publishes the container image, tagged with the app's
   version (see [Publishing the container image](#publishing-the-container-image)).
 
-## Publishing to TestPyPI
+## Publishing to PyPI and TestPyPI
 
-An agent in another repository needs the SDK, and the harness's test kit, from a package index
-(ADR-0031). Until the release path is proven, they go to TestPyPI only, and install with:
+A member is published to a package index when its `pyproject.toml` names it:
+
+```toml
+[tool.data-director]
+publish = ["testpypi", "pypi"]
+```
+
+`scripts/publishing.py` reads that table, so adding a member is a change to its own
+`pyproject.toml`, not to the workflow. Today:
+
+| Index | Members |
+|---|---|
+| PyPI and TestPyPI | `inventory`; the contract-free libraries `units`, `subjects`, `formats`, `format-id`, `format-sustainability`, `duo`, `journals`, `dmp-template`, `metadata-records`, `registry-cache`, `artefact-checks`, `artefact-fetch`, `availability-statements`, `reuse-survey`; and `mcp-pid`, which `reuse-survey` requires |
+| TestPyPI only | `sdk`, `harness` |
+
+When a release includes one of them, `release.yaml` does this, from the commit the release was
+tagged on:
+
+1. `choose-packages` lists the released members and the indexes each names.
+2. `publish-testpypi` and `publish-pypi` build each one with `uv build`, check it with
+   `twine check --strict`, and upload it with `pypa/gh-action-pypi-publish`. Both use trusted
+   publishing (each index trusts `release.yaml` in an environment of the same name), so no token
+   is stored. Each upload carries a PEP 740 attestation of its build, signed by the same
+   workflow. A version already on the index is skipped, so running the workflow again is safe.
+3. `verify-published` installs each package from its index into a clean environment, imports it
+   and runs its command with `--help`.
+
+Packages are uploaded side by side, so a package and the members it requires can be released
+together. `python3 scripts/publishing.py check`, run in CI and as a pre-commit hook, keeps every
+published member at the bar in [Publishing](docs/specs/system.md#the-bar-for-publishing): a README
+and a licence, its own release-please component, every first-party requirement bounded, and each
+requirement published to the same indexes.
+
+From TestPyPI, a package installs with:
 
 ```sh
 pip install --pre --index-url https://test.pypi.org/simple/ \
   --extra-index-url https://pypi.org/simple/ data-director-sdk
 ```
 
-The `publish-testpypi` job uses trusted publishing: TestPyPI trusts
-`.github/workflows/release.yaml` running in the `testpypi` environment, and no token is
-stored. A version already on TestPyPI is skipped, so running the workflow again is safe.
-
-Set-up, once, by a maintainer:
-
-1. On TestPyPI, add a pending trusted publisher for each of `data-director-sdk`,
-   `data-director-harness`, `data-director-inventory` and `data-director-format-id` (which the
-   inventory depends on and is published with it): owner `data-director-agent`, repository `data-director`, workflow
-   `release.yaml`, environment `testpypi`.
-2. In this repository's settings, create the environment `testpypi`, limited to the `main`
-   branch.
-
-## Publishing the inventory to PyPI
-
-The inventory is also published to [PyPI](https://pypi.org/p/data-director-inventory), so that a
-researcher can run `uvx data-director-inventory path/to/dataset` without a checkout (#552). The
-`publish-pypi` job does this on the same trigger as the TestPyPI job, with the same build, and uses trusted
-publishing in the same way: PyPI trusts `.github/workflows/release.yaml` running in the `pypi`
-environment. It also builds and publishes `dd-format-id`, which identifies the formats and which
-the inventory depends on. A version already on PyPI is skipped.
-
-Set-up, once, by a maintainer:
-
-1. On PyPI, add a pending trusted publisher for each of `data-director-inventory` and
-   `data-director-format-id`, which the inventory depends on and the job publishes with it: owner
-   `data-director-agent`, repository `data-director`, workflow `release.yaml`, environment `pypi`.
-2. In this repository's settings, create the environment `pypi`, limited to the `main` branch,
-   with a required reviewer so that a release is published only when a maintainer approves it.
-
 A PyPI release cannot be replaced, only yanked, and its name cannot be reused. The sdk and harness
-stay on TestPyPI only; publishing them to PyPI is a separate decision, after the contract reaches
-1.0 or sooner (TODO(#260)).
+stay on TestPyPI; publishing them to PyPI is a separate decision, after the contract reaches 1.0
+or sooner (TODO(#260)).
+
+### Set-up
+
+Once, by a maintainer, in this repository's settings:
+
+1. Create the environment `testpypi`, limited to the `main` branch.
+2. Create the environment `pypi`, limited to the `main` branch, with a required reviewer, so that
+   a release is published only when a maintainer approves it.
+
+Then for every member that names an index, before its first release there: on that index (PyPI
+or TestPyPI), add a pending trusted publisher for its distribution name, such as
+`data-director-units`, with owner `data-director-agent`, repository `data-director`, workflow
+`release.yaml` and the environment named after the index. A pending publisher does not reserve
+the name: the first upload does. `python3 scripts/publishing.py names` lists every published
+member (with `_` for `-`).
 
 ## Publishing the container image
 
@@ -128,15 +144,23 @@ TODO(#260): define the criteria for 1.0.
 
 Inside the workspace, uv resolves `data-director-sdk` and the other members to their own
 directories and ignores any version. A built wheel keeps the requirement as written, so each
-member names a lower bound for every member it needs at run time (`data-director-sdk>=0.2.0a0`);
-`scripts/check_boundaries.py` rejects one without a version ([System and boundaries](docs/specs/system.md)).
+member names a lower bound for every member it needs at run time (`data-director-sdk>=0.2.0a0`).
+A published member also caps it at the next version that may break it:
+`data-director-registry-cache>=0.1.0a0,<0.2`. Before 1.0 a breaking change raises the minor
+version, so the cap is the next minor; from 1.0, the next major.
 
 - The lower bound is the oldest release the package works with. Raise it in the same pull request
   as a change that uses something newer. A release does not move it.
-- There is no upper bound yet. release-please raises a minor version for a breaking change, and an
-  upper bound such as `<0.3` would stop `uv lock` resolving in the release pull request until
-  someone edited it. TODO(#276): decide how upper bounds move with releases before any package is
-  published.
+- The cap moves with releases. When release-please raises a member to the version a cap names
+  (`registry-cache` to `0.2.0-alpha.0`), the `refresh-lock` job runs
+  `python3 scripts/publishing.py bound` on the release branch, which raises that cap in every
+  member that requires it (`<0.3`), and then refreshes `uv.lock`. The workspace already tested
+  each dependant against the new version in the pull request that made the breaking change, and
+  a moved cap is not a version-only change, so CI tests the release pull request's code again.
+  A dependant's moved cap reaches its index with its own next release.
+- `python3 scripts/publishing.py check` rejects a published member whose first-party requirement
+  lacks a lower bound or the cap it should have. TODO(#276): the members that are not yet
+  published do not all have bounds.
 
 ## Making a release
 

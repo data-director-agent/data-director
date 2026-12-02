@@ -22,6 +22,14 @@ It joins four contract-free libraries and adds only the pipeline and the agreeme
 
 It imports nothing else of the Data Director and runs without it.
 
+## Install
+
+From PyPI (an alpha, hence `--pre`):
+
+```sh
+pip install --pre data-director-reuse-survey
+```
+
 ## Running a survey
 
 `papers.csv` lists one paper per row, as a DOI or a PMCID, in a column named `paper`, `doi` or

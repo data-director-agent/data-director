@@ -242,6 +242,34 @@
       "exclude-paths": [
         "metadata-records/tests"
       ]
+    },
+    "formats": {
+      "component": "formats",
+      "release-type": "python",
+      "exclude-paths": [
+        "formats/tests"
+      ]
+    },
+    "format-sustainability": {
+      "component": "format-sustainability",
+      "release-type": "python",
+      "exclude-paths": [
+        "format-sustainability/tests"
+      ]
+    },
+    "duo": {
+      "component": "duo",
+      "release-type": "python",
+      "exclude-paths": [
+        "duo/tests"
+      ]
+    },
+    "journals": {
+      "component": "journals",
+      "release-type": "python",
+      "exclude-paths": [
+        "journals/tests"
+      ]
     }
   }
 }

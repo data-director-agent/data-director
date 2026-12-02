@@ -30,6 +30,14 @@ standard library, so it can be copied out and published on its own
 participants' consent against. The same codes are meant for the access options of the rights
 adviser (TODO(#359)).
 
+## Install
+
+From PyPI (an alpha, hence `--pre`):
+
+```sh
+pip install --pre data-director-duo
+```
+
 ## Sources and licences
 
 The code is under the MIT licence (`LICENSE`). The terms in `src/dd_duo/data/` are derived from

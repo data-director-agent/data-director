@@ -97,6 +97,13 @@ repos:
         language: system
         pass_filenames: false
         always_run: true
+      # Each published member meets the bar for publishing (docs/specs/system.md#publishing).
+      - id: check-publishing
+        name: every published package meets the bar
+        entry: uv run --no-project --python 3.14 scripts/publishing.py check
+        language: system
+        pass_filenames: false
+        always_run: true
       # A pull request is squash-merged under its title, which release-please reads as a
       # Conventional Commit. Holding every commit subject to the same rule (scripts/check_names.py)
       # catches a bad one before it is pushed; the pull request title is still checked by CI.

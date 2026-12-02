@@ -50,6 +50,17 @@ library, so it can be copied out and published on its own
 uses its ISSN functions and registers it with `dd-sources prepare`. The app's journal picker is to
 follow (#1514).
 
+## Install
+
+From PyPI (an alpha, hence `--pre`):
+
+```sh
+pip install --pre data-director-journals
+```
+
+The package holds no journals: `dd-journals fetch` builds the registry where it is installed
+([Building the registry](#building-the-registry)).
+
 ## Building the registry
 
 The registry is not committed: it holds about 170,000 journals in 63 MB. `src/dd_journals/data/manifest.json` pins one

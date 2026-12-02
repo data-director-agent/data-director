@@ -151,6 +151,10 @@ jobs:
       # Each workspace member imports only what it declares and reads only its own files
       # (docs/specs/system.md). Known exceptions only shrink: a stale one fails.
       - run: uv run --no-project --python 3.14 scripts/check_boundaries.py
+      # Each member published to a package index meets the bar for publishing: a README and a
+      # licence, its own release-please component, and every first-party requirement bounded and
+      # published to the same indexes (docs/specs/system.md#the-bar-for-publishing).
+      - run: uv run --no-project --python 3.14 scripts/publishing.py check
       # No module outside a metadata standard's definition names one of its properties
       # (docs/specs/metadata-standards.md, invariant 3). Known exceptions only shrink.
       - run: uv run python scripts/check_standard_keys.py
@@ -352,8 +356,10 @@ jobs:
           cache-dependency-glob: uv.lock
       - run: uv build --all-packages --out-dir dist
       # Metadata errors only: --strict would also refuse a package without a readme, which
-      # matters only once the packages are published.
+      # matters only for a published package. Those are held to --strict, as release.yaml holds
+      # them when it publishes (scripts/publishing.py).
       - run: uvx twine check dist/*
+      - run: python3 scripts/publishing.py names | sed 's|.*|dist/&-*|' | xargs uvx twine check --strict
       # The workspace installs every member together; this installs each wheel on its own, with
       # the workspace's Python.
       - run: uv run python scripts/check_wheels.py dist
