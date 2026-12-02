@@ -106,12 +106,33 @@ Once, by a maintainer, in this repository's settings:
 2. Create the environment `pypi`, limited to the `main` branch, with a required reviewer, so that
    a release is published only when a maintainer approves it.
 
-Then for every member that names an index, before its first release there: on that index (PyPI
-or TestPyPI), add a pending trusted publisher for its distribution name, such as
-`data-director-units`, with owner `data-director-agent`, repository `data-director`, workflow
-`release.yaml` and the environment named after the index. A pending publisher does not reserve
-the name: the first upload does. `python3 scripts/publishing.py names` lists every published
-member (with `_` for `-`).
+Then for every member that names an index, before its first release there, reserve its name and
+register its publisher. `python3 scripts/publishing.py names` lists every published member (with
+`_` for `-`).
+
+PyPI and TestPyPI allow one *pending* publisher per combination of owner, repository, workflow and
+environment, and every package here shares all four, so only one name could be registered that way.
+Create each project first instead, because the limit does not apply to an existing project:
+
+1. On the index, create a short-lived API token (for a name not yet there, scoped to the whole
+   account), and export it as `TWINE_PASSWORD` with `TWINE_USERNAME=__token__`.
+2. Upload a placeholder, which reserves the name. Use a version below any release-please will
+   make, since an index never accepts a version twice:
+
+   ```sh
+   name=data-director-units   # the distribution name
+   d=$(mktemp -d) && mkdir -p "$d/src/${name//-/_}" && touch "$d/src/${name//-/_}/__init__.py"
+   printf '# %s\n\nPlaceholder that reserves the name; see https://github.com/data-director-agent/data-director.\n' "$name" > "$d/README.md"
+   printf '[project]\nname = "%s"\nversion = "0.0.0.dev0"\nreadme = "README.md"\n[build-system]\nrequires = ["uv_build"]\nbuild-backend = "uv_build"\n' "$name" > "$d/pyproject.toml"
+   uv build "$d" --out-dir "$d.dist" && uvx twine upload --repository testpypi "$d".dist/*   # or --repository pypi
+   ```
+
+3. In the new project's *Publishing* settings, add a trusted publisher: owner
+   `data-director-agent`, repository `data-director`, workflow `release.yaml` and the environment
+   named after the index.
+4. Delete the token.
+
+Never reserve a name on PyPI that the member's `publish` table does not list for it.
 
 ## Publishing the container image
 
