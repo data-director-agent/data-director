@@ -25,13 +25,13 @@ classifiers = [
 # nothing else of the Data Director.
 dependencies = [
   # A paper's availability statements, from its JATS full text.
-  "data-director-availability-statements",
+  "data-director-availability-statements>=0.1.0a0",
   # A published artefact's files, downloaded safely.
-  "data-director-artefact-fetch",
+  "data-director-artefact-fetch>=0.1.0a0",
   # An artefact folder's basics of reuse, checked by rule.
-  "data-director-artefact-checks",
+  "data-director-artefact-checks>=0.1.0a0",
   # DOI records from DataCite and Crossref, and the cache in front of them.
-  "data-director-mcp-pid",
+  "data-director-mcp-pid>=0.1.0a2",
 ]
 
 [project.scripts]
@@ -48,3 +48,8 @@ dev = ["httpx>=0.28"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/dd_reuse_survey"]
+
+# Published to TestPyPI, then PyPI, when release-please releases it (scripts/publishing.py,
+# docs/specs/system.md#publishing).
+[tool.data-director.publish]
+channels = ["testpypi", "pypi"]

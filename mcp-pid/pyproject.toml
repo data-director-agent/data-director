@@ -34,13 +34,15 @@ dependencies = [
   "uvicorn>=0.30",
   "anyio>=4",
   # The journal registry and its index, from a pinned OpenAlex snapshot (the `journals` server).
-  "data-director-journals",
+  "data-director-journals>=0.1.0a1",
   # The cache of the registries' answers, which the offline mode answers from.
-  "data-director-registry-cache",
+  "data-director-registry-cache>=0.1.0a0",
 ]
 
 [project.scripts]
 dd-mcp-pid = "dd_mcp_pid.cli:main"
+# The distribution's own name, so that `uvx data-director-mcp-pid stdio` starts it.
+data-director-mcp-pid = "dd_mcp_pid.cli:main"
 
 [project.urls]
 Homepage = "https://data-director-agent.github.io/data-director/"
@@ -55,3 +57,8 @@ dev = ["data-director-harness[gateway]", "data-director-sdk"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/dd_mcp_pid"]
+
+# Published to TestPyPI, then PyPI, with an image on GHCR and an entry in the MCP Registry, when
+# release-please releases it (scripts/publishing.py, docs/specs/system.md#publishing).
+[tool.data-director.publish]
+channels = ["testpypi", "pypi", "ghcr", "mcp-registry"]

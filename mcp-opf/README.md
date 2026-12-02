@@ -41,6 +41,37 @@ Requests name this package and where its source is (`User-Agent:
 data-director-mcp-opf/<version> (+https://github.com/data-director-agent/data-director)`). A
 deployment may add its operators' contact address (`DD_REGISTRY_CONTACT`), never a person's own.
 
+## Installing it
+
+<!-- mcp-name: io.github.data-director-agent/mcp-opf -->
+
+The server is published to [PyPI](https://pypi.org/project/data-director-mcp-opf/) as
+`data-director-mcp-opf`, to GHCR as `ghcr.io/data-director-agent/mcp-opf`, and in the
+[MCP Registry](https://registry.modelcontextprotocol.io) as `io.github.data-director-agent/mcp-opf`
+([`server.json`](server.json)). An MCP client that starts the server itself runs it over stdio:
+
+```sh
+uvx data-director-mcp-opf stdio
+docker run -i --rm ghcr.io/data-director-agent/mcp-opf
+```
+
+```json
+{
+  "mcpServers": {
+    "opf": {
+      "command": "uvx",
+      "args": [
+        "data-director-mcp-opf",
+        "stdio"
+      ]
+    }
+  }
+}
+```
+
+Set `OPEN_POLICY_FINDER_API_KEY` in the client's `env`; without it the server starts and each call says a key is needed. Each upload carries a build provenance attestation
+(`gh attestation verify … --repo data-director-agent/data-director`).
+
 ## Running it
 
 A free key comes from Jisc

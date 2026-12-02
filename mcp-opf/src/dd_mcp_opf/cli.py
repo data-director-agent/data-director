@@ -1,4 +1,5 @@
-"""`dd-mcp-opf serve` runs the server; `dd-mcp-opf check` tries the route (README.md).
+"""`dd-mcp-opf serve` and `dd-mcp-opf stdio` run the server; `dd-mcp-opf check` tries the route
+(README.md).
 
 Read from the environment:
 
@@ -21,7 +22,7 @@ from pathlib import Path
 
 import uvicorn
 
-from dd_mcp_opf.app import LOOPBACK, create_app
+from dd_mcp_opf.app import LOOPBACK, create_app, run_stdio
 from dd_mcp_opf.client import KEY_NAME, ItemType, OpenPolicyFinder, OpfUnavailableError
 from dd_mcp_opf.tools import Tools
 
@@ -103,6 +104,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     serve = sub.add_parser("serve", help="serve the Open Policy Finder MCP server over HTTP")
     serve.add_argument("--host", default="127.0.0.1")
     serve.add_argument("--port", type=int, default=DEFAULT_PORT)
+    sub.add_parser("stdio", help="serve one client on standard input and output")
     run = sub.add_parser("check", help="ask the live API for a few known records")
     run.add_argument(
         "--record",
@@ -125,5 +127,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return check(source, args.record)
     if source is None:
         sys.stderr.write(f"warning: {KEY_NAME} is not set, so every call will say it is needed\n")
+    if args.command == "stdio":
+        run_stdio(Tools(source))
+        return 0
     uvicorn.run(create_app(Tools(source), hosts=hosts(os.environ)), host=args.host, port=args.port)
     return 0

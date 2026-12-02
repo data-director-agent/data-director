@@ -33,6 +33,37 @@ The record holds the fields the registered `dd-spdx-licence-v1` canonicalisation
 Nothing. The release is packaged with the server and read from memory; no lookup leaves the
 machine.
 
+## Installing it
+
+<!-- mcp-name: io.github.data-director-agent/mcp-spdx -->
+
+The server is published to [PyPI](https://pypi.org/project/data-director-mcp-spdx/) as
+`data-director-mcp-spdx`, to GHCR as `ghcr.io/data-director-agent/mcp-spdx`, and in the
+[MCP Registry](https://registry.modelcontextprotocol.io) as `io.github.data-director-agent/mcp-spdx`
+([`server.json`](server.json)). An MCP client that starts the server itself runs it over stdio:
+
+```sh
+uvx data-director-mcp-spdx stdio
+docker run -i --rm ghcr.io/data-director-agent/mcp-spdx
+```
+
+```json
+{
+  "mcpServers": {
+    "spdx": {
+      "command": "uvx",
+      "args": [
+        "data-director-mcp-spdx",
+        "stdio"
+      ]
+    }
+  }
+}
+```
+
+It reaches no network: the licence list is in the package. Each upload carries a build provenance attestation
+(`gh attestation verify … --repo data-director-agent/data-director`).
+
 ## Running it
 
 ```sh

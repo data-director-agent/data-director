@@ -1,0 +1,46 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.data-director-agent/mcp-opf",
+  "title": "Open Policy Finder",
+  "description": "Reads funders', publishers' and journals' open access policies from Jisc Open Policy Finder",
+  "version": "0.1.0-alpha.0",
+  "websiteUrl": "https://github.com/data-director-agent/data-director/tree/main/mcp-opf#readme",
+  "repository": {
+    "url": "https://github.com/data-director-agent/data-director",
+    "source": "github",
+    "id": "1318447814",
+    "subfolder": "mcp-opf"
+  },
+  "packages": [
+    {
+      "registryType": "pypi",
+      "registryBaseUrl": "https://pypi.org",
+      "identifier": "data-director-mcp-opf",
+      "version": "0.1.0-alpha.0",
+      "runtimeHint": "uvx",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "stdio"
+        }
+      ],
+      "environmentVariables": [
+        {
+          "name": "OPEN_POLICY_FINDER_API_KEY",
+          "description": "A free Open Policy Finder API key from Jisc; without it, every call says one is needed",
+          "format": "string",
+          "isSecret": true,
+          "isRequired": true
+        },
+        {
+          "name": "DD_REGISTRY_CONTACT",
+          "description": "An operators' contact address sent to the registry in the User-Agent as mailto:, never a person's own",
+          "format": "string"
+        }
+      ]
+    }
+  ]
+}

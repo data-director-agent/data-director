@@ -30,13 +30,15 @@ dependencies = [
   "uvicorn>=0.30",
   "anyio>=4",
   # A published artefact's files, downloaded safely.
-  "data-director-artefact-fetch",
+  "data-director-artefact-fetch>=0.1.0a0",
   # A folder's basics of reuse, checked by rule.
-  "data-director-artefact-checks",
+  "data-director-artefact-checks>=0.1.0a0",
 ]
 
 [project.scripts]
 dd-mcp-artefact-checks = "dd_mcp_artefact_checks.cli:main"
+# The distribution's own name, so that `uvx data-director-mcp-artefact-checks stdio` starts it.
+data-director-mcp-artefact-checks = "dd_mcp_artefact_checks.cli:main"
 
 [project.urls]
 Homepage = "https://data-director-agent.github.io/data-director/"
@@ -49,3 +51,8 @@ dev = ["httpx>=0.28"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/dd_mcp_artefact_checks"]
+
+# Published to TestPyPI, then PyPI, with an image on GHCR and an entry in the MCP Registry, when
+# release-please releases it (scripts/publishing.py, docs/specs/system.md#publishing).
+[tool.data-director.publish]
+channels = ["testpypi", "pypi", "ghcr", "mcp-registry"]

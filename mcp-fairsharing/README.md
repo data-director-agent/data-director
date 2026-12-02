@@ -45,6 +45,37 @@ own server, [`FAIRsharing/fairsharing-mcp`](https://github.com/FAIRsharing/fairs
 (GraphQL, API key); this one differs in answering the small, stable records a client can hash,
 and in needing no account for a record.
 
+## Installing it
+
+<!-- mcp-name: io.github.data-director-agent/mcp-fairsharing -->
+
+The server is published to [PyPI](https://pypi.org/project/data-director-mcp-fairsharing/) as
+`data-director-mcp-fairsharing`, to GHCR as `ghcr.io/data-director-agent/mcp-fairsharing`, and in the
+[MCP Registry](https://registry.modelcontextprotocol.io) as `io.github.data-director-agent/mcp-fairsharing`
+([`server.json`](server.json)). An MCP client that starts the server itself runs it over stdio:
+
+```sh
+uvx data-director-mcp-fairsharing stdio
+docker run -i --rm ghcr.io/data-director-agent/mcp-fairsharing
+```
+
+```json
+{
+  "mcpServers": {
+    "fairsharing": {
+      "command": "uvx",
+      "args": [
+        "data-director-mcp-fairsharing",
+        "stdio"
+      ]
+    }
+  }
+}
+```
+
+`get_record` needs no account; `search_records` needs `FAIRSHARING_LOGIN` and `FAIRSHARING_PASSWORD` in the client's `env`. Each upload carries a build provenance attestation
+(`gh attestation verify … --repo data-director-agent/data-director`).
+
 ## Running it
 
 ```sh

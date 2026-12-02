@@ -33,6 +33,10 @@ jobs:
       # The released paths to publish to each index, as JSON lists (scripts/publishing.py).
       testpypi: ${{ steps.publish.outputs.testpypi }}
       pypi: ${{ steps.publish.outputs.pypi }}
+      ghcr: ${{ steps.publish.outputs.ghcr }}
+      mcp-registry: ${{ steps.publish.outputs.mcp-registry }}
+      # Each released path's version, as release-please wrote it, by path.
+      versions: ${{ steps.release.outputs.releases_created == 'true' && toJSON(steps.release.outputs) || '{}' }}
       releases_created: ${{ steps.release.outputs.releases_created }}
       # Set only when this run released the app; the image is tagged with it (images.yml).
       app_version: ${{ steps.release.outputs['app--release_created'] == 'true' && steps.release.outputs['app--version'] || '' }}
@@ -63,7 +67,7 @@ jobs:
         env:
           RELEASED: ${{ steps.release.outputs.paths_released }}
         run: |
-          for channel in testpypi pypi; do
+          for channel in testpypi pypi ghcr mcp-registry; do
             echo "${channel}=$(python3 scripts/publishing.py targets --channel "$channel" --released "${RELEASED:-[]}")" >> "$GITHUB_OUTPUT"
           done
 
@@ -199,6 +203,86 @@ jobs:
           dist/*
       - name: Install what was published
         run: uv run --no-project --python 3.14 scripts/check_wheels.py dist --index-url https://pypi.org/simple/
+
+  # An image per released MCP server on GHCR (mcp-images.yml), tagged with the server's version.
+  mcp-images:
+    needs: release-please
+    if: ${{ needs.release-please.outputs.ghcr != '' && needs.release-please.outputs.ghcr != '[]' }}
+    permissions:
+      contents: read
+      packages: write # to push the image
+      id-token: write # to sign its build provenance attestation
+      attestations: write # to store it
+    strategy:
+      fail-fast: false
+      matrix:
+        path: ${{ fromJSON(needs.release-please.outputs.ghcr) }}
+    # actionlint 1.7.12 (ci.yml) does not yet accept the `$/` form zizmor prefers.
+    uses: ./.github/workflows/mcp-images.yml # zizmor: ignore[self-repository]
+    with:
+      path: ${{ matrix.path }}
+      version: ${{ fromJSON(needs.release-please.outputs.versions)[format('{0}--version', matrix.path)] }}
+      ref: ${{ needs.release-please.outputs.release_sha }}
+
+  # List each released MCP server in the MCP Registry, once its package is on PyPI and its image
+  # on GHCR, since the registry checks both: the `mcp-name:` line in the package's README and the
+  # image's `io.modelcontextprotocol.server.name` label. The registry trusts this workflow's OIDC
+  # token for the io.github.data-director-agent namespace, so no token is stored. A version cannot
+  # be listed twice, so a run again fails for a server already listed at that version.
+  publish-mcp-registry:
+    needs: [release-please, publish-pypi, mcp-images]
+    if: >-
+      ${{ !cancelled() && needs.publish-pypi.result == 'success'
+      && contains(fromJSON('["success", "skipped"]'), needs.mcp-images.result)
+      && needs.release-please.outputs.mcp-registry != '' && needs.release-please.outputs.mcp-registry != '[]' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment:
+      name: mcp-registry
+      url: https://registry.modelcontextprotocol.io/v0/servers?search=io.github.data-director-agent/${{ matrix.path }}
+    permissions:
+      contents: read
+      id-token: write # to prove this workflow's identity to the MCP Registry
+    strategy:
+      fail-fast: false
+      matrix:
+        path: ${{ fromJSON(needs.release-please.outputs.mcp-registry) }}
+    env:
+      # Pinned, and checked against the release's published checksum.
+      MCP_PUBLISHER_VERSION: v1.8.1
+      MCP_PUBLISHER_SHA256: a06c9096dcb9727c13555b6be26c7effa707b01f06a4c561ba7a3635443cf2cc
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.release-please.outputs.release_sha }}
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: false
+      # The server from PyPI, started as an MCP client would start it.
+      - name: Start what was published
+        env:
+          PACKAGE: data-director-${{ matrix.path }}
+          VERSION: ${{ fromJSON(needs.release-please.outputs.versions)[format('{0}--version', matrix.path)] }}
+          MEMBER: ${{ matrix.path }}
+        run: |
+          read -ra args < <(jq -r '[.packages[0].packageArguments[] | select(.type == "positional" and .value != "stdio") | .default] | join(" ")' "${MEMBER}/server.json")
+          python3 scripts/smoke_mcp_stdio.py -- uvx --refresh --from "${PACKAGE}==${VERSION}" "${PACKAGE}" stdio "${args[@]}"
+      - name: Install mcp-publisher
+        run: |
+          archive="mcp-publisher_linux_amd64.tar.gz"
+          curl -fsSL -o "$archive" "https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}/${archive}"
+          echo "${MCP_PUBLISHER_SHA256}  ${archive}" | sha256sum --check --strict
+          tar xzf "$archive" mcp-publisher
+      - name: Write the entry
+        env:
+          MEMBER: ${{ matrix.path }}
+          IMAGE: ${{ needs.mcp-images.result == 'success' && format('ghcr.io/data-director-agent/{0}:{1}', matrix.path, fromJSON(needs.release-please.outputs.versions)[format('{0}--version', matrix.path)]) || '' }}
+        run: |
+          python3 scripts/publishing.py server-json "$MEMBER" ${IMAGE:+--image "$IMAGE"} > "$RUNNER_TEMP/server.json"
+      - run: ./mcp-publisher login github-oidc
+      - name: Publish
+        run: ./mcp-publisher publish "$RUNNER_TEMP/server.json"
 
   # One Zenodo version per merged release PR, however many packages it released.
   zenodo:

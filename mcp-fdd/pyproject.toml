@@ -25,7 +25,8 @@ classifiers = [
 # serves, so publishing the two together is a copy. The MCP SDK is pinned like the SPDX server's.
 # The snapshot is packaged with the library, so nothing is fetched at run time.
 dependencies = [
-  "data-director-format-sustainability",
+  "data-director-format-sustainability>=0.1.0a0",
+  "anyio>=4",
   "mcp>=2.3,<2.4",
   "mcp-types>=2.3,<2.4",
   "starlette>=0.40",
@@ -34,6 +35,8 @@ dependencies = [
 
 [project.scripts]
 dd-mcp-fdd = "dd_mcp_fdd.cli:main"
+# The distribution's own name, so that `uvx data-director-mcp-fdd stdio` starts it.
+data-director-mcp-fdd = "dd_mcp_fdd.cli:main"
 
 [project.urls]
 Homepage = "https://data-director-agent.github.io/data-director/"
@@ -47,3 +50,8 @@ dev = ["data-director-harness[gateway]", "data-director-sdk"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/dd_mcp_fdd"]
+
+# Published to TestPyPI, then PyPI, with an image on GHCR and an entry in the MCP Registry, when
+# release-please releases it (scripts/publishing.py, docs/specs/system.md#publishing).
+[tool.data-director.publish]
+channels = ["testpypi", "pypi", "ghcr", "mcp-registry"]

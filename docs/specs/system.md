@@ -210,13 +210,12 @@ the set-up each channel needs.
 
 | Asset | Channel and name | At alpha | Owner |
 |---|---|---|---|
-| Contract-free libraries (`units`, `subjects`, `formats`, `format-sustainability`, `duo`, `journals`, `dmp-template`, `metadata-records`, `registry-cache`, `artefact-checks`, `artefact-fetch`, `availability-statements`) | TestPyPI, then PyPI, `data-director-<name>` | Public, from each one's next release | #1627 |
-| `reuse-survey` | PyPI, `data-director-reuse-survey` | Public, after `mcp-pid`, which it requires | #1626 |
-| MCP servers (`mcp-pid`, `mcp-spdx`, `mcp-subjects`, `mcp-doaj`, `mcp-opf`, `mcp-fairsharing`, `mcp-artefact-checks`, `mcp-fdd`) | PyPI, `data-director-mcp-<name>`, run with `uvx`; listed in the MCP Registry | Public, after the libraries they import | #1626 |
+| Contract-free libraries (`units`, `subjects`, `formats`, `format-sustainability`, `duo`, `journals`, `dmp-template`, `metadata-records`, `registry-cache`, `artefact-checks`, `artefact-fetch`, `availability-statements`, `reuse-survey`) | TestPyPI, then PyPI, `data-director-<name>` | Public, from each one's next release | #1627 |
+| MCP servers (`mcp-pid`, `mcp-spdx`, `mcp-subjects`, `mcp-doaj`, `mcp-opf`, `mcp-fairsharing`, `mcp-artefact-checks`, `mcp-fdd`) | TestPyPI, then PyPI, `data-director-mcp-<name>`, run with `uvx`; an image on GHCR, `ghcr.io/data-director-agent/mcp-<name>`; listed in the MCP Registry as `io.github.data-director-agent/mcp-<name>` | Public, from each one's next release | #1626 |
 | The inventory command | PyPI, `data-director-inventory` | Public (published) | #552 |
 | `sdk`, `harness` | TestPyPI; PyPI when the 1.0 criteria say so | TestPyPI only (published) | #110, #260 |
 | Agents, app, workbench, admin, model broker, deposit broker | Wheels on the index the SDK is on, `data-director-<name>` and `data-director-agent-<name>`; and the container image below | TestPyPI | #110 |
-| Container image (app and every in-tree agent) | GHCR, `ghcr.io/data-director-agent/data-director`, `edge` and release tags | Public (published) | #1626 for per-server images |
+| Container image (app and every in-tree agent) | GHCR, `ghcr.io/data-director-agent/data-director`, `edge` and release tags | Public (published) | #223 |
 | Agent Skills | The organisation's `skills` repository, which is also a plugin marketplace; agents vendor a pinned release ([Agents](agents.md#tools-mcp-servers-and-agent-skills)) | Public once one has real content | #1628, #280 |
 | Browser libraries (`@data-director/agent-view`, `@data-director/inventory`) | npm, `@data-director` scope | Public | #1629 |
 | Contract schemas and `dd.*` trace conventions | Their `https://w3id.org/data-director/` URIs, served with the documentation site | Not yet resolvable | #1219, #3 |
@@ -240,6 +239,28 @@ is not published. `format-sustainability` is published as code only: the Library
 states no terms for reusing its format descriptions, so each installation builds its own copy and
 the wheel holds none.
 
+An MCP server also names `ghcr` and `mcp-registry`:
+
+- **It runs over stdio.** Each server has a `stdio` command beside `serve` (HTTP), and a console
+  script named after its distribution, so that an MCP client starts it with
+  `uvx data-director-mcp-<name> stdio` or `docker run -i ghcr.io/data-director-agent/mcp-<name>`.
+  The PID resolver takes the registry to serve (`stdio datacite`), one per connection, since
+  DataCite and Crossref both offer `get_doi`.
+- **Its registry entry is committed** as `server.json` beside the package, with one PyPI package;
+  release-please keeps its versions with the package's. `release.yaml` adds the image, whose tag
+  is in its identifier, when it lists the release. The README says `mcp-name:` and the image
+  carries the `io.modelcontextprotocol.server.name` label, which is how the registry checks that
+  this organisation publishes both. The `io.github.data-director-agent` namespace is proved by
+  the release workflow's OIDC token, so no token is stored.
+- **Its image** (`docker/mcp.Dockerfile`) holds the server and what it requires from `uv.lock`,
+  runs as a user other than root, and is published only for a release, on both platforms, with an
+  SBOM and a build provenance attestation, like the app's image.
+- **Data goes where its terms allow.** Data licensed for redistribution and small enough ships in
+  the wheel and the image (the SPDX licence list, CC0). Data whose terms do not allow it (the
+  Library of Congress's format descriptions) or that is large (the OpenAlex journal index) is built
+  on each installation and is in neither; until it is built, a server started over stdio lists its
+  tools and each call says how to build it.
+
 ### From the kind of capability to a channel
 
 How a capability is placed (a lookup, a procedure, a computation or a decision) is decided by
@@ -247,7 +268,7 @@ where it goes (TODO(#1621)). Each place has one channel:
 
 | The capability is | It is built as | Published to |
 |---|---|---|
-| A lookup in an external or pinned source | An MCP server, reached through the tool gateway | PyPI and the MCP Registry |
+| A lookup in an external or pinned source | An MCP server, reached through the tool gateway | PyPI, GHCR and the MCP Registry |
 | A procedure a model follows | An Agent Skill | The `skills` repository and its marketplace |
 | A computation another project could reuse | A library, wrapped by an MCP server if an agent needs it as a tool | PyPI |
 | The agent's own decision | Agent code, with the decision in its evidence | The agent's wheel and the container image |
@@ -273,7 +294,10 @@ Before an asset is first published, all of these hold, and a check in CI keeps t
 For a Python member, `scripts/publishing.py check` (CI) checks items 1 to 3 that can be checked
 before a build, CI runs `twine check --strict` on the members that name an index, and
 `release.yaml` attests each upload and then installs it from the index and imports it
-(`scripts/check_wheels.py --index-url`).
+(`scripts/check_wheels.py --index-url`). For an MCP server, the check also covers its
+`server.json` and README (`scripts/mcp_registry.py`); CI starts every server over stdio and
+builds and starts its image (`scripts/smoke_mcp_stdio.py`, `mcp-images.yml`), and the release
+does the same with the published package and image before it lists them.
 
 Every distribution name, published or not, is reserved on its index, so that nobody else can
 publish under it and be installed in its place. A pending trusted publisher does not reserve a
@@ -354,8 +378,6 @@ publishing, attestations), so the project runs no index of its own.
   `agents/README.md` still say "the workbench" where they mean the harness.
 - TODO(#3): whether `https://w3id.org/data-director/schema/core` is registered with w3id.
 - TODO(#260): the criteria for the contract, and so the SDK and harness, reaching 1.0.
-- TODO(#1626): the MCP Registry namespace for the servers, and whether each server also ships as
-  an image.
 - TODO(#1629): the `@data-director` npm scope is not yet held by the organisation.
 - TODO(#280): the first framework-neutral repositories, and whether agents are also reached over
   MCP. How a persona consumes an MCP server or an Agent Skill is decided in

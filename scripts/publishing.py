@@ -7,15 +7,21 @@ repository is still a copy:
     channels = ["testpypi", "pypi"]
 
 `docs/specs/system.md` (Publishing) decides which assets go where and the bar each meets before it
-is first published; `RELEASING.md` has the jobs. Two commands:
+is first published; `RELEASING.md` has the jobs. The channels are TestPyPI and PyPI, GHCR for an
+MCP server's image, and the MCP Registry for an MCP server's entry (`scripts/mcp_registry.py`).
+Three commands:
 
     publishing.py targets --channel pypi --released '["units", "app"]'
-        The JSON list of the released paths that declare the channel (`release.yaml`).
+        The JSON list of the released paths that declare the channel (`release.yaml`); with
+        `--all` instead of `--released`, of every member that does (`mcp-images.yml`).
     publishing.py check [--dist dist]
         Checks the bar every publishing member can be checked for before it is built: a README
         and licence, its own release-please component, and only first-party requirements that are
         published on the same channel. With `--dist`, then prints the built files of the
-        publishing members, one per line, for `twine check --strict`.
+        publishing members, one per line, for `twine check --strict`. For a member listed in the
+        MCP Registry, it also checks its `server.json`.
+    publishing.py server-json PATH [--image REF]
+        The `server.json` to publish for the MCP server in PATH (`release.yaml`).
 
     uv run --no-project --python 3.14 scripts/publishing.py check
 
@@ -33,14 +39,20 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+import mcp_registry
 from check_members import ROOT, _requirement_name, members
 
-# The indexes a member may be published to, each with the ones it must also be published to:
-# every release reaches PyPI only after the same build has been rehearsed on TestPyPI.
+# The channels a member may be published to, each with the ones it must also be published to:
+# every release reaches PyPI only after the same build has been rehearsed on TestPyPI; an entry in
+# the MCP Registry names a package on PyPI; and an MCP server's image is listed in its entry.
 CHANNELS: dict[str, frozenset[str]] = {
     "testpypi": frozenset(),
     "pypi": frozenset({"testpypi"}),
+    "mcp-registry": frozenset({"pypi"}),
+    "ghcr": frozenset({"mcp-registry"}),
 }
+# The channels a requirement must be on too, since an installer fetches it from the same index.
+INDEXES = frozenset({"testpypi", "pypi"})
 
 
 @dataclass(frozen=True)
@@ -119,12 +131,14 @@ def problems(root: Path = ROOT) -> list[str]:
         if not item.channels:
             continue
         report += _bar_problems(item, root, components)
+        if "mcp-registry" in item.channels:
+            report += mcp_registry.problems(item.path, root / item.path, item.project)
         if manifest.get(item.path) != item.version:
             report.append(
                 f"{item.path}: version {item.version} is not the one in .release-please-manifest.json"
             )
         for requirement in sorted(item.requires):
-            missing = item.channels - channels_of[requirement]
+            missing = (item.channels & INDEXES) - channels_of[requirement]
             report += [
                 f"{item.path}: requires {requirement}, which is not published to {channel}"
                 for channel in sorted(missing)
@@ -151,12 +165,25 @@ def main(argv: list[str]) -> int:
     commands = parser.add_subparsers(dest="command", required=True)
     choose = commands.add_parser("targets", help="the released paths published to a channel")
     choose.add_argument("--channel", required=True, choices=sorted(CHANNELS))
-    choose.add_argument("--released", default="[]", help="release-please's paths_released")
+    chosen = choose.add_mutually_exclusive_group()
+    chosen.add_argument("--released", default="[]", help="release-please's paths_released")
+    chosen.add_argument("--all", action="store_true", help="every member, released or not")
     check = commands.add_parser("check", help="check the bar for publishing")
     check.add_argument("--dist", type=Path, help="then print the publishing members' built files")
+    entry = commands.add_parser("server-json", help="the MCP Registry entry to publish")
+    entry.add_argument("path", help="the MCP server's directory, such as mcp-spdx")
+    entry.add_argument("--image", help="the image reference to list beside the PyPI package")
     args = parser.parse_args(argv)
     if args.command == "targets":
-        print(json.dumps(targets(args.channel, json.loads(args.released or "[]"))))
+        released = (
+            [item.path for item in publications()]
+            if args.all
+            else json.loads(args.released or "[]")
+        )
+        print(json.dumps(targets(args.channel, released)))
+        return 0
+    if args.command == "server-json":
+        print(json.dumps(mcp_registry.release_entry(ROOT / args.path, args.image), indent=2))
         return 0
     report = problems()
     for line in report:

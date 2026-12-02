@@ -417,7 +417,8 @@ version, trusted publishing, an attestation and a check in CI), is in
 [Publishing](docs/specs/system.md#publishing). A new member takes its channel from that table, and
 a Python member opts in with `[tool.data-director.publish]` in its `pyproject.toml`; then
 `scripts/publishing.py check` holds it to the bar and the release workflow publishes it
-([Releasing](RELEASING.md#publishing-to-testpypi-and-pypi)).
+([Releasing](RELEASING.md#publishing-to-testpypi-and-pypi)). A new MCP server also
+commits its `server.json` for the MCP Registry ([Adding an MCP server](RELEASING.md#adding-an-mcp-server)).
 
 ## Credit
 
