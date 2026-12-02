@@ -11,10 +11,10 @@ stands today:
 
 | Asset | Channel | Status |
 |---|---|---|
-| `inventory` | PyPI and TestPyPI | Published ([below](#publishing-to-testpypi-and-pypi)) |
-| `sdk`, `harness` | TestPyPI | Published ([below](#publishing-to-testpypi-and-pypi)) |
+| `inventory` | PyPI and TestPyPI | Published ([below](#publishing-to-pypi-and-testpypi)) |
+| `sdk`, `harness` | TestPyPI | Published ([below](#publishing-to-pypi-and-testpypi)) |
 | App and in-tree agents | GHCR container image | Published ([below](#publishing-the-container-image)) |
-| Contract-free libraries | PyPI and TestPyPI | From each one's next release ([below](#publishing-to-testpypi-and-pypi)) |
+| Contract-free libraries, and `mcp-pid` | PyPI and TestPyPI | From their next release ([below](#publishing-to-pypi-and-testpypi), #1627) |
 | MCP servers | PyPI and TestPyPI, an image on GHCR, and the MCP Registry | From each one's next release ([below](#publishing-the-mcp-servers)) |
 | Agents, app, workbench, admin, brokers as wheels | The SDK's index (TestPyPI) | Not yet (#110) |
 | Agent Skills | The `skills` repository and its plugin marketplace | Not yet (#1628) |
@@ -46,80 +46,139 @@ records the last released version of each package.
 - Nothing is tagged or published until the release pull request is merged. Merging it tags each
   package `<component>-v<version>` (for example `harness-v0.2.0-alpha`) and creates a GitHub
   release, marked as a pre-release.
-- If the merge released a package that names an index in its `pyproject.toml`, the workflow then
-  builds that package and publishes it there: to [TestPyPI](https://test.pypi.org/), then, if it
-  names PyPI as well, to [PyPI](https://pypi.org/) (see below).
+- If the merge released a package that names a package index in its `pyproject.toml`, the
+  workflow then builds it and publishes it there, then installs it from the index to check it
+  (see [Publishing to PyPI and TestPyPI](#publishing-to-pypi-and-testpypi)).
 - If the merge released `app`, the workflow publishes the container image, tagged with the app's
   version (see [Publishing the container image](#publishing-the-container-image)).
 - If the merge released an MCP server, the workflow also publishes its image and lists it in the
   MCP Registry (see [Publishing the MCP servers](#publishing-the-mcp-servers)).
 
-## Publishing to TestPyPI and PyPI
+## Publishing to PyPI and TestPyPI
 
-A Python member is published to a package index only if its own `pyproject.toml` names it:
+A member is published to a package index when its `pyproject.toml` names it:
 
 ```toml
-[tool.data-director.publish]
-channels = ["testpypi", "pypi"]
+[tool.data-director]
+publish = ["testpypi", "pypi"]
 ```
 
-| Members | Channels | Why |
-|---|---|---|
-| `sdk`, `harness` | `testpypi` | An agent in another repository needs the SDK, and the harness's test kit, from an index (ADR-0031); PyPI waits for the 1.0 criteria (TODO(#260)). |
-| `inventory` and the contract-free libraries | `testpypi`, `pypi` | A researcher runs `uvx data-director-inventory path/to/dataset` without a checkout (#552); other projects install the libraries by name (#1627). |
+`scripts/publishing.py` reads that table, so adding a member is a change to its own
+`pyproject.toml`, not to the workflow. Today:
 
-`scripts/publishing.py check` (CI, Architecture) holds every member that names an index to the bar
-in [Publishing](docs/specs/system.md#the-bar-for-publishing): README and licence, its own
-release-please component, and only first-party requirements published to the same index. `pypi`
-needs `testpypi`, so every build is rehearsed there first.
+| Index | Members |
+|---|---|
+| PyPI and TestPyPI | `inventory`; the contract-free libraries `units`, `subjects`, `formats`, `format-sustainability`, `duo`, `journals`, `dmp-template`, `metadata-records`, `registry-cache`, `artefact-checks`, `artefact-fetch`, `availability-statements`, `reuse-survey`; and `mcp-pid`, which `reuse-survey` requires |
+| TestPyPI only | `sdk`, `harness` |
 
-When the release pull request is merged, `release.yaml` reads the channels of each released
-package at the release commit (`publishing.py targets`) and, for each package:
+When a release includes one of them, `release.yaml` does this, from the commit the release was
+tagged on:
 
-1. `publish-testpypi` builds it, runs `twine check --strict`, attests the build provenance of the
-   wheel and sdist, uploads them, then installs the published version from TestPyPI in a clean
-   environment, with third-party requirements from PyPI, and imports it
-   (`scripts/check_wheels.py --index-url`).
-2. If it names PyPI and every TestPyPI job passed, `publish-pypi` does the same with PyPI, once a
-   maintainer approves the `pypi` environment.
+1. `choose-packages` lists the released members and the indexes each names.
+2. `publish-testpypi` and `publish-pypi` build each one with `uv build`, check it with
+   `twine check --strict`, and upload it with `pypa/gh-action-pypi-publish`. Both use trusted
+   publishing (each index trusts `release.yaml` in an environment of the same name), so no token
+   is stored. Each upload carries a PEP 740 attestation of its build, signed by the same
+   workflow. A version already on the index is skipped, so running the workflow again is safe.
+3. `verify-published` installs each package from its index into a clean environment, imports it
+   and runs its command with `--help`.
 
-Both use trusted publishing: each index trusts `.github/workflows/release.yaml` running in its
-environment, and no token is stored. A version already on the index is skipped, so running the
-workflow again is safe. To check a downloaded file's attestation:
+Packages are uploaded side by side, so a package and the members it requires can be released
+together. `python3 scripts/publishing.py check`, run in CI and as a pre-commit hook, keeps every
+published member at the bar in [Publishing](docs/specs/system.md#the-bar-for-publishing): a README
+and a licence, its own release-please component, every first-party requirement bounded, and each
+requirement published to the same indexes.
 
-```sh
-gh attestation verify data_director_units-0.1.0a1-py3-none-any.whl --repo data-director-agent/data-director
-```
-
-To install from TestPyPI:
+From TestPyPI, a package installs with:
 
 ```sh
 pip install --pre --index-url https://test.pypi.org/simple/ \
   --extra-index-url https://pypi.org/simple/ data-director-sdk
 ```
 
-A PyPI release cannot be replaced, only yanked, and its name cannot be reused. The first upload is
-what reserves a name: a pending trusted publisher does not.
+A PyPI release cannot be replaced, only yanked, and its name cannot be reused. The sdk and harness
+stay on TestPyPI; publishing them to PyPI is a separate decision, after the contract reaches 1.0
+or sooner (TODO(#260)).
 
-### Adding a package
+### Set-up
 
-1. Give it a release-please component (`release-please-config.json`, and its version in
-   `.release-please-manifest.json`).
-2. Add `[tool.data-director.publish]` to its `pyproject.toml` and run
-   `uv run --no-project --python 3.14 scripts/publishing.py check`.
-3. Have a maintainer do the set-up below for its distribution name before the release pull request
-   that first includes it is merged.
+Once, by a maintainer, in this repository's settings:
 
-### Set-up, once per package, by a maintainer
+1. Create the environment `testpypi`, limited to the `main` branch.
+2. Create the environment `pypi`, limited to the `main` branch, with a required reviewer, so that
+   a release is published only when a maintainer approves it.
 
-1. On TestPyPI, add a pending trusted publisher for the distribution (`data-director-<name>`):
-   owner `data-director-agent`, repository `data-director`, workflow `release.yaml`, environment
-   `testpypi`.
-2. If it names PyPI, do the same on PyPI with environment `pypi`.
+Then for every member that names an index, before its first release there: on that index (PyPI
+or TestPyPI), add a pending trusted publisher for its distribution name, such as
+`data-director-units`, with owner `data-director-agent`, repository `data-director`, workflow
+`release.yaml` and the environment named after the index. A pending publisher does not reserve
+the name: the first upload does. `python3 scripts/publishing.py names` lists every published
+member (with `_` for `-`).
 
-And once for the repository: create the environments `testpypi` and `pypi`, each limited to the
-`main` branch, and give `pypi` a required reviewer so that nothing reaches PyPI until a maintainer
-approves it.
+## Publishing the MCP servers
+
+Each MCP server (`mcp-*`) is published to both indexes and also says `mcp-registry = true`:
+
+```toml
+[tool.data-director]
+publish = ["testpypi", "pypi"]
+mcp-registry = true
+```
+
+Beside its `pyproject.toml` is `server.json`, its entry in the
+[MCP Registry](https://registry.modelcontextprotocol.io) as `io.github.data-director-agent/<path>`,
+which `scripts/publishing.py check` keeps in step with the package (`scripts/mcp_registry.py`).
+release-please updates its versions (`extra-files` in `release-please-config.json`). When a
+release includes a server, besides the [index jobs](#publishing-to-pypi-and-testpypi):
+
+1. `mcp-images` calls `.github/workflows/mcp-images.yml`, which builds
+   `ghcr.io/data-director-agent/<path>` from `docker/mcp.Dockerfile` for `linux/amd64` and
+   `linux/arm64`, starts each over stdio and checks it lists its tools
+   (`scripts/smoke_mcp_stdio.py`), pushes them with an SBOM and provenance, tags them with the
+   server's version and `sha-<short>`, and attests the build provenance. There is no `edge` or
+   `latest`: an image follows the server's releases. A pull request that touches a server builds
+   and checks every server's image, and publishes nothing.
+2. `publish-mcp-registry`, once the package is on PyPI and checked (`verify-published`) and the
+   image is on GHCR, starts the published package as a client would
+   (`uvx data-director-<path>==<version> stdio`), downloads `mcp-publisher` at a pinned version
+   and checksum, logs in with the workflow's OIDC token (`mcp-publisher login github-oidc`) and
+   publishes the entry that `publishing.py server-json <path> --image <image>` writes: the
+   committed one, with the image beside the PyPI package.
+
+The registry checks that the PyPI release's README says
+`mcp-name: io.github.data-director-agent/<path>` and that the image carries the label
+`io.modelcontextprotocol.server.name` with that name, so both must say it before the release. A
+version is listed once and never replaced: running the job again for a listed version fails, and
+a corrected entry needs a new release.
+
+To check an image:
+
+```sh
+gh attestation verify oci://ghcr.io/data-director-agent/mcp-spdx:<version> --repo data-director-agent/data-director
+```
+
+### Adding an MCP server
+
+1. Give it a `stdio` command and a console script named after its distribution, as the others
+   have.
+2. Copy a `server.json` from another server and change its name, title, description (at most 100
+   characters), package and settings; add the `mcp-name:` line to its README.
+3. Give it a release-please component with the two `server.json` `extra-files`.
+4. Add the configuration above and run `python3 scripts/publishing.py check`.
+5. Do the set-up below.
+
+### Set-up for the MCP servers
+
+Once, by a maintainer:
+
+1. For each server, the TestPyPI and PyPI trusted publishers in [Set-up](#set-up).
+2. In this repository's settings, create the environment `mcp-registry`, limited to the `main`
+   branch. Its approval gate is the `pypi` environment's, which the job waits for.
+3. Nothing is set up on the MCP Registry: it grants the `io.github.data-director-agent` namespace
+   to a GitHub Actions OIDC token from a repository of that organisation.
+4. After each server's first image is pushed, make its
+   [package](https://github.com/orgs/data-director-agent/packages) public and check that it is
+   linked to this repository.
 
 ## Publishing the container image
 
@@ -135,68 +194,6 @@ says how to run it.
 Set-up, once, by a maintainer: after the first push, make the
 [package](https://github.com/orgs/data-director-agent/packages/container/package/data-director)
 public, and check that it is linked to this repository.
-
-## Publishing the MCP servers
-
-Each MCP server (`mcp-*`) names every channel:
-
-```toml
-[tool.data-director.publish]
-channels = ["testpypi", "pypi", "ghcr", "mcp-registry"]
-```
-
-Beside its `pyproject.toml` is `server.json`, its entry in the
-[MCP Registry](https://registry.modelcontextprotocol.io) as `io.github.data-director-agent/<path>`,
-which `scripts/publishing.py check` keeps in step with the package (`scripts/mcp_registry.py`).
-release-please updates its versions (`extra-files` in `release-please-config.json`). When a
-release includes a server, after the [TestPyPI and PyPI jobs](#publishing-to-testpypi-and-pypi):
-
-1. `mcp-images` calls `.github/workflows/mcp-images.yml`, which builds
-   `ghcr.io/data-director-agent/<path>` from `docker/mcp.Dockerfile` for `linux/amd64` and
-   `linux/arm64`, starts each over stdio and checks it lists its tools
-   (`scripts/smoke_mcp_stdio.py`), pushes them with an SBOM and provenance, tags them with the
-   server's version and `sha-<short>`, and attests the build provenance. There is no `edge` or
-   `latest`: an image follows the server's releases. A pull request that touches a server builds
-   and checks every server's image, and publishes nothing.
-2. `publish-mcp-registry`, once the package is on PyPI and the image on GHCR, starts the published
-   package as a client would (`uvx data-director-<path>==<version> stdio`), downloads
-   `mcp-publisher` at a pinned version and checksum, logs in with the workflow's OIDC token
-   (`mcp-publisher login github-oidc`) and publishes the entry that
-   `publishing.py server-json <path> --image <image>` writes: the committed one, with the image
-   beside the PyPI package.
-
-The registry checks that the PyPI release's README says `mcp-name: io.github.data-director-agent/<path>`
-and that the image carries the label `io.modelcontextprotocol.server.name` with that name, so the
-README and the image must say it before the release. A version is listed once and never replaced:
-running the job again for a listed version fails, and a corrected entry needs a new release.
-
-To check an image:
-
-```sh
-gh attestation verify oci://ghcr.io/data-director-agent/mcp-spdx:<version> --repo data-director-agent/data-director
-```
-
-### Adding an MCP server
-
-1. Give it a `stdio` command and a console script named after its distribution, as the others
-   have.
-2. Copy a `server.json` from another server and change its name, title, description (at most 100
-   characters), package and settings; add the `mcp-name:` line to its README.
-3. Give it a release-please component with the two `server.json` `extra-files`.
-4. Add the four channels and run `uv run --no-project --python 3.14 scripts/publishing.py check`.
-5. Do the set-up below, and that in [Adding a package](#adding-a-package).
-
-### Set-up, once, by a maintainer
-
-1. For each server, the TestPyPI and PyPI trusted publishers in
-   [Set-up, once per package](#set-up-once-per-package-by-a-maintainer).
-2. In this repository's settings, create the environment `mcp-registry`, limited to the `main`
-   branch. Its approval gate is the `pypi` environment's, which the job waits for.
-3. Nothing is set up on the MCP Registry: it grants the `io.github.data-director-agent`
-   namespace to a GitHub Actions OIDC token from a repository of that organisation.
-4. After each server's first image is pushed, make its
-   [package](https://github.com/orgs/data-director-agent/packages) public and check that it is
-   linked to this repository.
 
 ## Version numbers
 
@@ -214,15 +211,23 @@ TODO(#260): define the criteria for 1.0.
 
 Inside the workspace, uv resolves `data-director-sdk` and the other members to their own
 directories and ignores any version. A built wheel keeps the requirement as written, so each
-member names a lower bound for every member it needs at run time (`data-director-sdk>=0.2.0a0`);
-`scripts/check_boundaries.py` rejects one without a version ([System and boundaries](docs/specs/system.md)).
+member names a lower bound for every member it needs at run time (`data-director-sdk>=0.2.0a0`).
+A published member also caps it at the next version that may break it:
+`data-director-registry-cache>=0.1.0a0,<0.2`. Before 1.0 a breaking change raises the minor
+version, so the cap is the next minor; from 1.0, the next major.
 
 - The lower bound is the oldest release the package works with. Raise it in the same pull request
   as a change that uses something newer. A release does not move it.
-- There is no upper bound yet. release-please raises a minor version for a breaking change, and an
-  upper bound such as `<0.3` would stop `uv lock` resolving in the release pull request until
-  someone edited it. TODO(#276): decide how upper bounds move with releases before any package is
-  published.
+- The cap moves with releases. When release-please raises a member to the version a cap names
+  (`registry-cache` to `0.2.0-alpha.0`), the `refresh-lock` job runs
+  `python3 scripts/publishing.py bound` on the release branch, which raises that cap in every
+  member that requires it (`<0.3`), and then refreshes `uv.lock`. The workspace already tested
+  each dependant against the new version in the pull request that made the breaking change, and
+  a moved cap is not a version-only change, so CI tests the release pull request's code again.
+  A dependant's moved cap reaches its index with its own next release.
+- `python3 scripts/publishing.py check` rejects a published member whose first-party requirement
+  lacks a lower bound or the cap it should have. TODO(#276): the members that are not yet
+  published do not all have bounds.
 
 ## Making a release
 

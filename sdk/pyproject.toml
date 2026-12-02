@@ -19,18 +19,13 @@ dependencies = [
   "a2a-sdk[http-server]>=1.2.2,<2",
   "httpx>=0.28",
   # The local cache in front of FAIRsharing (dd_sdk.registry.caching, docs/specs/system.md).
-  "data-director-registry-cache>=0.1.0a0",
+  "data-director-registry-cache>=0.1.0a0,<0.2",
   "protobuf>=5",
   "starlette>=0.40",
   "uvicorn>=0.30",
   # So that `serve --reload` sees a prompt change, not only a change to Python.
   "watchfiles>=1.0",
 ]
-
-[project.urls]
-Homepage = "https://data-director-agent.github.io/data-director/"
-Repository = "https://github.com/data-director-agent/data-director/tree/main/sdk"
-Issues = "https://github.com/data-director-agent/data-director/issues"
 
 [project.optional-dependencies]
 # The Claude adapter behind the model seam (dd_sdk.model_anthropic, docs/specs/dependencies.md).
@@ -85,7 +80,7 @@ pytest_add_cli_args_test_selection = [
   "../../harness/tests/test_sources.py",
 ]
 
-# Published to TestPyPI only, until the 1.0 criteria say otherwise (scripts/publishing.py,
-# docs/specs/system.md#publishing, TODO(#260)).
-[tool.data-director.publish]
-channels = ["testpypi"]
+# The package indexes this member is published to when release-please releases it
+# (docs/specs/system.md#publishing, RELEASING.md). scripts/publishing.py reads it.
+[tool.data-director]
+publish = ["testpypi"]

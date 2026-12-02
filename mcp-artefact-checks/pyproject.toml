@@ -30,9 +30,9 @@ dependencies = [
   "uvicorn>=0.30",
   "anyio>=4",
   # A published artefact's files, downloaded safely.
-  "data-director-artefact-fetch>=0.1.0a0",
+  "data-director-artefact-fetch>=0.1.0a0,<0.2",
   # A folder's basics of reuse, checked by rule.
-  "data-director-artefact-checks>=0.1.0a0",
+  "data-director-artefact-checks>=0.1.0a0,<0.2",
 ]
 
 [project.scripts]
@@ -53,6 +53,8 @@ dev = ["httpx>=0.28"]
 packages = ["src/dd_mcp_artefact_checks"]
 
 # Published to TestPyPI, then PyPI, with an image on GHCR and an entry in the MCP Registry, when
-# release-please releases it (scripts/publishing.py, docs/specs/system.md#publishing).
-[tool.data-director.publish]
-channels = ["testpypi", "pypi", "ghcr", "mcp-registry"]
+# release-please releases it (scripts/publishing.py, scripts/mcp_registry.py,
+# docs/specs/system.md#publishing).
+[tool.data-director]
+publish = ["testpypi", "pypi"]
+mcp-registry = true

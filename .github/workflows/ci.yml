@@ -151,9 +151,9 @@ jobs:
       # Each workspace member imports only what it declares and reads only its own files
       # (docs/specs/system.md). Known exceptions only shrink: a stale one fails.
       - run: uv run --no-project --python 3.14 scripts/check_boundaries.py
-      # Each member that declares an index meets the bar for publishing before it is released
-      # there: README, licence, its own release-please component, and only first-party
-      # requirements published to the same index (docs/specs/system.md#publishing).
+      # Each member published to a package index meets the bar for publishing: a README and a
+      # licence, its own release-please component, and every first-party requirement bounded and
+      # published to the same indexes (docs/specs/system.md#the-bar-for-publishing).
       - run: uv run --no-project --python 3.14 scripts/publishing.py check
       # No module outside a metadata standard's definition names one of its properties
       # (docs/specs/metadata-standards.md, invariant 3). Known exceptions only shrink.
@@ -355,15 +355,11 @@ jobs:
         with:
           cache-dependency-glob: uv.lock
       - run: uv build --all-packages --out-dir dist
-      # Metadata errors for every package, and the strict check, which also refuses a package
-      # without a readme, for those that declare an index (scripts/publishing.py), as the
-      # release workflow runs it before uploading them.
+      # Metadata errors only: --strict would also refuse a package without a readme, which
+      # matters only for a published package. Those are held to --strict, as release.yaml holds
+      # them when it publishes (scripts/publishing.py).
       - run: uvx twine check dist/*
-      - name: Strict metadata of the packages that are published
-        run: |
-          files=$(uv run --no-project --python 3.14 scripts/publishing.py check --dist dist)
-          # shellcheck disable=SC2086 # one path per line, none with a space
-          uvx twine check --strict $files
+      - run: python3 scripts/publishing.py names | sed 's|.*|dist/&-*|' | xargs uvx twine check --strict
       # The workspace installs every member together; this installs each wheel on its own, with
       # the workspace's Python.
       - run: uv run python scripts/check_wheels.py dist

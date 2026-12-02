@@ -414,11 +414,12 @@ title; release-please reads it.
 
 Where each kind of asset is published, and the bar it meets first (README, licence, its own
 version, trusted publishing, an attestation and a check in CI), is in
-[Publishing](docs/specs/system.md#publishing). A new member takes its channel from that table, and
-a Python member opts in with `[tool.data-director.publish]` in its `pyproject.toml`; then
-`scripts/publishing.py check` holds it to the bar and the release workflow publishes it
-([Releasing](RELEASING.md#publishing-to-testpypi-and-pypi)). A new MCP server also
-commits its `server.json` for the MCP Registry ([Adding an MCP server](RELEASING.md#adding-an-mcp-server)).
+[Publishing](docs/specs/system.md#publishing). A new member takes its channel from that table. To
+publish a member to a package index, name the indexes in its `pyproject.toml`
+(`[tool.data-director] publish = ["testpypi", "pypi"]`) and run
+`python3 scripts/publishing.py check`; [RELEASING.md](RELEASING.md#publishing-to-pypi-and-testpypi)
+has the set-up a maintainer does once per name. A new MCP server also commits its
+`server.json` for the MCP Registry ([Adding an MCP server](RELEASING.md#adding-an-mcp-server)).
 
 ## Credit
 

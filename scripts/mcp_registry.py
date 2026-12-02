@@ -90,6 +90,17 @@ def problems(path: str, where: Path, project: dict[str, Any]) -> list[str]:
     return report
 
 
+def arguments(where: Path) -> list[str]:
+    """The arguments a client passes after `stdio` when it starts the server in `where` with no
+    choice of its own: the defaults of the PyPI package's other positional arguments."""
+    entry = load(where) or {}
+    return [
+        str(argument.get("default", argument.get("value", "")))
+        for argument in _pypi_package(entry).get("packageArguments", [])
+        if argument.get("type") == "positional" and argument.get("value") != "stdio"
+    ]
+
+
 def release_entry(where: Path, image_ref: str | None = None) -> dict[str, Any]:
     """The `server.json` to publish for the server in `where`: the committed one, with an OCI
     package for `image_ref` beside the PyPI one when there is an image."""

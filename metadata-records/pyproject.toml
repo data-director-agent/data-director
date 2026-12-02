@@ -47,7 +47,7 @@ dev = ["lxml>=6.0"]
 [tool.hatch.build.targets.wheel]
 packages = ["src/dd_metadata_records"]
 
-# Published to TestPyPI, then PyPI, when release-please releases it (scripts/publishing.py,
-# docs/specs/system.md#publishing).
-[tool.data-director.publish]
-channels = ["testpypi", "pypi"]
+# The package indexes this member is published to when release-please releases it
+# (docs/specs/system.md#publishing, RELEASING.md). scripts/publishing.py reads it.
+[tool.data-director]
+publish = ["testpypi", "pypi"]

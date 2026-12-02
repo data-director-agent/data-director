@@ -44,6 +44,17 @@ descriptions that list a file's PUID beside its own judgement of whether the for
 registers the build with `dd-sources prepare`; [`mcp-fdd`](../mcp-fdd/README.md) serves them to
 any MCP client.
 
+## Install
+
+From PyPI (an alpha, hence `--pre`):
+
+```sh
+pip install --pre data-director-format-sustainability
+```
+
+The package holds no format descriptions: `dd-format-sustainability fetch` builds them where it
+is installed ([Building the descriptions](#building-the-descriptions)).
+
 ## Building the descriptions
 
 Nothing of LoC's is committed or packaged: the Library states no terms for reusing the

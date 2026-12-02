@@ -46,6 +46,8 @@ Issues = "https://github.com/data-director-agent/data-director/issues"
 packages = ["src/dd_mcp_opf"]
 
 # Published to TestPyPI, then PyPI, with an image on GHCR and an entry in the MCP Registry, when
-# release-please releases it (scripts/publishing.py, docs/specs/system.md#publishing).
-[tool.data-director.publish]
-channels = ["testpypi", "pypi", "ghcr", "mcp-registry"]
+# release-please releases it (scripts/publishing.py, scripts/mcp_registry.py,
+# docs/specs/system.md#publishing).
+[tool.data-director]
+publish = ["testpypi", "pypi"]
+mcp-registry = true

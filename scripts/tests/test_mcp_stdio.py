@@ -13,10 +13,10 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 
-import publishing as pub  # noqa: E402
+import publishing  # noqa: E402
 import smoke_mcp_stdio as smoke  # noqa: E402
 
-SERVERS = sorted(item.path for item in pub.publications() if "mcp-registry" in item.channels)
+SERVERS = sorted(member.path for member in publishing.members().values() if member.mcp_registry)
 
 
 def _command(path: str) -> list[str]:

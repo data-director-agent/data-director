@@ -8,8 +8,9 @@ version = "0.1.0-alpha.0"
 description = "File formats described from their PRONOM records, from a pinned PRONOM release"
 readme = "README.md"
 requires-python = ">=3.14"
-license = "MIT"
-license-files = ["LICENSE"]
+# The code is MIT; the bundled data keeps its source's licence (src/dd_formats/data/LICENCE.md).
+license = "MIT AND OGL-UK-3.0"
+license-files = ["LICENSE", "src/dd_formats/data/LICENCE.md"]
 authors = [{ name = "Joe Heffer", email = "j.heffer@sheffield.ac.uk" }]
 keywords = ["file format", "pronom", "puid", "digital preservation", "research data"]
 classifiers = [
@@ -33,7 +34,7 @@ Issues = "https://github.com/data-director-agent/data-director/issues"
 [tool.hatch.build.targets.wheel]
 packages = ["src/dd_formats"]
 
-# Published to TestPyPI, then PyPI, when release-please releases it (scripts/publishing.py,
-# docs/specs/system.md#publishing).
-[tool.data-director.publish]
-channels = ["testpypi", "pypi"]
+# The package indexes this member is published to when release-please releases it
+# (docs/specs/system.md#publishing, RELEASING.md). scripts/publishing.py reads it.
+[tool.data-director]
+publish = ["testpypi", "pypi"]

@@ -22,6 +22,44 @@ tool gateway, which pins each server's tools and records every record an agent r
 ([Agents](../docs/specs/agents.md#tools-mcp-servers-and-agent-skills)). The Linking Adviser
 (`advisor.linking`) is the first agent to use it (#953, #360).
 
+## Install
+
+<!-- mcp-name: io.github.data-director-agent/mcp-pid -->
+
+The server is published to [PyPI](https://pypi.org/project/data-director-mcp-pid/) as
+`data-director-mcp-pid`, to GHCR as `ghcr.io/data-director-agent/mcp-pid`, and in the
+[MCP Registry](https://registry.modelcontextprotocol.io) as `io.github.data-director-agent/mcp-pid`
+([`server.json`](server.json)). An MCP client that starts the server itself runs it over stdio:
+
+```sh
+uvx data-director-mcp-pid stdio datacite
+docker run -i --rm ghcr.io/data-director-agent/mcp-pid datacite
+```
+
+```json
+{
+  "mcpServers": {
+    "pid": {
+      "command": "uvx",
+      "args": [
+        "data-director-mcp-pid",
+        "stdio",
+        "datacite"
+      ]
+    }
+  }
+}
+```
+
+Each connection serves one registry: `datacite`, `crossref`, `orcid`, `ror`, `journals` or `grants` (DataCite and Crossref both offer `get_doi`). Add one entry per registry you want. `journals` needs the index built first (`uvx --from data-director-mcp-pid dd-journals fetch`), and `ror` reads ROR's API unless `DD_PID_ROR_REGISTRY` names a built registry. Each upload carries a build provenance attestation
+(`gh attestation verify … --repo data-director-agent/data-director`).
+
+As a library, from PyPI (an alpha, hence `--pre`):
+
+```sh
+pip install --pre data-director-mcp-pid
+```
+
 ## Answers
 
 Each tool takes one string (`resolve_grant` also an optional funder) and answers `structuredContent` of the form `{"records": [...]}`,
@@ -153,38 +191,6 @@ ROR is sent the deployment's free ROR client ID, if one is configured, as the `C
 which raises its rate limit. The ID identifies the deployment, not a person. It is read from a
 credential file (`DD_PID_ROR_CLIENT_ID_FILE`), never from shared settings, and no other registry
 is sent it.
-
-## Installing it
-
-<!-- mcp-name: io.github.data-director-agent/mcp-pid -->
-
-The server is published to [PyPI](https://pypi.org/project/data-director-mcp-pid/) as
-`data-director-mcp-pid`, to GHCR as `ghcr.io/data-director-agent/mcp-pid`, and in the
-[MCP Registry](https://registry.modelcontextprotocol.io) as `io.github.data-director-agent/mcp-pid`
-([`server.json`](server.json)). An MCP client that starts the server itself runs it over stdio:
-
-```sh
-uvx data-director-mcp-pid stdio datacite
-docker run -i --rm ghcr.io/data-director-agent/mcp-pid datacite
-```
-
-```json
-{
-  "mcpServers": {
-    "pid": {
-      "command": "uvx",
-      "args": [
-        "data-director-mcp-pid",
-        "stdio",
-        "datacite"
-      ]
-    }
-  }
-}
-```
-
-Each connection serves one registry: `datacite`, `crossref`, `orcid`, `ror`, `journals` or `grants` (DataCite and Crossref both offer `get_doi`). Add one entry per registry you want. `journals` needs the index built first (`uvx --from data-director-mcp-pid dd-journals fetch`), and `ror` reads ROR's API unless `DD_PID_ROR_REGISTRY` names a built registry. Each upload carries a build provenance attestation
-(`gh attestation verify … --repo data-director-agent/data-director`).
 
 ## Running it
 

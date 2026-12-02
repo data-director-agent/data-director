@@ -4,7 +4,7 @@ name: MCP server images
 # linux/amd64 and linux/arm64, speaking MCP over stdio.
 #
 # - A pull request that touches a server, a library one requires, or this build, builds every
-#   server that declares the `ghcr` channel (scripts/publishing.py) for linux/amd64 and checks
+#   server listed in the MCP Registry (`mcp-registry = true`, scripts/publishing.py) for linux/amd64 and checks
 #   that it lists its tools over stdio (scripts/smoke_mcp_stdio.py). It publishes nothing.
 # - release.yaml calls it for each released server, with the server's version: it builds both
 #   platforms natively, checks each, pushes them by digest with BuildKit's SBOM and provenance,
@@ -39,6 +39,11 @@ on:
         description: The commit the release was tagged on, which is built.
         type: string
         required: true
+      arguments:
+        description: The arguments a client passes after `stdio`, for the smoke test.
+        type: string
+        required: false
+        default: ""
 
 permissions: {}
 
@@ -58,16 +63,16 @@ jobs:
     permissions:
       contents: read
     outputs:
-      paths: ${{ steps.list.outputs.paths }}
+      servers: ${{ steps.list.outputs.servers }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - id: list
-        run: echo "paths=$(python3 scripts/publishing.py targets --channel ghcr --all)" >> "$GITHUB_OUTPUT"
+        run: echo "servers=$(python3 scripts/publishing.py mcp-servers)" >> "$GITHUB_OUTPUT"
 
   check:
-    name: Build and check (${{ matrix.path }})
+    name: Build and check (${{ matrix.server.path }})
     needs: servers
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -76,7 +81,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        path: ${{ fromJSON(needs.servers.outputs.paths) }}
+        server: ${{ fromJSON(needs.servers.outputs.servers) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -91,14 +96,14 @@ jobs:
           load: true
           tags: mcp:smoke
           build-args: |
-            MEMBER=${{ matrix.path }}
+            MEMBER=${{ matrix.server.path }}
             REVISION=${{ github.sha }}
-      # The arguments a client passes after the command: the server.json's positional defaults.
+      # With the arguments a client passes after `stdio` when it makes no choice of its own.
       - name: Smoke test
         env:
-          MEMBER: ${{ matrix.path }}
+          ARGUMENTS: ${{ matrix.server.arguments }}
         run: |
-          read -ra args < <(jq -r '[.packages[0].packageArguments[] | select(.type == "positional" and .value != "stdio") | .default] | join(" ")' "${MEMBER}/server.json")
+          read -ra args <<< "${ARGUMENTS}"
           python3 scripts/smoke_mcp_stdio.py -- docker run -i --rm mcp:smoke "${args[@]}"
 
   build:
@@ -141,9 +146,9 @@ jobs:
             VERSION=${{ inputs.version }}
       - name: Smoke test
         env:
-          MEMBER: ${{ inputs.path }}
+          ARGUMENTS: ${{ inputs.arguments }}
         run: |
-          read -ra args < <(jq -r '[.packages[0].packageArguments[] | select(.type == "positional" and .value != "stdio") | .default] | join(" ")' "${MEMBER}/server.json")
+          read -ra args <<< "${ARGUMENTS}"
           python3 scripts/smoke_mcp_stdio.py -- docker run -i --rm mcp:smoke "${args[@]}"
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:

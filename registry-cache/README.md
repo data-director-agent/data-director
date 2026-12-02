@@ -26,6 +26,14 @@ library, so it can be copied out and published on its own
 ([System and boundaries](../docs/specs/system.md)). The Data Director SDK's FAIRsharing client
 (`dd_sdk.registry.fairsharing`) is built on it.
 
+## Install
+
+From PyPI (an alpha, hence `--pre`):
+
+```sh
+pip install --pre data-director-registry-cache
+```
+
 ## Why not an HTTP cache
 
 re3data and FAIRsharing both send `Cache-Control: max-age=0, must-revalidate, private`. A cache

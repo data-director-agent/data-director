@@ -30,13 +30,7 @@ jobs:
       pull-requests: write # to open and update the release PRs
     outputs:
       prs: ${{ steps.release.outputs.prs }}
-      # The released paths to publish to each index, as JSON lists (scripts/publishing.py).
-      testpypi: ${{ steps.publish.outputs.testpypi }}
-      pypi: ${{ steps.publish.outputs.pypi }}
-      ghcr: ${{ steps.publish.outputs.ghcr }}
-      mcp-registry: ${{ steps.publish.outputs.mcp-registry }}
-      # Each released path's version, as release-please wrote it, by path.
-      versions: ${{ steps.release.outputs.releases_created == 'true' && toJSON(steps.release.outputs) || '{}' }}
+      paths_released: ${{ steps.release.outputs.paths_released }}
       releases_created: ${{ steps.release.outputs.releases_created }}
       # Set only when this run released the app; the image is tagged with it (images.yml).
       app_version: ${{ steps.release.outputs['app--release_created'] == 'true' && steps.release.outputs['app--version'] || '' }}
@@ -53,26 +47,11 @@ jobs:
           token: ${{ secrets.RELEASE_PLEASE_TOKEN }}
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
-      # Each member says in its own pyproject.toml which indexes it is published to
-      # ([tool.data-director.publish], docs/specs/system.md#publishing); read them at the commit
-      # the releases were tagged on (see release_sha above).
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: ${{ steps.release.outputs.releases_created == 'true' }}
-        with:
-          ref: ${{ steps.release.outputs[format('{0}--sha', fromJSON(steps.release.outputs.paths_released)[0])] }}
-          persist-credentials: false
-      - name: Choose the packages to publish
-        id: publish
-        if: ${{ steps.release.outputs.releases_created == 'true' }}
-        env:
-          RELEASED: ${{ steps.release.outputs.paths_released }}
-        run: |
-          for channel in testpypi pypi ghcr mcp-registry; do
-            echo "${channel}=$(python3 scripts/publishing.py targets --channel "$channel" --released "${RELEASED:-[]}")" >> "$GITHUB_OUTPUT"
-          done
 
   # release-please edits each pyproject.toml but cannot regenerate uv.lock, which records the
-  # workspace members' versions. Refresh it on every release PR branch.
+  # workspace members' versions, nor move the cap on a requirement of a member it has just raised
+  # past it (`<0.2` once the member is 0.2.0a0; RELEASING.md). Do both on every release PR branch.
+  # A moved cap is not a version-only change, so CI then tests the release PR's code.
   refresh-lock:
     needs: release-please
     if: ${{ needs.release-please.outputs.prs != '' && needs.release-please.outputs.prs != '[]' }}
@@ -94,40 +73,68 @@ jobs:
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
           enable-cache: false
+      - name: Move the caps a release has reached
+        run: python3 scripts/publishing.py bound
       - run: uv lock
-      - name: Commit the lock file
+      - name: Commit the lock file and the moved caps
         env:
           TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN }}
           BRANCH: ${{ matrix.pr.headBranchName }}
         run: |
-          if git diff --quiet uv.lock; then exit 0; fi
+          if git diff --quiet; then exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add uv.lock
-          git commit -s -m "chore: refresh uv.lock for release"
+          git add uv.lock '*pyproject.toml'
+          git commit -s -m "chore: refresh uv.lock and requirement caps for release"
           git push "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:${BRANCH}"
 
-  # Publish each released package that declares TestPyPI (scripts/publishing.py): the sdk and
-  # harness, so that an agent outside this repository can install them (#277), and every package
-  # bound for PyPI, as its rehearsal. Trusted publishing: TestPyPI trusts this workflow in the
-  # `testpypi` environment, and no token is stored. Each upload carries a build provenance
-  # attestation, and is then installed from TestPyPI in a clean environment and imported.
-  publish-testpypi:
+  # Among the packages just released, those published to a package index, and to which: each
+  # member names its indexes in its own pyproject.toml (`[tool.data-director] publish`), read by
+  # scripts/publishing.py at the commit the releases were tagged on (docs/specs/system.md#publishing).
+  choose-packages:
     needs: release-please
-    if: ${{ needs.release-please.outputs.testpypi != '' && needs.release-please.outputs.testpypi != '[]' }}
+    if: ${{ needs.release-please.outputs.releases_created == 'true' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      testpypi: ${{ steps.choose.outputs.testpypi }}
+      pypi: ${{ steps.choose.outputs.pypi }}
+      all: ${{ steps.choose.outputs.all }}
+      mcp: ${{ steps.choose.outputs.mcp }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.release-please.outputs.release_sha }}
+          persist-credentials: false
+      # The runner's own Python: the script needs only the standard library.
+      - name: Choose the packages to publish
+        id: choose
+        env:
+          RELEASED: ${{ needs.release-please.outputs.paths_released }}
+        run: python3 scripts/publishing.py targets <<< "${RELEASED:-[]}" >> "$GITHUB_OUTPUT"
+
+  # Publish each released package that names TestPyPI, so that an agent outside this repository
+  # can install the SDK and the harness (#277), and every published library is rehearsed there
+  # before PyPI. Trusted publishing: TestPyPI trusts this workflow in the `testpypi` environment,
+  # and no token is stored. The upload carries a PEP 740 attestation of the build, signed with the
+  # same identity. A version already on the index is skipped, so a re-run is safe.
+  publish-testpypi:
+    needs: [release-please, choose-packages]
+    if: ${{ needs.choose-packages.outputs.testpypi != '' && needs.choose-packages.outputs.testpypi != '[]' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     environment:
       name: testpypi
-      url: https://test.pypi.org/p/data-director-${{ matrix.path }}
+      url: https://test.pypi.org/p/${{ matrix.package.name }}
     permissions:
       contents: read
-      id-token: write # to prove this workflow's identity to TestPyPI, and sign the attestation
-      attestations: write # to store the attestation
+      id-token: write # to prove this workflow's identity to TestPyPI and sign the attestation
     strategy:
       fail-fast: false
       matrix:
-        path: ${{ fromJSON(needs.release-please.outputs.testpypi) }}
+        package: ${{ fromJSON(needs.choose-packages.outputs.testpypi) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -139,46 +146,33 @@ jobs:
           enable-cache: false
       - name: Build
         env:
-          PACKAGE: ${{ matrix.path }}
+          PACKAGE: ${{ matrix.package.path }}
         run: uv build --out-dir dist "${PACKAGE}"
       - run: uvx twine check --strict dist/*
-      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
         with:
-          subject-path: dist/*
-      - name: Publish
-        run: >-
-          uv publish --trusted-publishing always
-          --publish-url https://test.pypi.org/legacy/
-          --check-url https://test.pypi.org/simple/
-          dist/*
-      # Third-party requirements come from PyPI; the package itself from TestPyPI.
-      - name: Install what was published
-        run: >-
-          uv run --no-project --python 3.14 scripts/check_wheels.py dist
-          --index-url https://test.pypi.org/simple/
-          --extra-index-url https://pypi.org/simple/
+          repository-url: https://test.pypi.org/legacy/
+          skip-existing: true
 
-  # Publish each released package that declares PyPI (scripts/publishing.py), once its rehearsal on
-  # TestPyPI has passed: the contract-free libraries and the inventory command, which researchers
-  # and other projects install by name (#552, #1627). The sdk and harness stay on TestPyPI
-  # (RELEASING.md). Trusted publishing: PyPI trusts this workflow in the `pypi` environment, which
-  # has a required reviewer, and no token is stored.
+  # The same, for each released package that names PyPI: the contract-free libraries, mcp-pid and
+  # the inventory (docs/specs/system.md#publishing). The sdk and harness stay on TestPyPI
+  # (RELEASING.md). The `pypi` environment has a required reviewer, because a release there
+  # cannot be replaced.
   publish-pypi:
-    needs: [release-please, publish-testpypi]
-    if: ${{ needs.release-please.outputs.pypi != '' && needs.release-please.outputs.pypi != '[]' }}
+    needs: [release-please, choose-packages]
+    if: ${{ needs.choose-packages.outputs.pypi != '' && needs.choose-packages.outputs.pypi != '[]' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 10
     environment:
       name: pypi
-      url: https://pypi.org/p/data-director-${{ matrix.path }}
+      url: https://pypi.org/p/${{ matrix.package.name }}
     permissions:
       contents: read
-      id-token: write # to prove this workflow's identity to PyPI, and sign the attestation
-      attestations: write # to store the attestation
+      id-token: write # to prove this workflow's identity to PyPI and sign the attestation
     strategy:
       fail-fast: false
       matrix:
-        path: ${{ fromJSON(needs.release-please.outputs.pypi) }}
+        package: ${{ fromJSON(needs.choose-packages.outputs.pypi) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -190,24 +184,65 @@ jobs:
           enable-cache: false
       - name: Build
         env:
-          PACKAGE: ${{ matrix.path }}
+          PACKAGE: ${{ matrix.package.path }}
         run: uv build --out-dir dist "${PACKAGE}"
       - run: uvx twine check --strict dist/*
-      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
         with:
-          subject-path: dist/*
-      - name: Publish
-        run: >-
-          uv publish --trusted-publishing always
-          --check-url https://pypi.org/simple/
-          dist/*
-      - name: Install what was published
-        run: uv run --no-project --python 3.14 scripts/check_wheels.py dist --index-url https://pypi.org/simple/
+          skip-existing: true
 
-  # An image per released MCP server on GHCR (mcp-images.yml), tagged with the server's version.
+  # Each package just published, installed from its index into a clean environment with only
+  # what it declares, then imported, and its command run (the bar's last item,
+  # docs/specs/system.md#the-bar-for-publishing). Retried, because an index takes a little while
+  # to list a new release. From TestPyPI, other requirements come from PyPI.
+  verify-published:
+    needs: [choose-packages, publish-testpypi, publish-pypi]
+    if: ${{ !cancelled() && !failure() && needs.choose-packages.outputs.all != '' && needs.choose-packages.outputs.all != '[]' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.choose-packages.outputs.all) }}
+    steps:
+      # Only for scripts/retry.sh; nothing is built from the checkout.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: false
+      - name: Install from the index
+        env:
+          INDEX: ${{ matrix.index }}
+          NAME: ${{ matrix.name }}
+          VERSION: ${{ matrix.version }}
+          UV_NO_CACHE: "1"
+        run: |
+          uv venv --python 3.14 "${RUNNER_TEMP}/venv"
+          if [ "${INDEX}" = testpypi ]; then
+            # As RELEASING.md tells a person to: the best version on either index, as pip does.
+            indexes=(--index-url https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/
+              --index-strategy unsafe-best-match)
+          else
+            indexes=(--index-url https://pypi.org/simple/)
+          fi
+          scripts/retry.sh -n 6 uv pip install --python "${RUNNER_TEMP}/venv/bin/python" \
+            "${indexes[@]}" "${NAME}==${VERSION}"
+      - name: Import it and run its command
+        env:
+          PACKAGE: ${{ matrix.package }}
+          SCRIPT: ${{ matrix.script }}
+        run: |
+          "${RUNNER_TEMP}/venv/bin/python" -c "import ${PACKAGE}"
+          if [ -n "${SCRIPT}" ]; then "${RUNNER_TEMP}/venv/bin/${SCRIPT}" --help > /dev/null; fi
+
+  # An image on GHCR for each released MCP server (mcp-images.yml), tagged with its version.
   mcp-images:
-    needs: release-please
-    if: ${{ needs.release-please.outputs.ghcr != '' && needs.release-please.outputs.ghcr != '[]' }}
+    needs: [release-please, choose-packages]
+    if: ${{ needs.choose-packages.outputs.mcp != '' && needs.choose-packages.outputs.mcp != '[]' }}
     permissions:
       contents: read
       packages: write # to push the image
@@ -216,39 +251,40 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        path: ${{ fromJSON(needs.release-please.outputs.ghcr) }}
+        server: ${{ fromJSON(needs.choose-packages.outputs.mcp) }}
     # actionlint 1.7.12 (ci.yml) does not yet accept the `$/` form zizmor prefers.
     uses: ./.github/workflows/mcp-images.yml # zizmor: ignore[self-repository]
     with:
-      path: ${{ matrix.path }}
-      version: ${{ fromJSON(needs.release-please.outputs.versions)[format('{0}--version', matrix.path)] }}
+      path: ${{ matrix.server.path }}
+      version: ${{ matrix.server.version }}
       ref: ${{ needs.release-please.outputs.release_sha }}
+      arguments: ${{ matrix.server.arguments }}
 
-  # List each released MCP server in the MCP Registry, once its package is on PyPI and its image
-  # on GHCR, since the registry checks both: the `mcp-name:` line in the package's README and the
-  # image's `io.modelcontextprotocol.server.name` label. The registry trusts this workflow's OIDC
-  # token for the io.github.data-director-agent namespace, so no token is stored. A version cannot
-  # be listed twice, so a run again fails for a server already listed at that version.
+  # List each released MCP server in the MCP Registry, once its package is on PyPI and checked
+  # (verify-published) and its image is on GHCR, since the registry checks both: the `mcp-name:`
+  # line in the package's README and the image's `io.modelcontextprotocol.server.name` label.
+  # The registry grants the io.github.data-director-agent namespace to this workflow's OIDC token,
+  # so no token is stored. A version is listed once: a re-run for a listed version fails.
   publish-mcp-registry:
-    needs: [release-please, publish-pypi, mcp-images]
+    needs: [release-please, choose-packages, publish-pypi, verify-published, mcp-images]
     if: >-
       ${{ !cancelled() && needs.publish-pypi.result == 'success'
-      && contains(fromJSON('["success", "skipped"]'), needs.mcp-images.result)
-      && needs.release-please.outputs.mcp-registry != '' && needs.release-please.outputs.mcp-registry != '[]' }}
+      && needs.verify-published.result == 'success' && needs.mcp-images.result == 'success'
+      && needs.choose-packages.outputs.mcp != '' && needs.choose-packages.outputs.mcp != '[]' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     environment:
       name: mcp-registry
-      url: https://registry.modelcontextprotocol.io/v0/servers?search=io.github.data-director-agent/${{ matrix.path }}
+      url: https://registry.modelcontextprotocol.io/v0/servers?search=io.github.data-director-agent/${{ matrix.server.path }}
     permissions:
       contents: read
       id-token: write # to prove this workflow's identity to the MCP Registry
     strategy:
       fail-fast: false
       matrix:
-        path: ${{ fromJSON(needs.release-please.outputs.mcp-registry) }}
+        server: ${{ fromJSON(needs.choose-packages.outputs.mcp) }}
     env:
-      # Pinned, and checked against the release's published checksum.
+      # Pinned, and checked against the checksum the registry's release publishes.
       MCP_PUBLISHER_VERSION: v1.8.1
       MCP_PUBLISHER_SHA256: a06c9096dcb9727c13555b6be26c7effa707b01f06a4c561ba7a3635443cf2cc
     steps:
@@ -259,15 +295,16 @@ jobs:
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
           enable-cache: false
-      # The server from PyPI, started as an MCP client would start it.
+      # The server from PyPI, started over stdio as an MCP client starts it.
       - name: Start what was published
         env:
-          PACKAGE: data-director-${{ matrix.path }}
-          VERSION: ${{ fromJSON(needs.release-please.outputs.versions)[format('{0}--version', matrix.path)] }}
-          MEMBER: ${{ matrix.path }}
+          NAME: ${{ matrix.server.name }}
+          VERSION: ${{ matrix.server.version }}
+          ARGUMENTS: ${{ matrix.server.arguments }}
+          UV_NO_CACHE: "1"
         run: |
-          read -ra args < <(jq -r '[.packages[0].packageArguments[] | select(.type == "positional" and .value != "stdio") | .default] | join(" ")' "${MEMBER}/server.json")
-          python3 scripts/smoke_mcp_stdio.py -- uvx --refresh --from "${PACKAGE}==${VERSION}" "${PACKAGE}" stdio "${args[@]}"
+          read -ra args <<< "${ARGUMENTS}"
+          python3 scripts/smoke_mcp_stdio.py -- uvx --from "${NAME}==${VERSION}" "${NAME}" stdio "${args[@]}"
       - name: Install mcp-publisher
         run: |
           archive="mcp-publisher_linux_amd64.tar.gz"
@@ -276,10 +313,9 @@ jobs:
           tar xzf "$archive" mcp-publisher
       - name: Write the entry
         env:
-          MEMBER: ${{ matrix.path }}
-          IMAGE: ${{ needs.mcp-images.result == 'success' && format('ghcr.io/data-director-agent/{0}:{1}', matrix.path, fromJSON(needs.release-please.outputs.versions)[format('{0}--version', matrix.path)]) || '' }}
-        run: |
-          python3 scripts/publishing.py server-json "$MEMBER" ${IMAGE:+--image "$IMAGE"} > "$RUNNER_TEMP/server.json"
+          MEMBER: ${{ matrix.server.path }}
+          IMAGE: ghcr.io/data-director-agent/${{ matrix.server.path }}:${{ matrix.server.version }}
+        run: python3 scripts/publishing.py server-json "$MEMBER" --image "$IMAGE" > "$RUNNER_TEMP/server.json"
       - run: ./mcp-publisher login github-oidc
       - name: Publish
         run: ./mcp-publisher publish "$RUNNER_TEMP/server.json"
