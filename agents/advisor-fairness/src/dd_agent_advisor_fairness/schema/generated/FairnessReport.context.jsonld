@@ -66,22 +66,40 @@
          "@id": "https://w3id.org/data-director/document_id"
       },
       "fairness": "https://w3id.org/data-director/agents/fairness/",
+      "format_descriptions": {
+         "@id": "https://w3id.org/data-director/agents/fairness/format_descriptions"
+      },
       "grounded_on": {
          "@id": "https://w3id.org/data-director/grounded_on",
          "@type": "@id"
+      },
+      "indicators": {
+         "@id": "https://w3id.org/data-director/agents/fairness/indicators"
+      },
+      "licence_outcome": {
+         "@id": "https://w3id.org/data-director/agents/fairness/licence_outcome"
       },
       "limitations": {
          "@id": "https://w3id.org/data-director/agents/fairness/limitations"
       },
       "linkml": "https://w3id.org/linkml/",
+      "maturity": {
+         "@id": "https://w3id.org/data-director/agents/fairness/maturity"
+      },
       "met": {
          "@id": "https://w3id.org/data-director/agents/fairness/met"
       },
       "newly_met": {
          "@id": "https://w3id.org/data-director/agents/fairness/newly_met"
       },
+      "next_star_needs": {
+         "@id": "https://w3id.org/data-director/agents/fairness/next_star_needs"
+      },
       "next_steps": {
          "@id": "https://w3id.org/data-director/agents/fairness/next_steps"
+      },
+      "open_data_stars": {
+         "@id": "https://w3id.org/data-director/agents/fairness/open_data_stars"
       },
       "principle": {
          "@id": "https://w3id.org/data-director/agents/fairness/principle"

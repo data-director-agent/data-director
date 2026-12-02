@@ -8,7 +8,7 @@
         "principal_kind": "person"
       },
       "agent_id": "advisor.fairness",
-      "agent_version": "0.5.0a1",
+      "agent_version": "0.6.0a1",
       "completed_at": "2026-01-01T00:00:00Z",
       "contract_version": "0.28.0",
       "conversation_id": "01900000-0000-7000-8000-000000000001",
@@ -25,7 +25,7 @@
       "input_schema": "0000000000000000000000000000000000000000000000000000000000000008",
       "invocation_id": "01900000-0000-7000-8000-000000000003",
       "outcome": {
-        "statement": "Your draft metadata record already meets 6 of 9 checks (F 2/3, I 1/2, R 3/4). Next: Add keywords, preferably terms from a controlled vocabulary used in your discipline. No model is configured, so each recommendation is the rule table's own. This is not a FAIRness evaluation.",
+        "statement": "Your draft metadata record already meets 6 of 9 checks (F 2/3, I 1/2, R 3/4). Next: Add keywords, preferably terms from a controlled vocabulary used in your discipline. No model is configured, so each recommendation is the rule table's own. As open data, it rates 3 of 5 stars. Next: Give the dataset a persistent identifier, such as a DOI, so that others can point to it. This is not a FAIRness evaluation.",
         "status": "succeeded"
       },
       "payload": {
@@ -33,36 +33,71 @@
         "checks": [
           {
             "check": "title-present",
+            "indicators": [
+              "RDA-F2-01M",
+              "FsF-F2-01M"
+            ],
+            "maturity": "essential",
             "met": true,
             "principle": "F2"
           },
           {
             "check": "creators-present",
+            "indicators": [
+              "RDA-F2-01M",
+              "FsF-F2-01M"
+            ],
+            "maturity": "essential",
             "met": true,
             "principle": "F2"
           },
           {
             "check": "open-format",
+            "indicators": [
+              "RDA-I1-01D",
+              "FsF-R1.3-02D"
+            ],
+            "maturity": "important",
             "met": true,
             "principle": "I1"
           },
           {
             "check": "formats-declared",
+            "indicators": [
+              "RDA-R1-01M",
+              "FsF-R1-01MD"
+            ],
+            "maturity": "essential",
             "met": true,
             "principle": "R1"
           },
           {
             "check": "licence-present",
+            "indicators": [
+              "RDA-R1.1-01M",
+              "FsF-R1.1-01M"
+            ],
+            "maturity": "essential",
             "met": true,
             "principle": "R1.1"
           },
           {
             "check": "licence-open",
+            "indicators": [
+              "RDA-R1.1-02M",
+              "FsF-R1.1-01M"
+            ],
+            "maturity": "important",
             "met": true,
             "principle": "R1.1"
           },
           {
             "check": "keywords-present",
+            "indicators": [
+              "RDA-F2-01M",
+              "FsF-F2-01M"
+            ],
+            "maturity": "essential",
             "met": false,
             "principle": "F2",
             "recommendation": "Add keywords, preferably terms from a controlled vocabulary used in your discipline.",
@@ -70,6 +105,11 @@
           },
           {
             "check": "creators-identified",
+            "indicators": [
+              "RDA-R1.2-01M",
+              "FsF-R1.2-01M"
+            ],
+            "maturity": "important",
             "met": false,
             "principle": "R1.2",
             "recommendation": "Add a persistent identifier, such as an ORCID iD, for every creator.",
@@ -77,6 +117,11 @@
           },
           {
             "check": "related-identifiers-present",
+            "indicators": [
+              "RDA-I3-01M",
+              "FsF-I3-01M"
+            ],
+            "maturity": "important",
             "met": false,
             "principle": "I3",
             "recommendation": "Add the identifiers of related outputs, such as the article that uses the data or the software that produced them.",
@@ -85,37 +130,62 @@
           {
             "after_deposit": true,
             "check": "identifier-is-doi",
+            "indicators": [
+              "RDA-F1-01D",
+              "RDA-F1-02D",
+              "FsF-F1-01D",
+              "FsF-F1-02D"
+            ],
+            "maturity": "essential",
             "met": false,
             "principle": "F1"
           },
           {
             "after_deposit": true,
             "check": "identifier-present",
+            "indicators": [
+              "RDA-F3-01M",
+              "FsF-F3-01M"
+            ],
+            "maturity": "essential",
             "met": false,
             "principle": "F3"
           },
           {
             "after_deposit": true,
             "check": "access-protocol-open",
+            "indicators": [
+              "RDA-A1-04D",
+              "RDA-A1.1-01D",
+              "FsF-A1-03D"
+            ],
+            "maturity": "essential",
             "met": false,
             "principle": "A1"
           }
         ],
+        "format_descriptions": [],
         "grounded_on": [
           {
             "content_hash": "0000000000000000000000000000000000000000000000000000000000000007",
             "source_id": "input:01900000-0000-7000-8000-000000000002"
           }
         ],
+        "licence_outcome": "not_asked",
         "limitations": [
           "This is not a FAIRness evaluation: it checks only whether the draft's metadata are present and in an expected form, against a short list.",
+          "Each check names the community indicators it bears on, of the RDA FAIR Data Maturity Model and the FAIRsFAIR metrics, and tests only part of what each asks.",
           "Its feedback changes no record. Edit or approve the draft yourself.",
-          "Checks of what the repository supplies at deposit, such as the DOI and how the data are accessed, are left until then and not counted."
+          "Checks of what the repository supplies at deposit, such as the DOI and how the data are accessed, are left until then and not counted.",
+          "The licence was not looked up in the SPDX licence list: this deployment grants no SPDX server, so only the licences the rule table lists count as open.",
+          "The 5-star open data rating stops at the star that needs what the repository supplies at deposit, such as the DOI."
         ],
+        "next_star_needs": "Give the dataset a persistent identifier, such as a DOI, so that others can point to it.",
         "next_steps": [
           "keywords-present",
           "creators-identified"
         ],
+        "open_data_stars": 3.0,
         "principle_tallies": [
           {
             "principle_group": "F",
@@ -160,7 +230,7 @@
         "principal_kind": "person"
       },
       "agent_id": "advisor.fairness",
-      "agent_version": "0.5.0a1",
+      "agent_version": "0.6.0a1",
       "completed_at": "2026-01-01T00:00:00Z",
       "contract_version": "0.28.0",
       "conversation_id": "01900000-0000-7000-8000-000000000001",
@@ -177,7 +247,7 @@
       "input_schema": "0000000000000000000000000000000000000000000000000000000000000008",
       "invocation_id": "01900000-0000-7000-8000-000000000005",
       "outcome": {
-        "statement": "Your draft metadata record already meets 6 of 9 checks (F 2/3, I 1/2, R 3/4). Next: Add keywords, preferably terms from a controlled vocabulary used in your discipline. No model is configured, so each recommendation is the rule table's own. This is not a FAIRness evaluation.",
+        "statement": "Your draft metadata record already meets 6 of 9 checks (F 2/3, I 1/2, R 3/4). Next: Add keywords, preferably terms from a controlled vocabulary used in your discipline. No model is configured, so each recommendation is the rule table's own. As open data, it rates 3 of 5 stars. Next: Give the dataset a persistent identifier, such as a DOI, so that others can point to it. This is not a FAIRness evaluation.",
         "status": "succeeded"
       },
       "parent_invocation_id": "01900000-0000-7000-8000-000000000006",
@@ -186,36 +256,71 @@
         "checks": [
           {
             "check": "title-present",
+            "indicators": [
+              "RDA-F2-01M",
+              "FsF-F2-01M"
+            ],
+            "maturity": "essential",
             "met": true,
             "principle": "F2"
           },
           {
             "check": "creators-present",
+            "indicators": [
+              "RDA-F2-01M",
+              "FsF-F2-01M"
+            ],
+            "maturity": "essential",
             "met": true,
             "principle": "F2"
           },
           {
             "check": "open-format",
+            "indicators": [
+              "RDA-I1-01D",
+              "FsF-R1.3-02D"
+            ],
+            "maturity": "important",
             "met": true,
             "principle": "I1"
           },
           {
             "check": "formats-declared",
+            "indicators": [
+              "RDA-R1-01M",
+              "FsF-R1-01MD"
+            ],
+            "maturity": "essential",
             "met": true,
             "principle": "R1"
           },
           {
             "check": "licence-present",
+            "indicators": [
+              "RDA-R1.1-01M",
+              "FsF-R1.1-01M"
+            ],
+            "maturity": "essential",
             "met": true,
             "principle": "R1.1"
           },
           {
             "check": "licence-open",
+            "indicators": [
+              "RDA-R1.1-02M",
+              "FsF-R1.1-01M"
+            ],
+            "maturity": "important",
             "met": true,
             "principle": "R1.1"
           },
           {
             "check": "keywords-present",
+            "indicators": [
+              "RDA-F2-01M",
+              "FsF-F2-01M"
+            ],
+            "maturity": "essential",
             "met": false,
             "principle": "F2",
             "recommendation": "Add keywords, preferably terms from a controlled vocabulary used in your discipline.",
@@ -223,6 +328,11 @@
           },
           {
             "check": "creators-identified",
+            "indicators": [
+              "RDA-R1.2-01M",
+              "FsF-R1.2-01M"
+            ],
+            "maturity": "important",
             "met": false,
             "principle": "R1.2",
             "recommendation": "Add a persistent identifier, such as an ORCID iD, for every creator.",
@@ -230,6 +340,11 @@
           },
           {
             "check": "related-identifiers-present",
+            "indicators": [
+              "RDA-I3-01M",
+              "FsF-I3-01M"
+            ],
+            "maturity": "important",
             "met": false,
             "principle": "I3",
             "recommendation": "Add the identifiers of related outputs, such as the article that uses the data or the software that produced them.",
@@ -238,37 +353,62 @@
           {
             "after_deposit": true,
             "check": "identifier-is-doi",
+            "indicators": [
+              "RDA-F1-01D",
+              "RDA-F1-02D",
+              "FsF-F1-01D",
+              "FsF-F1-02D"
+            ],
+            "maturity": "essential",
             "met": false,
             "principle": "F1"
           },
           {
             "after_deposit": true,
             "check": "identifier-present",
+            "indicators": [
+              "RDA-F3-01M",
+              "FsF-F3-01M"
+            ],
+            "maturity": "essential",
             "met": false,
             "principle": "F3"
           },
           {
             "after_deposit": true,
             "check": "access-protocol-open",
+            "indicators": [
+              "RDA-A1-04D",
+              "RDA-A1.1-01D",
+              "FsF-A1-03D"
+            ],
+            "maturity": "essential",
             "met": false,
             "principle": "A1"
           }
         ],
+        "format_descriptions": [],
         "grounded_on": [
           {
             "content_hash": "0000000000000000000000000000000000000000000000000000000000000007",
             "source_id": "input:01900000-0000-7000-8000-000000000002"
           }
         ],
+        "licence_outcome": "not_asked",
         "limitations": [
           "This is not a FAIRness evaluation: it checks only whether the draft's metadata are present and in an expected form, against a short list.",
+          "Each check names the community indicators it bears on, of the RDA FAIR Data Maturity Model and the FAIRsFAIR metrics, and tests only part of what each asks.",
           "Its feedback changes no record. Edit or approve the draft yourself.",
-          "Checks of what the repository supplies at deposit, such as the DOI and how the data are accessed, are left until then and not counted."
+          "Checks of what the repository supplies at deposit, such as the DOI and how the data are accessed, are left until then and not counted.",
+          "The licence was not looked up in the SPDX licence list: this deployment grants no SPDX server, so only the licences the rule table lists count as open.",
+          "The 5-star open data rating stops at the star that needs what the repository supplies at deposit, such as the DOI."
         ],
+        "next_star_needs": "Give the dataset a persistent identifier, such as a DOI, so that others can point to it.",
         "next_steps": [
           "keywords-present",
           "creators-identified"
         ],
+        "open_data_stars": 3.0,
         "principle_tallies": [
           {
             "principle_group": "F",

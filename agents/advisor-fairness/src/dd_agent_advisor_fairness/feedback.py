@@ -35,19 +35,23 @@ def judge(
     *,
     draft: bool,
     approved: PublishedRecord | None = None,
+    open_licences: frozenset[str] = frozenset(),
 ) -> list[Verdict]:
     """Each rule's verdict on `record`, best first (`ordered`). For a `draft`, a check the
     repository fills at deposit and not met is `after_deposit`. With an `approved` record, each
-    verdict says whether the check is newly met since."""
+    verdict says whether the check is newly met since. `open_licences` are those the SPDX
+    licence list marks as open (`rules.meets`)."""
     verdicts = []
     for rule in rules:
-        met = meets(rule, record)
+        met = meets(rule, record, open_licences)
         verdicts.append(
             Verdict(
                 rule,
                 met,
                 after_deposit=draft and rule.after_deposit and not met,
-                newly_met=(met and not meets(rule, approved)) if approved is not None else None,
+                newly_met=(met and not meets(rule, approved, open_licences))
+                if approved is not None
+                else None,
             )
         )
     return ordered(verdicts)

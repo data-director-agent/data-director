@@ -1483,9 +1483,12 @@ dependencies = [
 [package.dev-dependencies]
 dev = [
     { name = "data-director-artefact-fetch" },
+    { name = "data-director-format-sustainability" },
     { name = "data-director-harness" },
     { name = "data-director-mcp-artefact-checks" },
+    { name = "data-director-mcp-fdd" },
     { name = "data-director-mcp-pid" },
+    { name = "data-director-mcp-spdx" },
     { name = "httpx" },
 ]
 
@@ -1500,9 +1503,12 @@ requires-dist = [
 [package.metadata.requires-dev]
 dev = [
     { name = "data-director-artefact-fetch", editable = "artefact-fetch" },
+    { name = "data-director-format-sustainability", editable = "format-sustainability" },
     { name = "data-director-harness", editable = "harness" },
     { name = "data-director-mcp-artefact-checks", editable = "mcp-artefact-checks" },
+    { name = "data-director-mcp-fdd", editable = "mcp-fdd" },
     { name = "data-director-mcp-pid", editable = "mcp-pid" },
+    { name = "data-director-mcp-spdx", editable = "mcp-spdx" },
     { name = "httpx", specifier = ">=0.28" },
 ]
 

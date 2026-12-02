@@ -95,6 +95,27 @@
                "description": "The check's short identifier in checks.yaml, e.g. identifier-is-doi.",
                "type": "string"
             },
+            "indicators": {
+               "description": "The community indicators the check bears on: the RDA FAIR Data Maturity Model's (e.g. RDA-F1-01D) and the FAIRsFAIR metrics' that F-UJI implements (e.g. FsF-F1-02D). The check tests only part of what each asks.",
+               "items": {
+                  "type": "string"
+               },
+               "type": [
+                  "array",
+                  "null"
+               ]
+            },
+            "maturity": {
+               "anyOf": [
+                  {
+                     "$ref": "#/$defs/IndicatorMaturity"
+                  },
+                  {
+                     "type": "null"
+                  }
+               ],
+               "description": "The RDA FAIR Data Maturity Model's priority of the check's first RDA indicator."
+            },
             "met": {
                "description": "Whether the record, as given, meets the check.",
                "type": "boolean"
@@ -180,6 +201,16 @@
          ],
          "title": "GroundingRef",
          "type": "object"
+      },
+      "IndicatorMaturity": {
+         "description": "",
+         "enum": [
+            "essential",
+            "important",
+            "useful"
+         ],
+         "title": "IndicatorMaturity",
+         "type": "string"
       },
       "PrincipleTally": {
          "additionalProperties": false,
@@ -301,6 +332,37 @@
          },
          "type": [
             "array",
+            "null"
+         ]
+      },
+      "licence_outcome": {
+         "description": "What became of looking the licence up in the SPDX licence list: found, or why not, such as not_asked (no SPDX server is granted), not_found or unavailable. Absent when no licence is given.",
+         "type": [
+            "string",
+            "null"
+         ]
+      },
+      "format_descriptions": {
+         "description": "The Library of Congress's sustainability descriptions of the formats declared (e.g. fdd000323), each cited. They decide no check. Empty when none was looked up or found.",
+         "items": {
+            "type": "string"
+         },
+         "type": [
+            "array",
+            "null"
+         ]
+      },
+      "open_data_stars": {
+         "description": "The 5-star open data rating (5stardata.info), from 0 to 5: each star up to the first the record does not meet. A rating of openness, not of FAIRness.",
+         "type": [
+            "integer",
+            "null"
+         ]
+      },
+      "next_star_needs": {
+         "description": "What the next star needs, from the rating's table. Absent at five stars.",
+         "type": [
+            "string",
             "null"
          ]
       },

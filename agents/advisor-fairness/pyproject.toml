@@ -30,6 +30,10 @@ dev = [
   "httpx>=0.28",
   # The PID resolver's DOI servers, served in process.
   "data-director-mcp-pid",
+  # The SPDX licence list and format descriptions servers, served in process.
+  "data-director-mcp-spdx",
+  "data-director-mcp-fdd",
+  "data-director-format-sustainability",
 ]
 
 [tool.hatch.build.targets.wheel]

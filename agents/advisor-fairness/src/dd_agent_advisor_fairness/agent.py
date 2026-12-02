@@ -32,23 +32,31 @@ the registration agency holds, which is what others see, rather than on what was
 says which it was made on (`assessed_from`), and where the two disagree the report says so
 (`record_differences`). Running a community FAIRness tool such as F-UJI is TODO(#704); discovering
 related datasets is TODO(#954).
+
+Each check names the RDA FAIR Data Maturity Model and FAIRsFAIR indicators it bears on
+(`checks.yaml`). Where the deployment grants them, it looks the licence up in the SPDX licence list,
+which decides whether a licence the table does not list is open, and the formats up in the Library
+of Congress's descriptions, which it cites and which decide nothing (`openness.py`). The report
+rates the data on the 5-star open data scheme, by rule (`stars.py`).
 """
 
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
-from dd_agent_advisor_fairness import artefacts, datacite, resolve
+from dd_agent_advisor_fairness import artefacts, datacite, openness, resolve, stars
 from dd_agent_advisor_fairness.classes import (
     AssessedFrom,
     FairCheck,
     FairnessReport,
+    IndicatorMaturity,
     ProjectMetadataDraft,
     PublishedRecord,
 )
 from dd_agent_advisor_fairness.feedback import Verdict, judge, next_steps, summary, tallies
 from dd_agent_advisor_fairness.rules import Rule, load_checks
+from dd_agent_advisor_fairness.stars import Rating, Star, load_stars
 from dd_agent_advisor_fairness.write import Recommendation, TemplateWriter, Unmet, Writer, Writing
 from dd_sdk.agent import (
     AgentResult,
@@ -69,6 +77,7 @@ from dd_sdk.contract.models import (
     OutcomeStatus,
     ReasonCode,
 )
+from dd_sdk.tools import Tools
 from dd_sdk.tracing import retrieval_span
 
 NOT_AN_EVALUATION = (
@@ -79,14 +88,24 @@ NOT_RESOLVED = (
     "The identifier was not resolved: the repository's metadata record and landing page were not "
     "read, only the metadata given here."
 )
+INDICATORS = (
+    "Each check names the community indicators it bears on, of the RDA FAIR Data Maturity Model "
+    "and the FAIRsFAIR metrics, and tests only part of what each asks."
+)
+STARS_AFTER_DEPOSIT = (
+    "The 5-star open data rating stops at the star that needs what the repository supplies at "
+    "deposit, such as the DOI."
+)
 LIMITATIONS = (
     NOT_AN_EVALUATION,
+    INDICATORS,
     "It does not read the repository's landing page or run a community FAIRness tool.",
     "It does not yet discover related datasets or outputs.",
     "Its recommendations change no record. Submit any change to the repository yourself.",
 )
 DRAFT_LIMITATIONS = (
     NOT_AN_EVALUATION.replace("the metadata given here", "the draft's metadata"),
+    INDICATORS,
     "Its feedback changes no record. Edit or approve the draft yourself.",
 )
 AFTER_DEPOSIT_LIMITATION = (
@@ -114,6 +133,7 @@ class Assessment:
     compared_with: DocumentVersionRef | None = None
     resolved: resolve.Resolved | None = None
     draft: bool = False
+    looked_up: openness.Openness = field(default_factory=openness.Openness)
 
     def assessed_from(self, check_field: str) -> AssessedFrom | None:
         """What a check of `check_field` was made on: none for a draft."""
@@ -127,7 +147,7 @@ class Assessment:
 class FairAssessor:
     spec = AgentSpec(
         agent_id="advisor.fairness",
-        version="0.5.0a1",
+        version="0.6.0a1",
         title="FAIR Assessor",
         icon="🌱",
         description=(
@@ -139,16 +159,22 @@ class FairAssessor:
             "tailored to the record. Given a published record's identifier and an artefact checks "
             "server, it also checks the record's files for the basics of reuse. Given a DOI and "
             "a DOI resolver, it checks the record the registration agency holds and says where it "
-            "differs from what was given. Not a FAIRness evaluation; changes no record."
+            "differs from what was given. Each check names the RDA and FAIRsFAIR indicators it "
+            "bears on, and the report rates the data on the 5-star open data scheme. Given the "
+            "SPDX licence list, it counts any licence it marks free or open source as open; given "
+            "the Library of Congress's format descriptions, it cites them for the formats "
+            "declared. Not a FAIRness evaluation; changes no record."
         ),
         action_class="advise",
         accepts=(ClassSchema.of(PublishedRecord), ClassSchema.of(ProjectMetadataDraft)),
         grounding_mode=GroundingMode.RETRIEVAL,
-        tools=(*artefacts.USES, *resolve.USES),
+        tools=(*artefacts.USES, *resolve.USES, *openness.USES),
         payload=ClassSchema.of(FairnessReport),
         derivations={
             "checks.principle": Derived(Derivation.TEMPLATE),
             "checks.check": Derived(Derivation.TEMPLATE),
+            "checks.indicators": Derived(Derivation.TEMPLATE),
+            "checks.maturity": Derived(Derivation.TEMPLATE),
             "checks.met": Derived(Derivation.LEXICAL),
             "checks.after_deposit": Derived(Derivation.LEXICAL),
             "checks.newly_met": Derived(Derivation.LEXICAL),
@@ -164,6 +190,10 @@ class FairAssessor:
             "artefact_checks.artefact_check": Derived(Derivation.REGISTRY),
             "artefact_checks.artefact_status": Derived(Derivation.REGISTRY),
             "artefact_checks.artefact_evidence": Derived(Derivation.REGISTRY),
+            "licence_outcome": Derived(Derivation.REGISTRY),
+            "format_descriptions": Derived(Derivation.REGISTRY),
+            "open_data_stars": Derived(Derivation.LEXICAL),
+            "next_star_needs": Derived(Derivation.TEMPLATE),
             "limitations": Derived(Derivation.TEMPLATE),
         },
         serves=("deposit.fairness", "post.fairness", "post.retrofit"),
@@ -172,11 +202,12 @@ class FairAssessor:
     def __init__(self, writer: Writer | None = None, rules: list[Rule] | None = None) -> None:
         self.writer = writer or TemplateWriter()
         self.rules = rules if rules is not None else load_checks()
+        self.stars: list[Star] = load_stars(checks=[rule.check for rule in self.rules])
 
     def run(self, request: InvocationRequest, ctx: RunContext) -> AgentResult:
         given = request.input
         if isinstance(given, ProjectMetadataDraft):
-            assessed = self._draft(given)
+            assessed = self._draft(given, ctx.tools)
         else:
             assert isinstance(given, PublishedRecord)  # the conductor checked spec.accepts
             assessed = self._published(given, ctx)
@@ -197,20 +228,19 @@ class FairAssessor:
             return abstain(
                 ReasonCode.INSUFFICIENT_INPUT, "Give the published dataset's identifier or title."
             )
-        if not given.identifier:
-            return Assessment(
-                given, judge(self.rules, given, draft=False), (*LIMITATIONS, NOT_RESOLVED)
-            )
-        resolved = resolve.resolve(ctx.tools, given)
-        record = resolved.record or given
+        resolved = resolve.resolve(ctx.tools, given) if given.identifier else None
+        record = resolved.record or given if resolved else given
+        looked_up = openness.look_up(ctx.tools, [record.licence], record.formats)
+        open_ids = looked_up.open_licences
         return Assessment(
             record,
-            judge(self.rules, record, draft=False),
-            (*LIMITATIONS, resolved.limitation),
+            judge(self.rules, record, draft=False, open_licences=open_ids),
+            (*LIMITATIONS, resolved.limitation if resolved else NOT_RESOLVED),
             resolved=resolved,
+            looked_up=looked_up,
         )
 
-    def _draft(self, given: ProjectMetadataDraft) -> Assessment | AgentResult:
+    def _draft(self, given: ProjectMetadataDraft, tools: Tools | None) -> Assessment | AgentResult:
         draft = given.project_metadata_draft
         text = draft.document_text if draft is not None else given.draft_text
         if not text or not text.strip():
@@ -223,7 +253,15 @@ class FairAssessor:
                 f"The metadata record cannot be read as DataCite JSON: {exc}.",
             )
         approved, compared_with = self._approved(given)
-        verdicts = judge(self.rules, record, draft=True, approved=approved)
+        licences = [record.licence, approved.licence if approved else None]
+        looked_up = openness.look_up(tools, licences, record.formats)
+        verdicts = judge(
+            self.rules,
+            record,
+            draft=True,
+            approved=approved,
+            open_licences=looked_up.open_licences,
+        )
         limitations: tuple[str, ...] = DRAFT_LIMITATIONS
         if any(v.after_deposit for v in verdicts):
             limitations = (*limitations, AFTER_DEPOSIT_LIMITATION)
@@ -234,6 +272,7 @@ class FairAssessor:
             assessed_version=draft.version_ref if draft is not None else None,
             compared_with=compared_with,
             draft=True,
+            looked_up=looked_up,
         )
 
     @staticmethod
@@ -270,14 +309,22 @@ class FairAssessor:
         written = dict(zip((v.rule.check for v in to_act_on), writing.recommendations, strict=True))
         counted = tallies(verdicts)
         steps = next_steps(verdicts)
+        rating = stars.rate(self.stars, verdicts, assessed.record)
+        looked_up = assessed.looked_up
         by_model = any(r.derivation == Derivation.MODEL for r in writing.recommendations)
         limitations = [
             *assessed.limitations,
             *((MODEL_LIMITATION,) if by_model else ()),
             *((files.limitation,) if files else ()),
+            *looked_up.limitations,
+            *((STARS_AFTER_DEPOSIT,) if rating.after_deposit else ()),
         ]
         resolved = assessed.resolved
-        cited = (*(resolved.records if resolved else ()), *(files.records if files else ()))
+        cited = (
+            *(resolved.records if resolved else ()),
+            *looked_up.records,
+            *(files.records if files else ()),
+        )
         whose, verb = _whose(draft=draft, resolved=resolved)
         calls = writing.calls
         return AgentResult(
@@ -285,7 +332,7 @@ class FairAssessor:
                 status=OutcomeStatus.SUCCEEDED,
                 statement=(
                     f"{summary(whose, verb, verdicts, counted, steps)} {_how_written(writing)} "
-                    f"{_differences_said(resolved)}{_files_said(files)}"
+                    f"{_differences_said(resolved)}{_files_said(files)}{_stars_said(rating)}"
                     "This is not a FAIRness evaluation."
                 ),
             ),
@@ -299,6 +346,10 @@ class FairAssessor:
                 record_differences=list(resolved.differences) if resolved else [],
                 artefact_fetch_outcome=files.outcome if files else None,
                 artefact_checks=list(files.checks) if files else [],
+                licence_outcome=looked_up.licence_outcome,
+                format_descriptions=list(looked_up.format_descriptions),
+                open_data_stars=rating.stars,
+                next_star_needs=rating.next_needs,
                 limitations=limitations,
                 grounded_on=[input_ref(ctx), *(r.ref() for r in cited)],
             ),
@@ -321,6 +372,10 @@ def _checks(
             FairCheck(
                 principle=verdict.rule.principle,
                 check=verdict.rule.check,
+                indicators=list(verdict.rule.indicators),
+                maturity=IndicatorMaturity(verdict.rule.maturity)
+                if verdict.rule.maturity
+                else None,
                 met=verdict.met,
                 after_deposit=verdict.after_deposit or None,
                 newly_met=verdict.newly_met,
@@ -356,6 +411,12 @@ def _files_said(files: artefacts.FilesChecked | None) -> str:
     applies = [c for c in files.checks if c.artefact_status != "not_applicable"]
     met = sum(c.artefact_status == "met" for c in applies)
     return f"Its files meet {met} of the {len(applies)} reuse checks that apply to them. "
+
+
+def _stars_said(rating: Rating) -> str:
+    """What the statement says about the 5-star open data rating."""
+    said = f"As open data, it rates {rating.stars} of 5 stars."
+    return f"{said} Next: {rating.next_needs} " if rating.next_needs else f"{said} "
 
 
 def _how_written(writing: Writing) -> str:
