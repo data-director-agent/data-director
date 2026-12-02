@@ -66,7 +66,7 @@ publish = ["testpypi", "pypi"]
 
 | Index | Members |
 |---|---|
-| PyPI and TestPyPI | `inventory`; the contract-free libraries `units`, `subjects`, `formats`, `format-sustainability`, `duo`, `journals`, `dmp-template`, `metadata-records`, `registry-cache`, `artefact-checks`, `artefact-fetch`, `availability-statements`, `reuse-survey`; and `mcp-pid`, which `reuse-survey` requires |
+| PyPI and TestPyPI | `inventory`; the contract-free libraries `units`, `subjects`, `formats`, `format-id`, `format-sustainability`, `duo`, `journals`, `dmp-template`, `metadata-records`, `registry-cache`, `artefact-checks`, `artefact-fetch`, `availability-statements`, `reuse-survey`; and `mcp-pid`, which `reuse-survey` requires |
 | TestPyPI only | `sdk`, `harness` |
 
 When a release includes one of them, `release.yaml` does this, from the commit the release was

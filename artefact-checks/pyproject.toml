@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "data-director-artefact-checks"
 version = "0.1.0-alpha.0"
-description = "Checks a published code or data folder for the basics of reuse (README, licence, dependencies, relative paths, text formats), by rule"
+description = "Checks a published code or data folder for the basics of reuse (README, licence, dependencies, relative paths, data dictionary, well-formed tables, units, open formats), by rule"
 readme = "README.md"
 requires-python = ">=3.14"
 license = "MIT"
@@ -21,9 +21,18 @@ classifiers = [
   "Typing :: Typed",
 ]
 
-# Framework-neutral (docs/specs/system.md): standard library only and no workspace member is
-# imported, so publishing this library on its own is a copy.
+# Framework-neutral (docs/specs/system.md): the code checks use the standard library only, so
+# publishing this library on its own is a copy. The data checks need the `data` extra, whose
+# members are contract-free libraries too.
 dependencies = []
+
+[project.optional-dependencies]
+data = [
+  "frictionless>=5.18,<6",
+  "data-director-units>=0.1.0a0,<0.2",
+  "data-director-formats>=0.1.0a0,<0.2",
+  "data-director-format-id>=0.1.0a0,<0.2",
+]
 
 [project.scripts]
 dd-artefact-checks = "dd_artefact_checks.cli:main"

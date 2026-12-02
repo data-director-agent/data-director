@@ -5,11 +5,11 @@
 """Pin a PRONOM release's format records as the data `dd_formats` describes formats from.
 
 Reads a fido format file of one PRONOM release (the one `dd-inventory` identifies against, built
-by `inventory/scripts/pin_pronom.py`) and writes one JSON record per PRONOM identifier (PUID),
+by `format-id/scripts/pin_pronom.py`) and writes one JSON record per PRONOM identifier (PUID),
 with a manifest, to `src/dd_formats/data/`:
 
     uv run --no-project --python 3.14 formats/scripts/pin_pronom_records.py \\
-        inventory/src/dd_inventory/pronom/formats-v125.xml.gz --version 125 \\
+        format-id/src/dd_format_id/pronom/formats-v125.xml.gz --version 125 \\
         --release-created 2026-09-02
 
 Run it after each PRONOM release that `dd-inventory` is pinned to, then commit the output. Each

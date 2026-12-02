@@ -16,8 +16,9 @@ from typing import Any
 import pytest
 from packaging.version import Version
 
-from dd_inventory import FileProgress, cli, identify, make_inventory, make_inventory_of, scan
-from dd_inventory.identify import ExtensionIdentifier, FidoUnavailableError
+from dd_format_id import identify
+from dd_format_id.identify import ExtensionIdentifier, FidoUnavailableError
+from dd_inventory import FileProgress, cli, make_inventory, make_inventory_of, scan
 from dd_inventory.tables import TableError
 from dd_sdk.contract.classes import ClassSchema
 from dd_sdk.contract.models import FileInventory, inventory_part_problems

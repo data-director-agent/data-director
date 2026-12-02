@@ -15,7 +15,7 @@ credits each source on its Sources and licences page, from [`app/config/credits.
 | DataCite repositories | CC0 1.0 | Snapshot | `agents/advisor-repository/data/datacite/` |
 | [ROR](https://ror.org) | CC0 1.0 | A pinned dump, built locally and not committed | `agents/advisor-policy/data/ror/` |
 | [OpenAlex](https://openalex.org) | CC0 1.0 | A pinned snapshot, built locally and not committed | `journals/src/dd_journals/data/` |
-| [PRONOM](https://www.nationalarchives.gov.uk/PRONOM/) | Open Government Licence v3.0 | Signatures and records | `inventory/src/dd_inventory/pronom/`, `formats/src/dd_formats/data/` |
+| [PRONOM](https://www.nationalarchives.gov.uk/PRONOM/) | Open Government Licence v3.0 | Signatures and records | `format-id/src/dd_format_id/pronom/`, `formats/src/dd_formats/data/` |
 | [SPDX License List](https://spdx.org/licenses/) | CC0 1.0 | Pinned list | `mcp-spdx/src/dd_mcp_spdx/data/` |
 | [GA4GH Data Use Ontology](https://github.com/EBISPOT/DUO) | CC BY 4.0 | Pinned terms | `duo/src/dd_duo/data/` |
 | [UCUM](https://ucum.org) | UCUM Copyright Notice and License | The unit table, through `ucumvert` | `units/README.md` |

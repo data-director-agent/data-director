@@ -37,6 +37,7 @@ members = [
     "data-director-deposit-broker",
     "data-director-dmp-template",
     "data-director-duo",
+    "data-director-format-id",
     "data-director-format-sustainability",
     "data-director-formats",
     "data-director-harness",
@@ -1190,6 +1191,7 @@ dependencies = [
     { name = "data-director-deposit-broker" },
     { name = "data-director-dmp-template" },
     { name = "data-director-duo" },
+    { name = "data-director-format-id" },
     { name = "data-director-format-sustainability" },
     { name = "data-director-formats" },
     { name = "data-director-harness", extra = ["serve"] },
@@ -1277,6 +1279,7 @@ requires-dist = [
     { name = "data-director-deposit-broker", editable = "deposit-broker" },
     { name = "data-director-dmp-template", editable = "dmp-template" },
     { name = "data-director-duo", editable = "duo" },
+    { name = "data-director-format-id", editable = "format-id" },
     { name = "data-director-format-sustainability", editable = "format-sustainability" },
     { name = "data-director-formats", editable = "formats" },
     { name = "data-director-harness", extras = ["serve"], editable = "harness" },
@@ -1979,6 +1982,23 @@ name = "data-director-artefact-checks"
 version = "0.1.0a0"
 source = { editable = "artefact-checks" }
 
+[package.optional-dependencies]
+data = [
+    { name = "data-director-format-id" },
+    { name = "data-director-formats" },
+    { name = "data-director-units" },
+    { name = "frictionless" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "data-director-format-id", marker = "extra == 'data'", editable = "format-id" },
+    { name = "data-director-formats", marker = "extra == 'data'", editable = "formats" },
+    { name = "data-director-units", marker = "extra == 'data'", editable = "units" },
+    { name = "frictionless", marker = "extra == 'data'", specifier = ">=5.18,<6" },
+]
+provides-extras = ["data"]
+
 [[package]]
 name = "data-director-artefact-fetch"
 version = "0.1.0a0"
@@ -2037,6 +2057,17 @@ source = { editable = "dmp-template" }
 name = "data-director-duo"
 version = "0.1.0a0"
 source = { editable = "duo" }
+
+[[package]]
+name = "data-director-format-id"
+version = "0.1.0a0"
+source = { editable = "format-id" }
+dependencies = [
+    { name = "opf-fido" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "opf-fido", specifier = "==1.6.1" }]
 
 [[package]]
 name = "data-director-format-sustainability"
@@ -2136,8 +2167,8 @@ version = "0.1.0a5"
 source = { editable = "inventory" }
 dependencies = [
     { name = "acro" },
+    { name = "data-director-format-id" },
     { name = "frictionless" },
-    { name = "opf-fido" },
     { name = "pandas" },
     { name = "presidio-analyzer" },
     { name = "tldextract" },
@@ -2156,8 +2187,8 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "acro", specifier = ">=1.1,<2" },
+    { name = "data-director-format-id", editable = "format-id" },
     { name = "frictionless", specifier = ">=5.18,<6" },
-    { name = "opf-fido", specifier = "==1.6.1" },
     { name = "pandas", specifier = ">=2.2,<4" },
     { name = "presidio-analyzer", specifier = "==2.2.366" },
     { name = "spacy", marker = "extra == 'pii-ner'", specifier = ">=3.8,<4" },
@@ -2179,7 +2210,7 @@ version = "0.1.0a0"
 source = { editable = "mcp-artefact-checks" }
 dependencies = [
     { name = "anyio" },
-    { name = "data-director-artefact-checks" },
+    { name = "data-director-artefact-checks", extra = ["data"] },
     { name = "data-director-artefact-fetch" },
     { name = "mcp" },
     { name = "mcp-types" },
@@ -2195,7 +2226,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "anyio", specifier = ">=4" },
-    { name = "data-director-artefact-checks", editable = "artefact-checks" },
+    { name = "data-director-artefact-checks", extras = ["data"], editable = "artefact-checks" },
     { name = "data-director-artefact-fetch", editable = "artefact-fetch" },
     { name = "mcp", specifier = ">=2.3,<2.4" },
     { name = "mcp-types", specifier = ">=2.3,<2.4" },
@@ -2491,7 +2522,7 @@ name = "data-director-reuse-survey"
 version = "0.1.0a0"
 source = { editable = "reuse-survey" }
 dependencies = [
-    { name = "data-director-artefact-checks" },
+    { name = "data-director-artefact-checks", extra = ["data"] },
     { name = "data-director-artefact-fetch" },
     { name = "data-director-availability-statements" },
     { name = "data-director-mcp-pid" },
@@ -2504,7 +2535,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "data-director-artefact-checks", editable = "artefact-checks" },
+    { name = "data-director-artefact-checks", extras = ["data"], editable = "artefact-checks" },
     { name = "data-director-artefact-fetch", editable = "artefact-fetch" },
     { name = "data-director-availability-statements", editable = "availability-statements" },
     { name = "data-director-mcp-pid", editable = "mcp-pid" },
