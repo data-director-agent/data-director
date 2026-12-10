@@ -19,7 +19,13 @@ from contextlib import contextmanager
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any, Final
 
-from dd_harness.progress import ENTRY_CHOSEN, INTAKE_ANSWERED, INTAKE_DISMISSED, STEP_MARKED
+from dd_harness.progress import (
+    ENTRY_CHOSEN,
+    INTAKE_ANSWERED,
+    INTAKE_DISMISSED,
+    INTAKE_SUGGESTED,
+    STEP_MARKED,
+)
 from dd_harness.project_errors import ChangeRefusedError as ChangeRefusedError
 from dd_harness.project_errors import ConversationDeletedError as ConversationDeletedError
 from dd_harness.project_errors import EscalationRefusal as EscalationRefusal
@@ -308,6 +314,7 @@ EVENT_TYPES: Final = frozenset(
         STEP_MARKED,
         INTAKE_ANSWERED,
         INTAKE_DISMISSED,
+        INTAKE_SUGGESTED,
         STEWARD_VIEWED,
         STEWARD_MESSAGE,
         PROJECT_PAUSED,

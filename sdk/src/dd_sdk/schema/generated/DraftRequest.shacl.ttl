@@ -1173,16 +1173,16 @@ dd:ResearcherRecord a sh:NodeShape ;
             sh:order 3 ;
             sh:path dd:biography ],
         [ sh:datatype xsd:string ;
-            sh:description "A country the researcher's ORCID record names, as an ISO 3166-1 alpha-2 code." ;
-            sh:nodeKind sh:Literal ;
-            sh:order 5 ;
-            sh:path dd:country ],
-        [ sh:datatype xsd:string ;
             sh:description "The researcher's name as their ORCID record gives it: the credit name, else the given and family names. Absent when they keep their name private or did not keep it." ;
             sh:maxCount 1 ;
             sh:nodeKind sh:Literal ;
             sh:order 1 ;
             sh:path dd:researcher_name ],
+        [ sh:datatype xsd:string ;
+            sh:description "A country the researcher's ORCID record names, as an ISO 3166-1 alpha-2 code." ;
+            sh:nodeKind sh:Literal ;
+            sh:order 5 ;
+            sh:path dd:country ],
         [ sh:datatype xsd:integer ;
             sh:description "How many works the record held beyond the 50 offered. Absent when none were left out." ;
             sh:maxCount 1 ;

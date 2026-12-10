@@ -45,6 +45,7 @@ from dd_sdk.contract.facts import ResearcherRecord as ResearcherRecord
 from dd_sdk.contract.facts import ResearcherWork as ResearcherWork
 from dd_sdk.contract.facts import VersionState as VersionState
 from dd_sdk.contract.progress import IntakeAnswer as IntakeAnswer
+from dd_sdk.contract.progress import IntakeSuggestion as IntakeSuggestion
 from dd_sdk.contract.progress import StepProgress as StepProgress
 from dd_sdk.contract.progress import StepState as StepState
 from dd_sdk.contract.requirements import RepositoryRequirements as RepositoryRequirements
@@ -352,8 +353,7 @@ class Reply(Grounded):
     reply_derivation: Derivation
     # Set by a model on a conversation's first turn only; what lists the conversation shows.
     conversation_title: str | None = Field(default=None, pattern=CONVERSATION_TITLE_PATTERN)
-    # The questions the reply asks, put to the researcher one at a time and answered together.
-    # The bounds are not in the schema (#333).
+    # The questions asked, put one at a time and answered together; bounds not in schema (#333).
     reply_questions: list[Question] | None = Field(
         default=None, min_length=1, max_length=QUESTIONS_MAX
     )
@@ -362,6 +362,7 @@ class Reply(Grounded):
     # A model's entry point, recorded unless the researcher chose one; bounds not in schema (#333).
     new_project_entry: int | None = Field(default=None, ge=1, le=3)
     proposed_facts: list[ProjectFact] | None = None  # for a person to confirm (ProposesFacts)
+    intake_suggestions: list[IntakeSuggestion] | None = None  # suggestions, never answers (#908)
 
     @model_validator(mode="after")
     def _question_keys_are_unique(self) -> Reply:
@@ -443,8 +444,7 @@ class Principal(Frozen):
     name: str = Field(pattern=r"\S")
     principal_kind: PrincipalKind = PrincipalKind.PERSON
     assurance: Assurance = Assurance.ASSERTED
-    # The issuer that vouched: required when authenticated, absent when asserted
-    # (docs/specs/policy-and-identity.md).
+    # The issuer that vouched: set if authenticated, absent if asserted (policy-and-identity.md).
     vouched_by: str | None = Field(default=None, pattern=IRI_PATTERN)
 
     @model_validator(mode="after")

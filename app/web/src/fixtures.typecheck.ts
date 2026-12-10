@@ -26,6 +26,7 @@ import type {
   ListedProject,
   Notices,
   ProjectEscalations,
+  ProjectProgress,
   ProjectRuns,
   ProjectStewarding,
   RunResult,
@@ -58,6 +59,7 @@ import escalationTransferred from "../fixtures/escalation-transferred.json";
 import escalations from "../fixtures/escalations.json";
 import intakeComplete from "../fixtures/intake-complete.json";
 import intakePending from "../fixtures/intake-pending.json";
+import progressContradicted from "../fixtures/progress-contradicted.json";
 import modelAccount from "../fixtures/model-account.json";
 import modelAccountRejected from "../fixtures/model-account-rejected.json";
 import modelAccountNone from "../fixtures/model-account-none.json";
@@ -138,4 +140,5 @@ void (projectResearchers satisfies Wide<ResearcherRecord>[]);
 void (orcidRecord satisfies Wide<ResearcherRecord>);
 void (intakePending satisfies Wide<ProjectIntake>);
 void (intakeComplete satisfies Wide<ProjectIntake>);
+void (progressContradicted satisfies Wide<ProjectProgress>);
 void (repositoryChosen satisfies Wide<RepositoryRequirements>);

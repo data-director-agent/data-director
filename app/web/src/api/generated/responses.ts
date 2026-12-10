@@ -30,6 +30,7 @@ export type AppResponse =
   | ChosenRepository
   | ChosenStandard
   | ConfirmationStatement
+  | Contradiction
   | Conversation
   | ConversationDeleted
   | ConversationSummary
@@ -39,6 +40,7 @@ export type AppResponse =
   | ConvertedRecords
   | CreditMatch
   | Decision
+  | DecisionContradiction
   | DeletedConversation
   | DeletedProject
   | DeployedProfile
@@ -440,6 +442,26 @@ export interface ChosenStandard {
   title: string;
 }
 /**
+ * What recorded since a setup answer points to a different one (#1698): a model's reading
+ * of what the researcher said (`conversation`), or a fact an agent proposed or a person decided
+ * (`finding`). It marks no step; only the researcher's new answer does.
+ */
+export interface Contradiction {
+  /**
+   * When it was recorded, where the log says.
+   */
+  at?: string;
+  /**
+   * The researcher's words, or the fact's reason, it rests on.
+   */
+  because?: string;
+  source: "conversation" | "finding";
+  /**
+   * The option values it points to.
+   */
+  values: string[];
+}
+/**
  * A conversation as the harness derives it from the run store
  * (`GET /api/conversations/{id}`).
  */
@@ -540,8 +562,31 @@ export interface Decision {
    * The step the decision sits before.
    */
   before: string;
+  /**
+   * What recorded since points to a different answer, or null when nothing does.
+   */
+  contradicted_by: DecisionContradiction | null;
   prompt: string;
   question_id: string;
+}
+/**
+ * A contradiction as the journey shows it beside a decision, with its options' labels.
+ */
+export interface DecisionContradiction {
+  /**
+   * When it was recorded, where the log says.
+   */
+  at?: string;
+  /**
+   * The researcher's words, or the fact's reason, it rests on.
+   */
+  because?: string;
+  labels: string[];
+  source: "conversation" | "finding";
+  /**
+   * The option values it points to.
+   */
+  values: string[];
 }
 /**
  * What decided a step's state: the log's work (`produced`), the researcher's mark
@@ -1256,6 +1301,10 @@ export interface IntakeQuestion {
    */
   answer_values: string[] | null;
   /**
+   * What recorded since points to a different answer than the current one (#1698).
+   */
+  contradicted_by?: Contradiction;
+  /**
    * What an answer says to the researcher at once, by answer value; only for those that do.
    */
   notices?: {
@@ -1269,6 +1318,11 @@ export interface IntakeQuestion {
    * The intake's stable id, `intake.<name>`, which an answer is posted to.
    */
   question_id: string;
+  /**
+   * While it has no answer, the values Data Director read in what the researcher wrote, for
+   * them to confirm (#908).
+   */
+  suggested_values?: string[];
 }
 /**
  * One project the person may read, as `GET /api/projects` lists it, with what they may do

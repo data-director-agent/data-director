@@ -105,7 +105,9 @@ export function journey(
         items.push({
           kind: "decision",
           decision,
-          waiting: decision.asked && decision.answer_values === null,
+          // A decision waits while unanswered, or while something since contradicts its answer.
+          waiting:
+            decision.asked && (decision.answer_values === null || !!decision.contradicted_by),
         });
       }
       const state: StationState = progress?.steps[step.id] ?? "open";
@@ -158,6 +160,20 @@ export function locate(
   return null;
 }
 
+/**
+ * What has been recorded since a setup answer that points to a different one, in a researcher's
+ * words, or null when nothing does (#1698). It changes no step until they answer again.
+ */
+export function contradictionText(decision: Decision): string | null {
+  const against = decision.contradicted_by;
+  if (!against) return null;
+  const by =
+    against.source === "conversation"
+      ? "what you said in a conversation"
+      : "what an adviser found in your data";
+  return `Since then, ${by} suggests “${against.labels.join(", ")}”: you can revisit this answer.`;
+}
+
 const KIND_NAME: Record<string, string> = {
   readme: "README",
   data_dictionary: "data dictionary",
@@ -181,9 +197,11 @@ export function reasonText(reason: StepReason, decisions: readonly Decision[] = 
     const decision = decisions.find((d) => d.question_id === reason.question_id);
     if (!decision) return "Skipped because of your answer to a setup question.";
     const answer = decision.answer_labels?.join(", ");
-    return answer
+    const why = answer
       ? `Skipped because you answered “${answer}” to “${decision.prompt}”`
       : `Skipped because of your answer to “${decision.prompt}”`;
+    const since = contradictionText(decision);
+    return since ? `${why}. ${since}` : why;
   }
   const kind = reason.document_kind ? kindName(reason.document_kind) : "document";
   switch (reason.event) {

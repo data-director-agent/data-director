@@ -11,7 +11,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { journey, stations, waitingCount, waitingDocuments } from "../../flow/journey";
 import { useFlowApi } from "../../flow/api";
-import type { ProcessFlow, ProjectProgress, StepMark } from "../../flow/types";
+import type { Decision, ProcessFlow, ProjectProgress, StepMark } from "../../flow/types";
 import { useActiveProject } from "../../project/active";
 import { type ProjectDocument, useProjectApi } from "../../project/api";
 import { projectName } from "../../project/name";
@@ -38,6 +38,7 @@ export function JourneyPage({ projectId, query = "" }: { projectId: string; quer
   const [documents, setDocuments] = useState<ProjectDocument[]>([]);
   const [markError, setMarkError] = useState<string | null>(null);
   const [waitingOnly, setWaitingOnly] = useState(false);
+  const revisit = useRevisit(projectId, (value) => setProgress({ state: "loaded", value }));
   const selected = new URLSearchParams(query).get("step");
 
   useEffect(() => {
@@ -153,6 +154,7 @@ export function JourneyPage({ projectId, query = "" }: { projectId: string; quer
               </p>
             )}
           </div>
+          <RevisitRefused error={revisit.error} />
           <div className={station ? "journey-page has-panel" : "journey-page"}>
             <JourneyMap
               lines={lines}
@@ -161,6 +163,7 @@ export function JourneyPage({ projectId, query = "" }: { projectId: string; quer
               selected={selected}
               onSelect={(id) => (id ? select(id) : close())}
               waitingOnly={waitingOnly}
+              onRevisit={revisit.answer}
             />
             {station && (
               <StationPanel
@@ -178,5 +181,32 @@ export function JourneyPage({ projectId, query = "" }: { projectId: string; quer
         </>
       )}
     </>
+  );
+}
+
+/** Answers a decision again, when something since contradicts its answer: the server records the
+ * researcher's answer, which replaces the skips the earlier one implied (#1698), and the progress
+ * it answers with is shown. */
+function useRevisit(projectId: string, shown: (progress: ProjectProgress) => void) {
+  const projectApi = useProjectApi();
+  const [error, setError] = useState<string | null>(null);
+  function answer(decision: Decision, values: string[]) {
+    projectApi.answerIntake(projectId, decision.question_id, values).then(
+      (read) => {
+        setError(null);
+        shown(read.progress);
+      },
+      (e: unknown) => setError(errorMessage(e)),
+    );
+  }
+  return { answer, error };
+}
+
+function RevisitRefused({ error }: { error: string | null }) {
+  if (!error) return null;
+  return (
+    <p role="alert" className="callout status-danger">
+      Data Director could not record that answer: {error}.
+    </p>
   );
 }

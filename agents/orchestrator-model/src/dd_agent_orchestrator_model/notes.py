@@ -19,7 +19,14 @@ from typing import Any, Final
 from dd_agent_orchestrator_model.own_tools import ENTRY_TOOL, NAME_TOOL
 from dd_agent_orchestrator_model.provisional import chose_provisional
 from dd_sdk.contract.facts import FactKind, InventoryFormat, ProjectFact
-from dd_sdk.contract.models import DraftSummary, GroundingMode, Message, StepState
+from dd_sdk.contract.models import (
+    DraftSummary,
+    GroundingMode,
+    IntakeAnswer,
+    Message,
+    StepState,
+)
+from dd_sdk.contract.progress import ContradictionSource
 from dd_sdk.intake import NO, NOT_SURE, YES
 from dd_sdk.intake import question as intake_question
 from dd_sdk.process_flow import entry as flow_entry
@@ -116,7 +123,9 @@ def intake_note(message: Message) -> str | None:
     the model to invite them to attach it, or to mark which attached document it is, since the
     drafters and the plan check read it (#1447); once one is marked, to offer to review it. When
     they said they have none, it asks the model to offer to help write one, and, once a plan
-    written in the project is approved, to offer to review that plan instead."""
+    written in the project is approved, to offer to review that plan instead. When something
+    recorded since contradicts an answer, such as data about people after "No" to sensitive data,
+    the note says so and tells the model not to describe the data by that answer (#1698)."""
     answers = message.project_intake or []
     if not answers:
         return None
@@ -131,7 +140,30 @@ def intake_note(message: Message) -> str | None:
         "step needs it."
     )
     dmp = next((a for a in answers if a.intake_question_id == _DMP), None)
-    return note + (_plan_note(message, dmp.intake_answer_labels) if dmp is not None else "")
+    note += _plan_note(message, dmp.intake_answer_labels) if dmp is not None else ""
+    return note + "".join(_contradicted_note(a) for a in answers)
+
+
+# What contradicts a setup answer, in the words the note uses (`ContradictionSource`).
+_CONTRADICTED_BY = {
+    ContradictionSource.CONVERSATION: "what the researcher has said since",
+    ContradictionSource.FINDING: "what an agent has found since",
+}
+
+
+def _contradicted_note(answer: IntakeAnswer) -> str:
+    """What the intake note adds for an answer something recorded since contradicts: that it is
+    no longer to be relied on, and that the researcher can revisit it; nothing otherwise."""
+    if answer.contradicted_by is None or not answer.contradicted_labels:
+        return ""
+    return (
+        f" They answered {json.dumps(answer.intake_question_prompt)} with "
+        f"{', '.join(answer.intake_answer_labels)}, but {_CONTRADICTED_BY[answer.contradicted_by]} "
+        f"points to {', '.join(answer.contradicted_labels)}. Do not describe the project by that "
+        "answer, or repeat it as what they said, until they confirm it: treat the question as "
+        "unsettled, and tell them they can revisit the answer on their journey, which reopens "
+        "the steps it skipped."
+    )
 
 
 def _plan_note(message: Message, labels: Sequence[str]) -> str:

@@ -59,6 +59,19 @@ describe("IntakeCard", () => {
     expect(onAnswer).toHaveBeenCalledWith(ENTRY.question_id, [ENTRY_OPTION.option_value]);
   });
 
+  it("offers a suggestion Data Director read in what was written chosen, to confirm", async () => {
+    // #908: the question has no answer, only a suggestion, so the card still asks it.
+    const intake: ProjectIntake = {
+      ...PENDING,
+      questions: [{ ...ENTRY, suggested_values: [ENTRY_OPTION.option_value] }],
+    };
+    const { onAnswer } = renderCard({ intake });
+    expect(screen.getByRole("radio", { name: ENTRY_OPTION.option_label })).toBeChecked();
+    expect(screen.getByRole("note")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(onAnswer).toHaveBeenCalledWith(ENTRY.question_id, [ENTRY_OPTION.option_value]);
+  });
+
   it("asks for an answer or a skip when Next is pressed with nothing chosen", async () => {
     const { onAnswer } = renderCard();
     await userEvent.click(screen.getByRole("button", { name: "Next" }));

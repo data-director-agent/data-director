@@ -7,7 +7,9 @@ skipped, or open again). An orchestrator's model may also record an `entry_chose
 from what the researcher said, saying so in `entry_source`, until the researcher chooses one.
 The intake's answers are events too (`answer_intake`, `dismiss_intake`, rule 20): an answer to the
 entry question is an `entry_chosen`, any other an `intake_answered`, and a dismissal an
-`intake_dismissed`. Where the intake stands is derived, like progress (`dd_harness.intake`).
+`intake_dismissed`. An orchestrator's model's reading of an answer in what the researcher said is
+an `intake_suggested` (`suggest_intake`, #908), which marks no step. Where the intake stands is
+derived, like progress (`dd_harness.intake`).
 """
 
 from __future__ import annotations
@@ -20,6 +22,7 @@ from dd_harness import progress as flow
 from dd_harness.projects.rules import ProjectError, ProjectRules
 from dd_sdk.contract.models import Principal
 from dd_sdk.intake import ENTRY as ENTRY_QUESTION
+from dd_sdk.intake import NOT_SURE
 
 
 class Flow(ProjectRules):
@@ -102,6 +105,43 @@ class Flow(ProjectRules):
                 kind = flow.INTAKE_ANSWERED
                 detail = {"question_id": question_id, "answer_values": list(answer_values)}
             section.append([self._event(project_id, kind, acted_for, caused_by, detail)])
+
+    def suggest_intake(
+        self,
+        project_id: str,
+        question_id: str,
+        answer_values: Sequence[str],
+        *,
+        because: str | None,
+        acted_for: Principal,
+        caused_by: str,
+    ) -> bool:
+        """Record an answer an orchestrator's model read in what the researcher said, as an
+        `intake_suggested` caused by its run (docs/specs/projects.md, rule 20): a suggestion, never
+        an answer, which marks no step. It must be one fixed option of a question beside the entry
+        question asked from the project's entry point, never "Not sure", and differ from the
+        current answer. Returns False, and records nothing, for one that is not. Raises
+        `UnknownProjectError` for an unknown project."""
+        with self._section(project_id) as section:
+            events = section.events()
+            entry = flow.entry_chosen(events)
+            if (
+                question_id == ENTRY_QUESTION
+                or NOT_SURE in answer_values
+                or intake_rules.answer_problem(question_id, answer_values, entry)
+                or flow.intake_answers(events).get(question_id) == tuple(answer_values)
+            ):
+                return False
+            detail: dict[str, Any] = {
+                "question_id": question_id,
+                "answer_values": list(answer_values),
+            }
+            if because:
+                detail["because"] = because
+            section.append(
+                [self._event(project_id, flow.INTAKE_SUGGESTED, acted_for, caused_by, detail)]
+            )
+        return True
 
     def dismiss_intake(self, project_id: str, *, acted_for: Principal, caused_by: str) -> None:
         """Record the researcher dismissing the intake, an `intake_dismissed`; an answer recorded

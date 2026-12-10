@@ -29,6 +29,7 @@
         "answer_values": null,
         "asked": false,
         "before": "setup.dmp-create",
+        "contradicted_by": null,
         "prompt": "Do you have a Data Management Plan for this project?",
         "question_id": "intake.dmp"
       },
@@ -37,6 +38,7 @@
         "answer_values": null,
         "asked": false,
         "before": "governance.sensitive-data-identify",
+        "contradicted_by": null,
         "prompt": "Does the data include personal or otherwise sensitive information?",
         "question_id": "intake.sensitive"
       },
@@ -45,6 +47,7 @@
         "answer_values": null,
         "asked": false,
         "before": "repository.mandated",
+        "contradicted_by": null,
         "prompt": "Has a funder, journal or institution said where the data must go?",
         "question_id": "intake.repository-mandated"
       }
@@ -73,7 +76,7 @@
         "agent_id": "orchestrator.stub",
         "agent_version": "0.1.0",
         "completed_at": "2026-01-01T00:00:00Z",
-        "contract_version": "0.28.0",
+        "contract_version": "0.29.0",
         "conversation_id": "01900000-0000-7000-8000-000000000001",
         "evidence": [
           {
