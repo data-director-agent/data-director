@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "data-director-artefact-checks"
-version = "0.1.0-alpha.0"
+version = "0.1.0-alpha.1"
 description = "Checks a published code or data folder for the basics of reuse (README, licence, dependencies, relative paths, text formats), by rule"
 readme = "README.md"
 requires-python = ">=3.14"

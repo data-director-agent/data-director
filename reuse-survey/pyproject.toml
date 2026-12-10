@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "data-director-reuse-survey"
-version = "0.1.0-alpha.0"
+version = "0.1.0-alpha.1"
 description = "Runs papers through to a table of reuse criteria (statement, identifier, licence, links, files) and measures agreement with hand coding"
 readme = "README.md"
 requires-python = ">=3.14"
