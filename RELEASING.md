@@ -330,6 +330,14 @@ Until `ZENODO_RECORD_ID` is set, `zenodo.yml` does nothing.
   again. See release-please's documentation for the format.
 - **A version needs setting directly.** Add a `Release-As: x.y.z` trailer to a commit that touches
   the package.
+- **Every run fails with `Failed to find file: release-notes.md`.** When the release pull request's
+  notes outgrow GitHub's limit on a description, release-please keeps them in `release-notes.md` on
+  the branch `release-please--branches--main--release-notes` and links to that file. If the file
+  is lost, every later run fails (#1705). Close the release pull request (nothing is tagged until
+  it is merged), delete that branch, then run `release-please` again (`gh workflow run
+  release.yaml`) to open a new one. To keep the notes short, the changelogs leave out `build`,
+  `ci`, `chore`, `test`, `refactor` and `style` commits (`changelog-sections` in
+  `release-please-config.json`).
 
 ## Keeping this page current
 
