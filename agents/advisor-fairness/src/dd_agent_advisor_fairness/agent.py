@@ -22,8 +22,11 @@ default, or, with `DD_FAIRNESS_WRITER=template` (`factory.py`), the table's own 
 
 For a published record with an identifier, where the deployment grants it the artefact checks
 server (`artefacts.py`, #1677), it downloads the record's files through the tool gateway and reports
-whether they hold the basics of reuse (`artefact_checks`), citing the tool's record. Otherwise it
-reads only its input and says why the files were not checked. Its grounding mode is `retrieval`,
+whether they hold the basics of reuse (`artefact_checks`), citing the tool's record. The files then
+decide the checks of a data dictionary, well-formed tables and units, and the formats identified
+in them decide the open format check and the 2-star and 3-star open data rating, rather than the
+media types declared (#1684). Otherwise it reads only its input, says why the files were not
+checked, and leaves those three checks out. Its grounding mode is `retrieval`,
 so the input it reads itself is under a retrieval span.
 
 For a published record whose identifier is a DOI, where the deployment grants it the PID
@@ -92,6 +95,10 @@ INDICATORS = (
     "Each check names the community indicators it bears on, of the RDA FAIR Data Maturity Model "
     "and the FAIRsFAIR metrics, and tests only part of what each asks."
 )
+DECLARED_FORMATS = (
+    "The open format check and the 2-star and 3-star open data rating rest on the media types "
+    "the metadata declare, not on the formats of the files themselves, which were not identified."
+)
 STARS_AFTER_DEPOSIT = (
     "The 5-star open data rating stops at the star that needs what the repository supplies at "
     "deposit, such as the DOI."
@@ -134,6 +141,7 @@ class Assessment:
     resolved: resolve.Resolved | None = None
     draft: bool = False
     looked_up: openness.Openness = field(default_factory=openness.Openness)
+    files: artefacts.FilesChecked | None = None
 
     def assessed_from(self, check_field: str) -> AssessedFrom | None:
         """What a check of `check_field` was made on: none for a draft."""
@@ -147,7 +155,7 @@ class Assessment:
 class FairAssessor:
     spec = AgentSpec(
         agent_id="advisor.fairness",
-        version="0.6.0a1",
+        version="0.7.0a1",
         title="FAIR Assessor",
         icon="🌱",
         description=(
@@ -157,7 +165,9 @@ class FairAssessor:
             "F, A, I and R, names the next steps most worth taking and, for a draft, what is newly "
             "met since the version approved. With a model configured, the recommendations are "
             "tailored to the record. Given a published record's identifier and an artefact checks "
-            "server, it also checks the record's files for the basics of reuse. Given a DOI and "
+            "server, it also checks the record's files for the basics of reuse, a data "
+            "dictionary, well-formed tables and units, and judges open formats and the open data "
+            "stars from the formats identified in the files. Given a DOI and "
             "a DOI resolver, it checks the record the registration agency holds and says where it "
             "differs from what was given. Each check names the RDA and FAIRsFAIR indicators it "
             "bears on, and the report rates the data on the 5-star open data scheme. Given the "
@@ -193,6 +203,7 @@ class FairAssessor:
             "licence_outcome": Derived(Derivation.REGISTRY),
             "format_descriptions": Derived(Derivation.REGISTRY),
             "open_data_stars": Derived(Derivation.LEXICAL),
+            "open_data_stars_from": Derived(Derivation.LEXICAL),
             "next_star_needs": Derived(Derivation.TEMPLATE),
             "limitations": Derived(Derivation.TEMPLATE),
         },
@@ -217,11 +228,7 @@ class FairAssessor:
         # span (G2). The files, where checked, are retrieved and recorded by the gateway.
         with retrieval_span(ctx.tracer, ctx.input_ref, ctx.input_hash):
             pass
-        files = None
-        if isinstance(given, PublishedRecord) and given.identifier:
-            files = artefacts.check_files(ctx.tools, given.identifier.strip())
-        draft = isinstance(given, ProjectMetadataDraft)
-        return self._report(assessed, ctx, draft=draft, files=files)
+        return self._report(assessed, ctx, draft=isinstance(given, ProjectMetadataDraft))
 
     def _published(self, given: PublishedRecord, ctx: RunContext) -> Assessment | AgentResult:
         if not given.identifier and not given.title:
@@ -232,12 +239,16 @@ class FairAssessor:
         record = resolved.record or given if resolved else given
         looked_up = openness.look_up(ctx.tools, [record.licence], record.formats)
         open_ids = looked_up.open_licences
+        files = (
+            artefacts.check_files(ctx.tools, given.identifier.strip()) if given.identifier else None
+        )
         return Assessment(
             record,
-            judge(self.rules, record, draft=False, open_licences=open_ids),
+            judge(self.rules, record, draft=False, open_licences=open_ids, files=files),
             (*LIMITATIONS, resolved.limitation if resolved else NOT_RESOLVED),
             resolved=resolved,
             looked_up=looked_up,
+            files=files,
         )
 
     def _draft(self, given: ProjectMetadataDraft, tools: Tools | None) -> Assessment | AgentResult:
@@ -297,8 +308,8 @@ class FairAssessor:
         ctx: RunContext,
         *,
         draft: bool,
-        files: artefacts.FilesChecked | None = None,
     ) -> AgentResult:
+        files = assessed.files
         verdicts = assessed.verdicts
         to_act_on = [v for v in verdicts if v.to_act_on]
         writing = self.writer.write(
@@ -309,7 +320,7 @@ class FairAssessor:
         written = dict(zip((v.rule.check for v in to_act_on), writing.recommendations, strict=True))
         counted = tallies(verdicts)
         steps = next_steps(verdicts)
-        rating = stars.rate(self.stars, verdicts, assessed.record)
+        rating = stars.rate(self.stars, verdicts, assessed.record, files)
         looked_up = assessed.looked_up
         by_model = any(r.derivation == Derivation.MODEL for r in writing.recommendations)
         limitations = [
@@ -318,6 +329,7 @@ class FairAssessor:
             *((files.limitation,) if files else ()),
             *looked_up.limitations,
             *((STARS_AFTER_DEPOSIT,) if rating.after_deposit else ()),
+            *((DECLARED_FORMATS,) if not draft and not rating.from_files else ()),
         ]
         resolved = assessed.resolved
         cited = (
@@ -349,6 +361,7 @@ class FairAssessor:
                 licence_outcome=looked_up.licence_outcome,
                 format_descriptions=list(looked_up.format_descriptions),
                 open_data_stars=rating.stars,
+                open_data_stars_from=_stars_from(rating, assessed),
                 next_star_needs=rating.next_needs,
                 limitations=limitations,
                 grounded_on=[input_ref(ctx), *(r.ref() for r in cited)],
@@ -379,12 +392,19 @@ def _checks(
                 met=verdict.met,
                 after_deposit=verdict.after_deposit or None,
                 newly_met=verdict.newly_met,
-                assessed_from=assessed.assessed_from(verdict.rule.field),
+                assessed_from=AssessedFrom.files
+                if verdict.from_files
+                else assessed.assessed_from(verdict.rule.field),
                 recommendation=got.text if got else None,
                 recommendation_derivation=got.derivation if got else None,
             )
         )
     return checks
+
+
+def _stars_from(rating: Rating, assessed: Assessment) -> AssessedFrom | None:
+    """What the format stars were rated on: the files, or the declared formats' record."""
+    return AssessedFrom.files if rating.from_files else assessed.assessed_from("formats")
 
 
 def _whose(*, draft: bool, resolved: resolve.Resolved | None) -> tuple[str, str]:

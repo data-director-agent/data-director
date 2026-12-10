@@ -7,8 +7,9 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
+from dd_agent_advisor_fairness.artefacts import FilesChecked
 from dd_agent_advisor_fairness.classes import FairPrinciple, PrincipleTally, PublishedRecord
-from dd_agent_advisor_fairness.rules import Rule, meets
+from dd_agent_advisor_fairness.rules import Rule, Seen, meets
 
 # How many unmet checks the report names as next steps.
 NEXT_STEPS = 2
@@ -23,6 +24,8 @@ class Verdict:
     met: bool
     after_deposit: bool = False
     newly_met: bool | None = None
+    from_files: bool = False
+    """Whether the record's files, as checked, decided the verdict, not its metadata."""
 
     @property
     def to_act_on(self) -> bool:
@@ -36,22 +39,29 @@ def judge(
     draft: bool,
     approved: PublishedRecord | None = None,
     open_licences: frozenset[str] = frozenset(),
+    files: FilesChecked | None = None,
 ) -> list[Verdict]:
     """Each rule's verdict on `record`, best first (`ordered`). For a `draft`, a check the
     repository fills at deposit and not met is `after_deposit`. With an `approved` record, each
     verdict says whether the check is newly met since. `open_licences` are those the SPDX
-    licence list marks as open (`rules.meets`)."""
+    licence list marks as open, and `files` the record's files as checked (`rules.meets`). A
+    check of files that were not checked, or to which it does not apply, has no verdict."""
+    seen = Seen(open_licences, files)
     verdicts = []
     for rule in rules:
-        met = meets(rule, record, open_licences)
+        answer = meets(rule, record, seen)
+        if answer is None:
+            continue
+        before = meets(rule, approved, seen) if approved is not None else None
         verdicts.append(
             Verdict(
                 rule,
-                met,
-                after_deposit=draft and rule.after_deposit and not met,
-                newly_met=(met and not meets(rule, approved, open_licences))
+                answer.met,
+                after_deposit=draft and rule.after_deposit and not answer.met,
+                newly_met=(answer.met and not (before and before.met))
                 if approved is not None
                 else None,
+                from_files=answer.from_files,
             )
         )
     return ordered(verdicts)

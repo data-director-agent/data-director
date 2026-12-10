@@ -428,7 +428,9 @@ Keywords from terminology services wait for the spike that chooses them (TODO(#9
 Assessor calls `artefact-checks.check_published_artefact` through the gateway
 (`advisor-fairness/artefacts.py`). The server (`mcp-artefact-checks`) downloads the record's files and
 checks them for the basics of reuse. The report keeps those checks apart from its FAIR checks
-(`artefact_checks`, `artefact_fetch_outcome`) and cites the record the conductor recorded
+(`artefact_checks`, `artefact_fetch_outcome`), except that its data checks, and the formats it
+identifies in the files, decide the FAIR checks of open formats, a data dictionary, well-formed
+tables and units, and the 2-star and 3-star open data rating (#1684). It cites the record the conductor recorded
 (`tool:artefact-checks/<identifier>`, under `dd-json-document-v1`). It has moved from `input_only`
 to `retrieval`. With no `artefact-checks` server granted, or an identifier on a host no rule reads, it
 checks the metadata alone and says why. No deployment runs the server yet.

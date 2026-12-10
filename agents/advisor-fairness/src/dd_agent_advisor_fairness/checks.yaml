@@ -8,6 +8,12 @@
 #   covered  - `field` is a non-empty list, with at least as many items in `by`
 #   open_licence - `field` is one of `values`, or a licence the SPDX licence list, looked up
 #              through the tool gateway, marks as free (FSF) or open source (OSI) (openness.py)
+#   open_format - where the record's files were checked, at least one is in an open format and
+#              none in a proprietary one, as identified from their content; otherwise at least
+#              one media type in `field` is open (formats.yaml, formats.py)
+#   artefact - the record's files meet `artefact`, a data check of the artefact checks server
+#              (artefacts.py). Not assessed, and not counted, where the files were not checked
+#              or the check does not apply to them, such as a data dictionary to no tables
 # `indicators` names the community indicators a check bears on: those of the RDA FAIR Data
 # Maturity Model (RDA-…, doi:10.15497/RDA00050, v1.0, 2020) and the FAIRsFAIR data object
 # assessment metrics that F-UJI implements (FsF-…, doi:10.5281/zenodo.6461229, v0.5, 2022), both
@@ -80,21 +86,10 @@
   indicators: [RDA-I1-01D, FsF-R1.3-02D]
   maturity: important
   priority: 10
-  test: any_in
+  test: open_format
   field: formats
-  values:
-    - text/csv
-    - text/plain
-    - text/tab-separated-values
-    - application/json
-    - application/xml
-    - application/x-netcdf
-    - application/x-hdf5
-    - application/pdf
-    - image/png
-    - image/tiff
   recommendation: >-
-    Provide at least one file in an open format, such as CSV alongside a spreadsheet.
+    Provide the data in open formats, such as CSV alongside a spreadsheet.
 - principle: I3
   check: related-identifiers-present
   indicators: [RDA-I3-01M, FsF-I3-01M]
@@ -141,3 +136,33 @@
   field: creators
   by: creator_identifiers
   recommendation: Add a persistent identifier, such as an ORCID iD, for every creator.
+- principle: R1
+  check: data-dictionary
+  indicators: [RDA-R1-01M, FsF-R1-01MD]
+  maturity: essential
+  priority: 13
+  test: artefact
+  artefact: data_dictionary
+  recommendation: >-
+    Add a data dictionary or codebook that explains each table's columns, their meaning and units,
+    such as a Frictionless data package or a CSV file with one row per variable.
+- principle: R1.3
+  check: tables-well-formed
+  indicators: [RDA-R1.3-01D, FsF-R1.3-02D]
+  maturity: essential
+  priority: 14
+  test: artefact
+  artefact: tables_well_formed
+  recommendation: >-
+    Make each table regular: one header row with unique names, every row as wide as the header,
+    no blank rows, and one way of writing a missing value in each column.
+- principle: I2
+  check: units-given
+  indicators: [RDA-I2-01D, FsF-R1-01MD]
+  maturity: useful
+  priority: 15
+  test: artefact
+  artefact: units
+  recommendation: >-
+    Give the unit of each measured column, in its name (such as `mass (kg)`) or in the data
+    dictionary, preferably as a UCUM code.

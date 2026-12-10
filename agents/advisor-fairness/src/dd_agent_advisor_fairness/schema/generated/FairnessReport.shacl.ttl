@@ -8,12 +8,7 @@ fairness:FairnessReport a sh:NodeShape ;
     rdfs:comment "The payload of advisor.fairness: which of a short list of FAIR-related checks the record meets, what is already met first, a tally of the checks for each of F, A, I and R, the next steps most worth taking, and a suggestion for each check not met. For a draft it also says which checks are newly met since the version a person approved last. A tally is a count of presence checks, not a FAIR score (R4). It is advisory and changes no record (R9, R12); the researcher decides what to change." ;
     sh:closed true ;
     sh:ignoredProperties ( rdf:type ) ;
-    sh:property [ sh:datatype xsd:string ;
-            sh:description "What this assessor does not do." ;
-            sh:nodeKind sh:Literal ;
-            sh:order 14 ;
-            sh:path fairness:limitations ],
-        [ sh:class fairness:PrincipleTally ;
+    sh:property [ sh:class fairness:PrincipleTally ;
             sh:description "A tally for each of F, A, I and R, in that order." ;
             sh:nodeKind sh:BlankNodeOrIRI ;
             sh:order 2 ;
@@ -23,6 +18,11 @@ fairness:FairnessReport a sh:NodeShape ;
             sh:nodeKind sh:Literal ;
             sh:order 3 ;
             sh:path fairness:next_steps ],
+        [ sh:datatype xsd:string ;
+            sh:description "What this assessor does not do." ;
+            sh:nodeKind sh:Literal ;
+            sh:order 15 ;
+            sh:path fairness:limitations ],
         [ sh:class <https://w3id.org/data-director/DocumentVersionRef> ;
             sh:description "The version of the project's metadata record assessed, for a draft." ;
             sh:maxCount 1 ;
@@ -42,11 +42,28 @@ fairness:FairnessReport a sh:NodeShape ;
             sh:nodeKind sh:Literal ;
             sh:order 6 ;
             sh:path fairness:registry_outcome ],
+        [ sh:datatype xsd:string ;
+            sh:description "What the next star needs, from the rating's table. Absent at five stars." ;
+            sh:maxCount 1 ;
+            sh:nodeKind sh:Literal ;
+            sh:order 14 ;
+            sh:path fairness:next_star_needs ],
         [ sh:class fairness:ArtefactCheck ;
             sh:description "The checks of the published record's files, when they were fetched. Empty otherwise." ;
             sh:nodeKind sh:BlankNodeOrIRI ;
             sh:order 9 ;
             sh:path fairness:artefact_checks ],
+        [ sh:description "What the format stars (2 and 3) were rated on: files, the formats identified in the record's files from their content, or, where the files were not checked, the media types declared in the registered or given metadata. Absent for a draft." ;
+            sh:in ( "registered" "given" "files" ) ;
+            sh:maxCount 1 ;
+            sh:order 13 ;
+            sh:path fairness:open_data_stars_from ],
+        [ sh:class <https://w3id.org/data-director/GroundingRef> ;
+            sh:description "The retrieved things this object rests on. For grounding mode retrieval, each entry names a retrieval span; for input_only and none, the single entry is the input itself (source_id input:<invocation_id>, content_hash the dd-input-json-v1 hash)." ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:order 16 ;
+            sh:path <https://w3id.org/data-director/grounded_on> ],
         [ sh:class <https://w3id.org/data-director/DocumentVersionRef> ;
             sh:description "The version a person approved last, which newly_met compares with. Absent when none was approved, or when it is the version assessed." ;
             sh:maxCount 1 ;
@@ -57,12 +74,6 @@ fairness:FairnessReport a sh:NodeShape ;
             sh:nodeKind sh:BlankNodeOrIRI ;
             sh:order 1 ;
             sh:path fairness:checks ],
-        [ sh:class <https://w3id.org/data-director/GroundingRef> ;
-            sh:description "The retrieved things this object rests on. For grounding mode retrieval, each entry names a retrieval span; for input_only and none, the single entry is the input itself (source_id input:<invocation_id>, content_hash the dd-input-json-v1 hash)." ;
-            sh:minCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
-            sh:order 15 ;
-            sh:path <https://w3id.org/data-director/grounded_on> ],
         [ sh:datatype xsd:string ;
             sh:description "What became of the published record's files: fetched (and checked), or why not, such as not_asked (no artefact checks server is granted), unsupported (no rule reads the identifier), not_found, too_large or unavailable. Absent for a draft." ;
             sh:maxCount 1 ;
@@ -70,28 +81,22 @@ fairness:FairnessReport a sh:NodeShape ;
             sh:order 8 ;
             sh:path fairness:artefact_fetch_outcome ],
         [ sh:datatype xsd:string ;
-            sh:description "What the next star needs, from the rating's table. Absent at five stars." ;
-            sh:maxCount 1 ;
-            sh:nodeKind sh:Literal ;
-            sh:order 13 ;
-            sh:path fairness:next_star_needs ],
-        [ sh:datatype xsd:string ;
             sh:description "The Library of Congress's sustainability descriptions of the formats declared (e.g. fdd000323), each cited. They decide no check. Empty when none was looked up or found." ;
             sh:nodeKind sh:Literal ;
             sh:order 11 ;
             sh:path fairness:format_descriptions ],
-        [ sh:datatype xsd:integer ;
-            sh:description "The 5-star open data rating (5stardata.info), from 0 to 5: each star up to the first the record does not meet. A rating of openness, not of FAIRness." ;
-            sh:maxCount 1 ;
-            sh:nodeKind sh:Literal ;
-            sh:order 12 ;
-            sh:path fairness:open_data_stars ],
         [ sh:datatype xsd:string ;
             sh:description "What became of looking the licence up in the SPDX licence list: found, or why not, such as not_asked (no SPDX server is granted), not_found or unavailable. Absent when no licence is given." ;
             sh:maxCount 1 ;
             sh:nodeKind sh:Literal ;
             sh:order 10 ;
             sh:path fairness:licence_outcome ],
+        [ sh:datatype xsd:integer ;
+            sh:description "The 5-star open data rating (5stardata.info), from 0 to 5: each star up to the first the record does not meet. A rating of openness, not of FAIRness." ;
+            sh:maxCount 1 ;
+            sh:nodeKind sh:Literal ;
+            sh:order 12 ;
+            sh:path fairness:open_data_stars ],
         [ sh:datatype xsd:string ;
             sh:description "The fields in which the metadata given and the registered record disagree, when the identifier was resolved: title or licence when they differ, and creators, keywords or formats when some given are not in the registered record. The values are in the records cited. Empty otherwise." ;
             sh:nodeKind sh:Literal ;
@@ -181,6 +186,11 @@ fairness:FairCheck a sh:NodeShape ;
             sh:nodeKind sh:Literal ;
             sh:order 2 ;
             sh:path fairness:indicators ],
+        [ sh:description "For a published record, what the check was made on: registered, the record the DOI's registration agency holds; given, the metadata the researcher gave, where the identifier was not resolved or the agency does not give the field; or files, the record's files as the artefact checks server checked them. Absent for a draft." ;
+            sh:in ( "registered" "given" "files" ) ;
+            sh:maxCount 1 ;
+            sh:order 7 ;
+            sh:path fairness:assessed_from ],
         [ sh:datatype xsd:boolean ;
             sh:description "Whether the record, as given, meets the check." ;
             sh:maxCount 1 ;
@@ -199,12 +209,7 @@ fairness:FairCheck a sh:NodeShape ;
             sh:minCount 1 ;
             sh:nodeKind sh:Literal ;
             sh:order 1 ;
-            sh:path fairness:check ],
-        [ sh:description "For a published record, what the check was made on: registered, the record the DOI's registration agency holds, or given, the metadata the researcher gave, where the identifier was not resolved or the agency does not give the field. Absent for a draft." ;
-            sh:in ( "registered" "given" ) ;
-            sh:maxCount 1 ;
-            sh:order 7 ;
-            sh:path fairness:assessed_from ] ;
+            sh:path fairness:check ] ;
     sh:targetClass fairness:FairCheck .
 
 fairness:PrincipleTally a sh:NodeShape ;
@@ -218,19 +223,19 @@ fairness:PrincipleTally a sh:NodeShape ;
             sh:nodeKind sh:Literal ;
             sh:order 1 ;
             sh:path fairness:tally_met ],
+        [ sh:description "The FAIR principle, by its letter." ;
+            sh:in ( "F" "A" "I" "R" ) ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:order 0 ;
+            sh:path fairness:principle_group ],
         [ sh:datatype xsd:integer ;
             sh:description "How many of the principle's checks were assessed." ;
             sh:maxCount 1 ;
             sh:minCount 1 ;
             sh:nodeKind sh:Literal ;
             sh:order 2 ;
-            sh:path fairness:tally_assessed ],
-        [ sh:description "The FAIR principle, by its letter." ;
-            sh:in ( "F" "A" "I" "R" ) ;
-            sh:maxCount 1 ;
-            sh:minCount 1 ;
-            sh:order 0 ;
-            sh:path fairness:principle_group ] ;
+            sh:path fairness:tally_assessed ] ;
     sh:targetClass fairness:PrincipleTally .
 
 <https://w3id.org/data-director/DocumentVersionRef> a sh:NodeShape ;
