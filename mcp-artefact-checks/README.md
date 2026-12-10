@@ -33,6 +33,37 @@ It is framework-neutral ([System](../docs/specs/system.md)): it imports nothing 
 Director but those two contract-free libraries (and, through the extra, the contract-free
 libraries the data checks use), so it can be published on its own.
 
+## Installing it
+
+<!-- mcp-name: io.github.data-director-agent/mcp-artefact-checks -->
+
+The server is published to [PyPI](https://pypi.org/project/data-director-mcp-artefact-checks/) as
+`data-director-mcp-artefact-checks`, to GHCR as `ghcr.io/data-director-agent/mcp-artefact-checks`, and in the
+[MCP Registry](https://registry.modelcontextprotocol.io) as `io.github.data-director-agent/mcp-artefact-checks`
+([`server.json`](server.json)). An MCP client that starts the server itself runs it over stdio:
+
+```sh
+uvx data-director-mcp-artefact-checks stdio
+docker run -i --rm ghcr.io/data-director-agent/mcp-artefact-checks
+```
+
+```json
+{
+  "mcpServers": {
+    "artefact-checks": {
+      "command": "uvx",
+      "args": [
+        "data-director-mcp-artefact-checks",
+        "stdio"
+      ]
+    }
+  }
+}
+```
+
+Add `--local` after `stdio` to offer `check_folder` as well, for folders on the same computer (not in the image, whose folders are its own). Each upload carries a build provenance attestation
+(`gh attestation verify … --repo data-director-agent/data-director`).
+
 ## Running it
 
 Over HTTP, for a deployment's tool gateway, it offers `check_published_artefact` only:

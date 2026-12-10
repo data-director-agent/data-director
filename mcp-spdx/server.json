@@ -1,0 +1,32 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.data-director-agent/mcp-spdx",
+  "title": "SPDX licence list",
+  "description": "Looks up a licence by its identifier in a pinned release of the SPDX licence list",
+  "version": "0.1.0-alpha.0",
+  "websiteUrl": "https://github.com/data-director-agent/data-director/tree/main/mcp-spdx#readme",
+  "repository": {
+    "url": "https://github.com/data-director-agent/data-director",
+    "source": "github",
+    "id": "1318447814",
+    "subfolder": "mcp-spdx"
+  },
+  "packages": [
+    {
+      "registryType": "pypi",
+      "registryBaseUrl": "https://pypi.org",
+      "identifier": "data-director-mcp-spdx",
+      "version": "0.1.0-alpha.0",
+      "runtimeHint": "uvx",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "stdio"
+        }
+      ]
+    }
+  ]
+}

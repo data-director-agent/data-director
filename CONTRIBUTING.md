@@ -419,7 +419,8 @@ version, trusted publishing, an attestation and a check in CI), is in
 publish a member to a package index, name the indexes in its `pyproject.toml`
 (`[tool.data-director] publish = ["testpypi", "pypi"]`) and run
 `python3 scripts/publishing.py check`; [RELEASING.md](RELEASING.md#publishing-to-pypi-and-testpypi)
-has the set-up a maintainer does once per name.
+has the set-up a maintainer does once per name. A new MCP server also commits its
+`server.json` for the MCP Registry ([Adding an MCP server](RELEASING.md#adding-an-mcp-server)).
 
 ## Credit
 

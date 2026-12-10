@@ -34,6 +34,8 @@ dependencies = [
 
 [project.scripts]
 dd-mcp-opf = "dd_mcp_opf.cli:main"
+# The distribution's own name, so that `uvx data-director-mcp-opf stdio` starts it.
+data-director-mcp-opf = "dd_mcp_opf.cli:main"
 
 [project.urls]
 Homepage = "https://data-director-agent.github.io/data-director/"
@@ -42,3 +44,10 @@ Issues = "https://github.com/data-director-agent/data-director/issues"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/dd_mcp_opf"]
+
+# Published to TestPyPI, then PyPI, with an image on GHCR and an entry in the MCP Registry, when
+# release-please releases it (scripts/publishing.py, scripts/mcp_registry.py,
+# docs/specs/system.md#publishing).
+[tool.data-director]
+publish = ["testpypi", "pypi"]
+mcp-registry = true
