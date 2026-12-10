@@ -3,7 +3,7 @@
   "name": "io.github.data-director-agent/mcp-subjects",
   "title": "Subject classifications",
   "description": "Lists the fields of ANZSRC Fields of Research and OECD Fields of R&D, and finds one by code",
-  "version": "0.1.0-alpha.0",
+  "version": "0.1.0-alpha.1",
   "websiteUrl": "https://github.com/data-director-agent/data-director/tree/main/mcp-subjects#readme",
   "repository": {
     "url": "https://github.com/data-director-agent/data-director",
@@ -16,7 +16,7 @@
       "registryType": "pypi",
       "registryBaseUrl": "https://pypi.org",
       "identifier": "data-director-mcp-subjects",
-      "version": "0.1.0-alpha.0",
+      "version": "0.1.0-alpha.1",
       "runtimeHint": "uvx",
       "transport": {
         "type": "stdio"

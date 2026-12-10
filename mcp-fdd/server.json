@@ -3,7 +3,7 @@
   "name": "io.github.data-director-agent/mcp-fdd",
   "title": "LoC format descriptions",
   "description": "Library of Congress sustainability factors for a file format, by PRONOM ID, media type or extension",
-  "version": "0.1.0-alpha.0",
+  "version": "0.1.0-alpha.1",
   "websiteUrl": "https://github.com/data-director-agent/data-director/tree/main/mcp-fdd#readme",
   "repository": {
     "url": "https://github.com/data-director-agent/data-director",
@@ -16,7 +16,7 @@
       "registryType": "pypi",
       "registryBaseUrl": "https://pypi.org",
       "identifier": "data-director-mcp-fdd",
-      "version": "0.1.0-alpha.0",
+      "version": "0.1.0-alpha.1",
       "runtimeHint": "uvx",
       "transport": {
         "type": "stdio"
