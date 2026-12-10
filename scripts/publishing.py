@@ -6,19 +6,23 @@ A member is published when its `pyproject.toml` names the indexes it goes to:
     publish = ["testpypi", "pypi"]
 
 The setting moves with the member when it leaves the repository, and `release.yaml` reads it here
-rather than naming packages itself ([Publishing](docs/specs/system.md#publishing)). Four commands:
+rather than naming packages itself ([Publishing](docs/specs/system.md#publishing)). An MCP server
+also says `mcp-registry = true`: it is then published as an image on GHCR as well, and listed in
+the MCP Registry from its `server.json` (`scripts/mcp_registry.py`). Six commands:
 
     python3 scripts/publishing.py check
         Each published member meets the bar that a script can check: a README and a licence
         file, its own release-please component, every first-party requirement bounded below and
         capped at the next breaking version of what is in the tree, and each of those published
-        to the same indexes. One problem per line; exits 1 if there is any.
+        to the same indexes; for an MCP server, also its `server.json`, README and console
+        script. One problem per line; exits 1 if there is any.
 
     python3 scripts/publishing.py targets < paths.json
         For release.yaml: from release-please's `paths_released` (a JSON list of member paths),
         prints `testpypi=[…]`, `pypi=[…]` and `all=[…]` (both together) for `$GITHUB_OUTPUT`, each
         entry an object with the index and the member's path, distribution name, version, import
-        package and console script.
+        package and console script; and `mcp=[…]`, the released MCP servers, each with its path,
+        distribution name, version and the arguments a client passes after `stdio`.
 
     python3 scripts/publishing.py bound
         For the release pull request, after release-please has raised versions: moves each cap
@@ -28,6 +32,14 @@ rather than naming packages itself ([Publishing](docs/specs/system.md#publishing
     python3 scripts/publishing.py names
         The file-name prefix of each published member's built distributions
         (`data_director_units`), one per line, so that CI can hold just those to the strict check.
+
+    python3 scripts/publishing.py mcp-servers
+        Every MCP server listed in the MCP Registry, as `targets` gives each under `mcp`, as one
+        JSON list (`mcp-images.yml`).
+
+    python3 scripts/publishing.py server-json PATH [--image REF]
+        The entry to publish to the MCP Registry for the server in PATH: its `server.json`, with
+        the image REF listed beside the PyPI package (`release.yaml`).
 
 It needs only the standard library and Python 3.11, so it runs on a runner's own Python.
 """
@@ -41,6 +53,8 @@ import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
+
+import mcp_registry
 
 ROOT = Path(__file__).resolve().parents[1]
 INDEXES = ("testpypi", "pypi")
@@ -115,6 +129,11 @@ class Member:
     @property
     def indexes(self) -> list[str]:
         return list(self.tool.get("publish", []))
+
+    @property
+    def mcp_registry(self) -> bool:
+        """Whether it is an MCP server with an image on GHCR and an entry in the MCP Registry."""
+        return self.tool.get("mcp-registry") is True
 
     def requirements(self) -> list[Requirement]:
         """Its run-time requirements, extras included, as written."""
@@ -199,7 +218,23 @@ def problems(root: Path = ROOT) -> list[str]:
         if member.path not in config["packages"] or member.path not in manifest:
             found.append(f"{member.path}: no release-please component, or no manifest version")
         found.extend(_requirement_problems(member, by_name))
+        if member.mcp_registry:
+            if "pypi" not in member.indexes:
+                found.append(f"{member.path}: listed in the MCP Registry, so it must name pypi")
+            found.extend(
+                mcp_registry.problems(member.path, member.pyproject.parent, member.project)
+            )
     return found
+
+
+def mcp_entry(member: Member) -> dict[str, Any]:
+    """What the workflows need to build, start and list an MCP server."""
+    return {
+        "path": member.path,
+        "name": member.name,
+        "version": member.version,
+        "arguments": " ".join(mcp_registry.arguments(member.pyproject.parent)),
+    }
 
 
 def targets(paths: list[str], root: Path = ROOT) -> dict[str, list[dict[str, str]]]:
@@ -221,6 +256,9 @@ def targets(paths: list[str], root: Path = ROOT) -> dict[str, list[dict[str, str
         for index in member.indexes:
             chosen.setdefault(index, []).append({"index": index, **entry})
     chosen["all"] = [entry for index in INDEXES for entry in chosen[index]]
+    chosen["mcp"] = [
+        mcp_entry(by_path[path]) for path in paths if path in by_path and by_path[path].mcp_registry
+    ]
     return chosen
 
 
@@ -249,29 +287,66 @@ def bound(root: Path = ROOT) -> list[Path]:
     return changed
 
 
+def _server_json(argv: list[str]) -> int:
+    """`server-json PATH [--image REF]`."""
+    if len(argv) not in (1, 3) or (len(argv) == 3 and argv[1] != "--image"):
+        print(__doc__, file=sys.stderr)
+        return 2
+    image = argv[2] if len(argv) == 3 else None
+    print(json.dumps(mcp_registry.release_entry(ROOT / argv[0], image), indent=2))
+    return 0
+
+
+def _check() -> int:
+    found = problems()
+    for line in found:
+        print(line)
+    return 1 if found else 0
+
+
+def _targets() -> int:
+    paths = json.loads(sys.stdin.read() or "[]")
+    for index, entries in targets(paths).items():
+        print(f"{index}={json.dumps(entries, separators=(',', ':'))}")
+    return 0
+
+
+def _names() -> int:
+    for member in members().values():
+        if member.indexes:
+            print(member.name.replace("-", "_"))
+    return 0
+
+
+def _bound() -> int:
+    for path in bound():
+        print(path.relative_to(ROOT).as_posix())
+    return 0
+
+
+def _mcp_servers() -> int:
+    servers = [mcp_entry(member) for member in members().values() if member.mcp_registry]
+    print(json.dumps(servers, separators=(",", ":")))
+    return 0
+
+
+COMMANDS = {
+    "check": _check,
+    "targets": _targets,
+    "names": _names,
+    "bound": _bound,
+    "mcp-servers": _mcp_servers,
+}
+
+
 def main(argv: list[str]) -> int:
-    command = argv[0] if len(argv) == 1 else ""
-    if command == "check":
-        found = problems()
-        for line in found:
-            print(line)
-        return 1 if found else 0
-    if command == "targets":
-        paths = json.loads(sys.stdin.read() or "[]")
-        for index, entries in targets(paths).items():
-            print(f"{index}={json.dumps(entries, separators=(',', ':'))}")
-        return 0
-    if command == "names":
-        for member in members().values():
-            if member.indexes:
-                print(member.name.replace("-", "_"))
-        return 0
-    if command == "bound":
-        for path in bound():
-            print(path.relative_to(ROOT).as_posix())
-        return 0
-    print(__doc__, file=sys.stderr)
-    return 2
+    if argv[:1] == ["server-json"]:
+        return _server_json(argv[1:])
+    command = COMMANDS.get(argv[0]) if len(argv) == 1 else None
+    if command is None:
+        print(__doc__, file=sys.stderr)
+        return 2
+    return command()
 
 
 if __name__ == "__main__":

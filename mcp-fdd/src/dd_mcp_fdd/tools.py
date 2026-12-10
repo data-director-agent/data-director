@@ -178,3 +178,19 @@ class Tools:
         found = FINDERS[key](self.snapshot, value)
         names = ", ".join(d.fdd_id for d in found) or "none"
         return _found(f"Format descriptions listing {key} {value.strip()!r}: {names}.", found)
+
+
+class Unbuilt:
+    """The same tools with no build to read: each call is an error that says how to make one. A
+    client that starts the server itself (stdio) can then list the tools before the descriptions
+    are built, as it can for a server that has no key yet."""
+
+    name = Tools.name
+
+    def __init__(self, reason: str) -> None:
+        self.reason = reason
+        self.listed = (GET, FIND)
+
+    def call(self, tool: str, arguments: dict[str, Any]) -> CallToolResult:
+        del tool, arguments
+        return _error(self.reason)

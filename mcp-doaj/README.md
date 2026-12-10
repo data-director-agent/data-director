@@ -50,6 +50,37 @@ DOAJ allows two requests a second, with bursts of five
 ([API documentation](https://doaj.org/api/docs)). A busy answer (HTTP 429) is retried once after
 a second; then the lookup is reported as failed.
 
+## Installing it
+
+<!-- mcp-name: io.github.data-director-agent/mcp-doaj -->
+
+The server is published to [PyPI](https://pypi.org/project/data-director-mcp-doaj/) as
+`data-director-mcp-doaj`, to GHCR as `ghcr.io/data-director-agent/mcp-doaj`, and in the
+[MCP Registry](https://registry.modelcontextprotocol.io) as `io.github.data-director-agent/mcp-doaj`
+([`server.json`](server.json)). An MCP client that starts the server itself runs it over stdio:
+
+```sh
+uvx data-director-mcp-doaj stdio
+docker run -i --rm ghcr.io/data-director-agent/mcp-doaj
+```
+
+```json
+{
+  "mcpServers": {
+    "doaj": {
+      "command": "uvx",
+      "args": [
+        "data-director-mcp-doaj",
+        "stdio"
+      ]
+    }
+  }
+}
+```
+
+It asks DOAJ's public API, which needs no key. Each upload carries a build provenance attestation
+(`gh attestation verify … --repo data-director-agent/data-director`).
+
 ## Running it
 
 ```sh

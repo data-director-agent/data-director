@@ -1,4 +1,5 @@
-"""`dd-mcp-pid serve`: run the server (README.md).
+"""`dd-mcp-pid serve` runs every registry's server over HTTP; `dd-mcp-pid stdio REGISTRY` runs one
+registry's over standard input and output (README.md).
 
 Settings, from the environment:
 
@@ -40,7 +41,7 @@ from pathlib import Path
 import uvicorn
 
 from dd_journals.snapshot import INDEX
-from dd_mcp_pid.app import LOOPBACK, create_app
+from dd_mcp_pid.app import LOOPBACK, create_app, run_stdio
 from dd_mcp_pid.caching import DEFAULT_TTL, Lookups, lookups
 from dd_mcp_pid.dois import Crossref, DataCite
 from dd_mcp_pid.grant_server import GrantSources, grant_registry
@@ -165,6 +166,10 @@ def registries(env: Mapping[str, str]) -> list[Registry]:
     ]
 
 
+# The registries `registries` serves, by the name of each one's server (`/<name>/mcp` over HTTP).
+REGISTRIES = ("datacite", "crossref", "orcid", "ror", "journals", "grants")
+
+
 def hosts(env: Mapping[str, str]) -> list[str]:
     extra = [h.strip() for h in env.get("DD_PID_HOSTS", "").split(",") if h.strip()]
     return [*LOOPBACK, *extra]
@@ -177,10 +182,18 @@ def main(argv: Sequence[str] | None = None) -> int:
     serve = sub.add_parser("serve", help="serve the registries' MCP servers over HTTP")
     serve.add_argument("--host", default="127.0.0.1")
     serve.add_argument("--port", type=int, default=DEFAULT_PORT)
+    stdio = sub.add_parser(
+        "stdio", help="serve one registry to one client on standard input and output"
+    )
+    stdio.add_argument("registry", choices=REGISTRIES, help="the registry whose tools to serve")
     args = parser.parse_args(argv)
     try:
-        app = create_app(registries(os.environ), hosts(os.environ))
+        served = registries(os.environ)
+        app = create_app(served, hosts(os.environ))
     except SettingsError as exc:
         parser.error(str(exc))
+    if args.command == "stdio":
+        run_stdio(next(r for r in served if r.name == args.registry))
+        return 0
     uvicorn.run(app, host=args.host, port=args.port, log_level="info")
     return 0
