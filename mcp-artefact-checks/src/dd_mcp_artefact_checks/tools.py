@@ -50,13 +50,42 @@ def _list(items: dict[str, Any], most: int | None = None) -> dict[str, Any]:
     return found
 
 
-_EVIDENCE = _object({"path": _TEXT, "line": _TEXT, "reason": _TEXT, "spdx_id": _TEXT}, "path")
+_OPTIONAL_FLAG = {"type": ["boolean", "null"]}
+_EVIDENCE = _object(
+    {
+        "path": _TEXT,
+        "line": _TEXT,
+        "reason": _TEXT,
+        "spdx_id": _TEXT,
+        "table": _TEXT,
+        "column": _TEXT,
+        "row": _TEXT,
+        "error": _TEXT,
+        "unit_code": _TEXT,
+        "puid": _OPTIONAL_TEXT,
+    },
+    "path",
+)
+# Each data file's format as identified from its content; `open` and `structured` are null for a
+# format the checks' openness table does not judge.
+_FORMAT = _object(
+    {
+        "path": _TEXT,
+        "puid": _OPTIONAL_TEXT,
+        "format_name": _OPTIONAL_TEXT,
+        "method": _TEXT,
+        "media_type": _OPTIONAL_TEXT,
+        "open": _OPTIONAL_FLAG,
+        "structured": _OPTIONAL_FLAG,
+    }
+)
 _STATUS = {"type": "string", "enum": ["met", "not_met", "not_applicable"]}
 _CHECK = _object({"check": _TEXT, "status": _STATUS, "evidence": _list(_EVIDENCE)})
 REPORT_FIELDS = {
     "tool": _TEXT,
-    "files": _object({"total": _TEXT, "code": _TEXT, "notebooks": _TEXT}),
+    "files": _object({"total": _TEXT, "code": _TEXT, "notebooks": _TEXT, "tables": _TEXT}),
     "checks": _list(_CHECK),
+    "formats": _list(_FORMAT),
     "limitations": _list(_TEXT),
 }
 PUBLISHED = _object(
@@ -84,9 +113,11 @@ CHECK_PUBLISHED = Tool(
     description=(
         "Download a published artefact (a Zenodo or figshare DOI or URL, or a GitHub repository "
         "URL) and check its files for the basics of reuse: a README, a licence, citation "
-        "metadata, a dependency file, a described environment, relative file paths, and files "
-        "readable as text. Each check is met, not met or not applicable, with the files it rests "
-        "on. No records if no rule reads the identifier. The files are deleted afterwards."
+        "metadata, a dependency file, a described environment, relative file paths, files "
+        "readable as text, a data dictionary, well-formed tables, units for numeric columns, and "
+        "open formats identified from each file's content. Each check is met, not met or not "
+        "applicable, with the files it rests on. No records if no rule reads the identifier. "
+        "The files are deleted afterwards."
     ),
     input_schema=_one_text("identifier", "A Zenodo or figshare DOI or URL, or a GitHub URL."),
     output_schema=_records(PUBLISHED),
@@ -95,9 +126,10 @@ CHECK_FOLDER = Tool(
     name="check_folder",
     description=(
         "Check a folder on this computer for the basics of reuse: a README, a licence, citation "
-        "metadata, a dependency file, a described environment, relative file paths, and files "
-        "readable as text. Each check is met, not met or not applicable, with the files it rests "
-        "on. The report names files, never their content."
+        "metadata, a dependency file, a described environment, relative file paths, files "
+        "readable as text, a data dictionary, well-formed tables, units for numeric columns, and "
+        "open formats identified from each file's content. Each check is met, not met or not "
+        "applicable, with the files it rests on. The report names files, never their content."
     ),
     input_schema=_one_text("path", "The folder's absolute path."),
     output_schema=_records(LOCAL),
@@ -126,8 +158,9 @@ def _report(report: dict[str, Any]) -> dict[str, Any]:
 def _empty_report() -> dict[str, Any]:
     return {
         "tool": "",
-        "files": {"total": "0", "code": "0", "notebooks": "0"},
+        "files": {"total": "0", "code": "0", "notebooks": "0", "tables": "0"},
         "checks": [],
+        "formats": [],
         "limitations": [],
     }
 

@@ -12,7 +12,7 @@ exclude: >-
     |.*/package-lock\.json
     |.*/schema/generated/.*
     |.*/tests/data/.*
-    |inventory/src/dd_inventory/pronom/(formats|container-signature)-.*
+    |format-id/src/dd_format_id/pronom/(formats|container-signature)-.*
     |.*/cassettes/.*
     |.*\.har\.zip
     |docs/blueprint/.*

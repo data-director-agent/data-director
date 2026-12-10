@@ -32,7 +32,7 @@ dependencies = [
   # A published artefact's files, downloaded safely.
   "data-director-artefact-fetch>=0.1.0a0,<0.2",
   # A folder's basics of reuse, checked by rule.
-  "data-director-artefact-checks>=0.1.0a0,<0.2",
+  "data-director-artefact-checks[data]>=0.1.0a0,<0.2",
 ]
 
 [project.scripts]
