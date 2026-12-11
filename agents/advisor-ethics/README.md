@@ -43,6 +43,11 @@ before any model is called.
   and IRI;
 - `limitations`: what the adviser does not do;
 - `dropped`: what a model returned that was not used, and why.
+- `proposed_facts`: each flagged name as an undecided `sensitivity` project fact, with the flag's
+  reason, for a person to decide on the project page how it is published. A proposal decides
+  nothing. In a project it also tells the harness that the data may be sensitive, so that a setup
+  answer of "No" to sensitive data is shown as contradicted and the researcher is offered to
+  revisit it (#1698).
 
 ## How it decides
 

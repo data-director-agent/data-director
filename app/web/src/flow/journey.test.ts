@@ -9,7 +9,7 @@ import {
   waitingCount,
   waitingDocuments,
 } from "./journey";
-import type { ProcessFlow, ProjectProgress } from "./types";
+import type { Decision, ProcessFlow, ProjectProgress } from "./types";
 
 const FLOW = flowFixture as ProcessFlow;
 const firstStep = (phase: number) => {
@@ -65,6 +65,7 @@ describe("journey", () => {
           asked: true,
           answer_values: null,
           answer_labels: null,
+          contradicted_by: null,
         },
       ],
     });
@@ -111,6 +112,7 @@ describe("journey", () => {
       asked: true,
       answer_values: ["no"],
       answer_labels: ["No"],
+      contradicted_by: null,
     };
     const text = reasonText(
       { state: "skipped", source: "intake", event: "intake_answered", question_id: "intake.x" },
@@ -118,5 +120,32 @@ describe("journey", () => {
     );
     expect(text).toContain("Is it so?");
     expect(text).toContain("No");
+  });
+
+  it("says beside a skip that its answer has been contradicted since", () => {
+    const step = firstStep(0);
+    const decision: Decision = {
+      question_id: "intake.x",
+      prompt: "Is it so?",
+      before: step.id,
+      asked: true,
+      answer_values: ["no"],
+      answer_labels: ["No"],
+      contradicted_by: { values: ["yes"], labels: ["Yes"], source: "conversation" },
+    };
+    const reason = {
+      state: "skipped",
+      source: "intake",
+      event: "intake_answered",
+      question_id: "intake.x",
+    } as const;
+    const plain = reasonText(reason, [{ ...decision, contradicted_by: null }]);
+    const told = reasonText(reason, [decision]);
+    expect(told).not.toEqual(plain);
+    expect(told).toContain("Yes");
+    // A contradicted decision waits on the researcher.
+    const lines = journey(FLOW, projectProgress({ entry: 1, decisions: [decision] }));
+    const item = lines.flatMap((l) => l.items).find((i) => i.kind === "decision");
+    expect(item?.waiting).toBe(true);
   });
 });

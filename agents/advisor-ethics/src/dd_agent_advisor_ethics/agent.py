@@ -46,6 +46,7 @@ from dd_sdk.agent import (
     input_ref,
 )
 from dd_sdk.contract.classes import ClassSchema
+from dd_sdk.contract.facts import FactKind, ProjectFact, SensitivityDecision
 from dd_sdk.contract.inventory import FileInventory, PersonalDataFinding
 from dd_sdk.contract.models import (
     Derivation,
@@ -239,6 +240,7 @@ class EthicsAdviser:
                 inventory_findings=found,
                 limitations=limitations,
                 dropped=list(reading.dropped),
+                proposed_facts=_proposals(flags),
                 grounded_on=[ref],
             ),
             evidence=[input_evidence(ctx)],
@@ -386,3 +388,22 @@ def _how_read(reading: Reading) -> str:
 
 def _count(n: int, noun: str) -> str:
     return f"{n} {noun}" if n == 1 else f"{n} {noun}s"
+
+
+def _proposals(flags: list[SensitivityFlag]) -> list[ProjectFact]:
+    """Each flagged field or file as an undecided sensitivity fact, for a person to decide how it
+    is published on the project page. A proposal decides nothing; it also tells the project that
+    the data may be sensitive, whatever the setup answer said (#1698)."""
+    proposed: dict[str, ProjectFact] = {}
+    for flag in flags:
+        proposed.setdefault(
+            flag.field,
+            ProjectFact(
+                fact_kind=FactKind.SENSITIVITY,
+                fact_subject=flag.field,
+                sensitive_subject=flag.field,
+                sensitivity_decision=SensitivityDecision.UNDECIDED,
+                proposed_because=flag.reason or f"Its name suggests {flag.category} data.",
+            ),
+        )
+    return list(proposed.values())

@@ -12,7 +12,7 @@ description: >-
   schema_class (docs/specs/contract.md); every payload mixes in Grounded so the grounding linter can check it
   without knowing its class (docs/specs/grounding.md). Formats here are fixed; see docs/specs/ for why.
   Generated artefacts live in schema/generated/ and are never hand-edited.
-version: 0.28.0
+version: 0.29.0
 license: MIT
 
 prefixes:
@@ -255,6 +255,18 @@ classes:
       - intake_question_id
       - intake_question_prompt
       - intake_answer_labels
+      - contradicted_labels
+      - contradicted_by
+
+  IntakeSuggestion:
+    description: >-
+      An answer to one of the intake's setup questions that a model read in what the researcher
+      said: the question's id and the option values it read. The conductor records it as a
+      suggestion, never an answer; it marks no step (docs/specs/projects.md, rule 20).
+    slots:
+      - intake_question_id
+      - suggested_values
+      - suggested_because
 
   InventorySummary:
     description: >-
@@ -1122,6 +1134,7 @@ classes:
       - reply_questions
       - new_project_title
       - new_project_entry
+      - intake_suggestions
 
   Question:
     description: >-
@@ -1735,6 +1748,34 @@ slots:
       The labels of the options the researcher chose, such as "Not sure"; never empty.
     required: true
     multivalued: true
+  contradicted_labels:
+    description: >-
+      The labels of the answer that something recorded in the project since the researcher
+      answered points to, when it differs from theirs: a model's reading of what they said, or a
+      fact an agent proposed. Absent when nothing contradicts the answer (dd_harness.progress).
+    multivalued: true
+  contradicted_by:
+    description: >-
+      What contradicts the answer: `conversation`, a model's reading of what the researcher said,
+      or `finding`, a fact an agent proposed or a person decided. Absent with contradicted_labels.
+    range: ContradictionSource
+  suggested_values:
+    description: >-
+      The values of the options a model read in the researcher's words, one fixed option of the
+      question and never "Not sure".
+    required: true
+    multivalued: true
+  suggested_because:
+    description: The researcher's words the suggestion rests on, shown to them beside it.
+  intake_suggestions:
+    description: >-
+      The answers to setup questions a model read in what the researcher said, for the researcher
+      to confirm. The conductor records each as a suggestion when the run succeeds, never as an
+      answer; absent when the reply suggests none. Only an agent that declares it model-derived
+      sets it.
+    range: IntakeSuggestion
+    multivalued: true
+    inlined_as_list: true
   inventory_digest:
     description: The inventory's dd-input-json-v1 hash, by which the project keeps it.
     required: true
@@ -2874,6 +2915,13 @@ slots:
     required: true
 
 enums:
+  ContradictionSource:
+    description: What recorded since a setup answer points to a different one.
+    permissible_values:
+      conversation:
+        description: A model's reading of what the researcher said.
+      finding:
+        description: A fact an agent proposed or a person decided.
 
   StorageKind:
     description: The kinds of storage a deployment may name as its institution's.

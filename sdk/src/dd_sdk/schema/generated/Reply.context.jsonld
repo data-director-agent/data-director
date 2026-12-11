@@ -7,6 +7,9 @@
       "GroundingRef": {
          "@id": "https://w3id.org/data-director/GroundingRef"
       },
+      "IntakeSuggestion": {
+         "@id": "https://w3id.org/data-director/IntakeSuggestion"
+      },
       "ProjectFact": {
          "@id": "https://w3id.org/data-director/ProjectFact"
       },
@@ -95,6 +98,13 @@
       },
       "grounded_on": {
          "@id": "https://w3id.org/data-director/grounded_on",
+         "@type": "@id"
+      },
+      "intake_question_id": {
+         "@id": "https://w3id.org/data-director/intake_question_id"
+      },
+      "intake_suggestions": {
+         "@id": "https://w3id.org/data-director/intake_suggestions",
          "@type": "@id"
       },
       "licence_id": {
@@ -198,6 +208,12 @@
       },
       "standard_target": {
          "@id": "https://w3id.org/data-director/standard_target"
+      },
+      "suggested_because": {
+         "@id": "https://w3id.org/data-director/suggested_because"
+      },
+      "suggested_values": {
+         "@id": "https://w3id.org/data-director/suggested_values"
       },
       "summary_text": {
          "@id": "https://w3id.org/data-director/summary_text"

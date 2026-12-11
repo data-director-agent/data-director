@@ -3,9 +3,10 @@ import userEvent from "@testing-library/user-event";
 import { axe } from "jest-axe";
 
 import flowFixture from "../../../fixtures/process-flow.json";
+import contradictedFixture from "../../../fixtures/progress-contradicted.json";
 import { FlowApiContext } from "../../flow/api";
 import type { ProcessFlow, ProjectProgress, StepMark } from "../../flow/types";
-import { type ProjectApi, ProjectApiContext } from "../../project/api";
+import { type ProjectApi, ProjectApiContext, type ProjectIntake } from "../../project/api";
 import { projectProgress } from "../../test/api";
 import { JourneyPage } from "./JourneyPage";
 
@@ -103,5 +104,56 @@ describe("JourneyPage", () => {
     const open = screen.getByRole("button", { name: new RegExp(`^${other.label}: `) });
     expect(open.closest("li")).not.toHaveClass("is-out-of-scope");
     expect(open.closest("li")).not.toHaveClass("is-skipped");
+  });
+
+  it("shows a setup answer contradicted since, and revisiting it reopens what it skipped", async () => {
+    // "No" to sensitive data at setup, then "Yes" in a conversation (#1698).
+    const before = contradictedFixture as ProjectProgress;
+    const decision = before.decisions.find((d) => d.contradicted_by);
+    if (!decision?.contradicted_by) throw new Error("the fixture has no contradicted decision");
+    const against = decision.contradicted_by;
+    const skipped = Object.keys(before.reasons).filter(
+      (id) => before.reasons[id]?.question_id === decision.question_id,
+    );
+    expect(skipped.length).toBeGreaterThan(0);
+    const kept = <T,>(record: Record<string, T>) =>
+      Object.fromEntries(Object.entries(record).filter(([id]) => !skipped.includes(id)));
+    const after: ProjectProgress = {
+      ...before,
+      steps: kept(before.steps),
+      reasons: kept(before.reasons),
+      decisions: before.decisions.map((d) =>
+        d.question_id === decision.question_id
+          ? {
+              ...d,
+              answer_values: against.values,
+              answer_labels: against.labels,
+              contradicted_by: null,
+            }
+          : d,
+      ),
+    };
+    const answers: [string, string[]][] = [];
+    const api = {
+      ...fakeApi(before, () => Promise.resolve(before)),
+      answerIntake: (_project: string, questionId: string, values: string[]) => {
+        answers.push([questionId, values]);
+        return Promise.resolve({ progress: after } as ProjectIntake);
+      },
+    } as ProjectApi;
+    const { container } = renderPage(api);
+    const label = against.labels.join(", ");
+    const change = await screen.findByRole("button", { name: `Change my answer to ${label}` });
+    expect(screen.getByRole("button", { name: /^Keep / })).toBeInTheDocument();
+    const stop = FLOW.phases.flatMap((p) => p.steps).find((s) => s.id === skipped[0]);
+    if (!stop) throw new Error("the flow lacks the skipped step");
+    const named = (state: string) => new RegExp(`^${stop.label}: ${state}`);
+    expect(screen.getByRole("button", { name: named("Skipped") })).toBeInTheDocument();
+    expect(await axe(container)).toHaveNoViolations();
+
+    await userEvent.click(change);
+    expect(answers).toEqual([[decision.question_id, against.values]]);
+    expect(await screen.findByRole("button", { name: named("Not started") })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Change my answer/ })).not.toBeInTheDocument();
   });
 });

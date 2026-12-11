@@ -88,6 +88,37 @@
          "title": "GroundingRef",
          "type": "object"
       },
+      "IntakeSuggestion": {
+         "additionalProperties": false,
+         "description": "An answer to one of the intake's setup questions that a model read in what the researcher said: the question's id and the option values it read. The conductor records it as a suggestion, never an answer; it marks no step (docs/specs/projects.md, rule 20).",
+         "properties": {
+            "intake_question_id": {
+               "description": "The intake question's id, `intake.<name>` (dd_sdk.intake).",
+               "pattern": "^intake\\.[a-z-]+$",
+               "type": "string"
+            },
+            "suggested_values": {
+               "description": "The values of the options a model read in the researcher's words, one fixed option of the question and never \"Not sure\".",
+               "items": {
+                  "type": "string"
+               },
+               "type": "array"
+            },
+            "suggested_because": {
+               "description": "The researcher's words the suggestion rests on, shown to them beside it.",
+               "type": [
+                  "string",
+                  "null"
+               ]
+            }
+         },
+         "required": [
+            "intake_question_id",
+            "suggested_values"
+         ],
+         "title": "IntakeSuggestion",
+         "type": "object"
+      },
       "LocationPrecision": {
          "description": "The precision at which a location may be published.",
          "enum": [
@@ -802,6 +833,16 @@
          "description": "The Blueprint entry point (1, 2 or 3) a model worked out from what the researcher said, such as data already collected. The conductor records it for the conversation's project when the run succeeds, unless the researcher has chosen one; absent when the reply records none. Only an agent that declares it model-derived sets it.",
          "type": [
             "integer",
+            "null"
+         ]
+      },
+      "intake_suggestions": {
+         "description": "The answers to setup questions a model read in what the researcher said, for the researcher to confirm. The conductor records each as a suggestion when the run succeeds, never as an answer; absent when the reply suggests none. Only an agent that declares it model-derived sets it.",
+         "items": {
+            "$ref": "#/$defs/IntakeSuggestion"
+         },
+         "type": [
+            "array",
             "null"
          ]
       },

@@ -149,8 +149,10 @@ export function IntakeCard({
   const shown: IntakeQuestion | undefined = intake.questions.find(
     (q) => !passed.has(q.question_id) && (again || q.answer_values === null || byModel(q)),
   );
+  // A suggestion Data Director read in what the researcher wrote is offered chosen (#908).
   const draftOf = (q: IntakeQuestion): Draft =>
-    drafts[q.question_id] ?? { values: q.answer_values ?? [], words: "" };
+    drafts[q.question_id] ?? { values: q.answer_values ?? q.suggested_values ?? [], words: "" };
+  const taken = shown ? takenNote(shown, byModel(shown)) : null;
   const notices = noticesOf(intake, shown, shown ? draftOf(shown).values : []);
   const complete = intake.state === "complete";
   const summary = summaryOf(flow, intake);
@@ -227,9 +229,9 @@ export function IntakeCard({
           {notice}
         </p>
       ))}
-      {shown && byModel(shown) && (
+      {taken && (
         <p role="note" className="intake-card-notice">
-          Worked out by Data Director from what you said. Choose Next to confirm, or pick another.
+          {taken}
         </p>
       )}
       {shown ? (
@@ -345,4 +347,17 @@ function IntakeEnding({
       )}
     </div>
   );
+}
+
+/** What the card says when the answer chosen for `q` is Data Director's, not the researcher's:
+ * an entry point it recorded (`byModel`), or an answer it read in what they wrote (#908), each
+ * for them to confirm; null when the answer is theirs or there is none. */
+function takenNote(q: IntakeQuestion, byModel: boolean): string | null {
+  if (byModel) {
+    return "Worked out by Data Director from what you said. Choose Next to confirm, or pick another.";
+  }
+  if (q.answer_values === null && q.suggested_values?.length) {
+    return "Taken by Data Director from what you wrote. Choose Next to confirm, or pick another.";
+  }
+  return null;
 }

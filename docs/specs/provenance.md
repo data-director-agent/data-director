@@ -176,6 +176,7 @@ activity `prov:used` the entity.
 | `step_marked` | `dd:StepMarking` | The step and its mark. |
 | `intake_answered` | `dd:IntakeAnswer` | Generates the answer, named by the digest of its values; the question it answers. |
 | `intake_dismissed` | `dd:IntakeDismissal` | Nothing further. |
+| `intake_suggested` | `dd:IntakeSuggestion` | As an answer: generates the suggested answer, named by the digest of its values; the question it is for; caused by the run whose model read it. |
 | `document_version_added`, drafted | `dd:VersionDrafting` | The version, a `prov:Entity`, `prov:wasGeneratedBy` the run, with this event as its generation; it `prov:wasRevisionOf` the version it revises, and carries `schema:sha256` and `dd:derivation`. |
 | `document_version_added`, edited | `dd:VersionEdit` | Generates the version, which `prov:wasRevisionOf` the version it revises. |
 | `document_version_decided` | `dd:VersionDecision` | Uses the version; `dd:decision` approved or rejected, and the reason as `schema:description`. |

@@ -4,7 +4,13 @@ events)."""
 
 from __future__ import annotations
 
-from dd_harness.progress import ENTRY_CHOSEN, INTAKE_ANSWERED, INTAKE_DISMISSED, STEP_MARKED
+from dd_harness.progress import (
+    ENTRY_CHOSEN,
+    INTAKE_ANSWERED,
+    INTAKE_DISMISSED,
+    INTAKE_SUGGESTED,
+    STEP_MARKED,
+)
 from dd_harness.projects.rules import (
     CONVERSATION_DELETED,
     CONVERSATION_RESTORED,
@@ -164,4 +170,6 @@ MAPPINGS: dict[str, EventMapping] = {
     STEP_MARKED: EventMapping("dd:StepMarking", _step),
     INTAKE_ANSWERED: EventMapping("dd:IntakeAnswer", _intake_answered),
     INTAKE_DISMISSED: EventMapping("dd:IntakeDismissal"),
+    # A model's reading of the researcher's words: the same shape as an answer, caused by a run.
+    INTAKE_SUGGESTED: EventMapping("dd:IntakeSuggestion", _intake_answered),
 }
