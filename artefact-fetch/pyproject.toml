@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "data-director-artefact-fetch"
-version = "0.1.0-alpha.0"
+version = "0.1.0-alpha.1"
 description = "Downloads a published artefact (a Zenodo or figshare record, or a GitHub repository) into a folder, size-capped, checksum-checked and safely unpacked"
 readme = "README.md"
 requires-python = ">=3.14"

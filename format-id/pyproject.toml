@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "data-director-format-id"
-version = "0.1.0-alpha.0"
+version = "0.1.0-alpha.1"
 description = "Identify a file's format from its content against a pinned PRONOM release, with fido"
 readme = "README.md"
 requires-python = ">=3.14"
