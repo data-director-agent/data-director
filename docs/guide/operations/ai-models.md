@@ -373,6 +373,11 @@ On a VM, `sudo data-director doctor` reports an agent turned on without its key,
 is not running, and the orchestrator the app converses with ([Deploying to a VM](../../../deploy/README.md), "Day to day").
 In development, `uv run scripts/dd.py doctor` does the same for `config/local/`.
 
+`doctor` checks only that a key is in place. To check that the provider still accepts it,
+run `sudo data-director keys` (`uv run scripts/dd.py keys` in development). It asks the provider
+for its list of models with each key, which costs no tokens. It fails on a key the provider
+refuses (invalid, revoked, deleted or expired) and names the `secret set` command that replaces it.
+
 1. In the app, open the agent directory and the agent's page. It should name the provider and
    the model you chose.
 2. Have a short conversation on the home page. If the named agent is not running, is not
@@ -388,7 +393,8 @@ In development, `uv run scripts/dd.py doctor` does the same for `config/local/`.
 
 Run `sudo data-director secret set <name> anthropic-api-key` again with the new key; it replaces the
 file and restarts that agent. No other component changes. To revoke a key at once, delete it at
-the provider; the agent's runs then fail until the new key is in place.
+the provider; the agent's runs then fail until the new key is in place. `sudo data-director keys`
+then reports the old key as refused.
 `sudo data-director secret remove <name> anthropic-api-key` takes a key away, and
 `sudo data-director secret list` shows which agent has which secret, by size, never by value.
 
