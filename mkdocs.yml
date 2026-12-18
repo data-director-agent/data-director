@@ -285,6 +285,7 @@ nav:
           - DMP template: /dmp-template/CHANGELOG.md
           - Data use conditions: /duo/CHANGELOG.md
           - File formats: /formats/CHANGELOG.md
+          - Format identification: /format-id/CHANGELOG.md
           - Format sustainability: /format-sustainability/CHANGELOG.md
           - Journals: /journals/CHANGELOG.md
           - Metadata records: /metadata-records/CHANGELOG.md
