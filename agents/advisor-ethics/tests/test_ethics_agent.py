@@ -23,6 +23,7 @@ from dd_agent_advisor_ethics.agent import (
 from dd_agent_advisor_ethics.classes import SensitivityContext, SensitivityFlags
 from dd_harness.testing import TEST_PRINCIPAL, make_conductor, request
 from dd_sdk.agent import describe
+from dd_sdk.contract.facts import FactKind, SensitivityDecision
 from dd_sdk.contract.models import Derivation, GroundingMode, OutcomeStatus, ReasonCode
 from dd_sdk.schema import gen
 
@@ -56,6 +57,20 @@ def test_flags_field_names_and_asks_about_consent(runs_dir: Path) -> None:
     assert conductor.grounding_reports[env.invocation_id].passed
 
 
+def test_each_flagged_name_is_proposed_as_an_undecided_sensitivity_fact(runs_dir: Path) -> None:
+    """A proposal for a person to decide how each is published, which also tells the project the
+    data may be sensitive, whatever its setup answer said (#1698)."""
+    env = make_conductor(runs_dir, EthicsAdviser()).invoke(
+        request("advisor.ethics", sample()), acting_for=TEST_PRINCIPAL
+    )
+    payload = env.payload_as(SensitivityFlags)
+    proposed = payload.proposed_facts
+    assert [p.sensitive_subject for p in proposed] == [f.field for f in payload.flags]
+    assert {p.fact_kind for p in proposed} == {FactKind.SENSITIVITY}
+    assert {p.sensitivity_decision for p in proposed} == {SensitivityDecision.UNDECIDED}
+    assert all(p.proposed_because for p in proposed)
+
+
 @pytest.mark.requirement("DD-OUTCOME")
 def test_nothing_to_go_on_abstains(runs_dir: Path) -> None:
     env = make_conductor(runs_dir, EthicsAdviser()).invoke(
@@ -72,6 +87,7 @@ def test_with_nothing_flagged_it_still_asks_about_an_unknown_embargo(runs_dir: P
     )
     payload = env.payload_as(SensitivityFlags)
     assert payload.flags == []
+    assert payload.proposed_facts == []
     assert [q.text for q in payload.questions] == [UNKNOWN_EMBARGO_QUESTION]
     assert not env.telemetry.model_calls
 

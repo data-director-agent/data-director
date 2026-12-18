@@ -1,0 +1,42 @@
+[build-system]
+requires = ["hatchling>=1.32.4"]
+build-backend = "hatchling.build"
+
+[project]
+name = "data-director-format-id"
+version = "0.1.0-alpha.0"
+description = "Identify a file's format from its content against a pinned PRONOM release, with fido"
+readme = "README.md"
+requires-python = ">=3.14"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Joe Heffer", email = "j.heffer@sheffield.ac.uk" }]
+keywords = ["file format", "pronom", "puid", "fido", "format identification", "digital preservation"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Science/Research",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.14",
+  "Topic :: System :: Archiving",
+  "Typing :: Typed",
+]
+
+# Framework-neutral (docs/specs/system.md): no workspace member is imported, so publishing this
+# library on its own is a copy.
+dependencies = [
+  # identify.py gives fido the PRONOM signatures pinned in dd_format_id/pronom/ and takes only
+  # the extension table from fido's versions.xml. Check both still hold before allowing a newer
+  # fido, and rebuild the pin with scripts/pin_pronom.py if its converter changes.
+  "opf-fido==1.6.1",
+]
+
+[project.urls]
+Homepage = "https://data-director-agent.github.io/data-director/"
+Repository = "https://github.com/data-director-agent/data-director/tree/main/format-id"
+Issues = "https://github.com/data-director-agent/data-director/issues"
+
+[tool.data-director]
+publish = ["testpypi", "pypi"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/dd_format_id"]

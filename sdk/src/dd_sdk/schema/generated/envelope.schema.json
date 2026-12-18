@@ -263,6 +263,15 @@
          "title": "ConfidenceBand",
          "type": "string"
       },
+      "ContradictionSource": {
+         "description": "What recorded since a setup answer points to a different one.",
+         "enum": [
+            "conversation",
+            "finding"
+         ],
+         "title": "ContradictionSource",
+         "type": "string"
+      },
       "ConversationTurn": {
          "additionalProperties": false,
          "description": "One earlier turn of a conversation, as the caller presents it to the agent. An agent turn names the agent and version that produced it and the invocation it came from.",
@@ -1867,6 +1876,27 @@
                   "type": "string"
                },
                "type": "array"
+            },
+            "contradicted_labels": {
+               "description": "The labels of the answer that something recorded in the project since the researcher answered points to, when it differs from theirs: a model's reading of what they said, or a fact an agent proposed. Absent when nothing contradicts the answer (dd_harness.progress).",
+               "items": {
+                  "type": "string"
+               },
+               "type": [
+                  "array",
+                  "null"
+               ]
+            },
+            "contradicted_by": {
+               "anyOf": [
+                  {
+                     "$ref": "#/$defs/ContradictionSource"
+                  },
+                  {
+                     "type": "null"
+                  }
+               ],
+               "description": "What contradicts the answer: `conversation`, a model's reading of what the researcher said, or `finding`, a fact an agent proposed or a person decided. Absent with contradicted_labels."
             }
          },
          "required": [
@@ -1875,6 +1905,37 @@
             "intake_answer_labels"
          ],
          "title": "IntakeAnswer",
+         "type": "object"
+      },
+      "IntakeSuggestion": {
+         "additionalProperties": false,
+         "description": "An answer to one of the intake's setup questions that a model read in what the researcher said: the question's id and the option values it read. The conductor records it as a suggestion, never an answer; it marks no step (docs/specs/projects.md, rule 20).",
+         "properties": {
+            "intake_question_id": {
+               "description": "The intake question's id, `intake.<name>` (dd_sdk.intake).",
+               "pattern": "^intake\\.[a-z-]+$",
+               "type": "string"
+            },
+            "suggested_values": {
+               "description": "The values of the options a model read in the researcher's words, one fixed option of the question and never \"Not sure\".",
+               "items": {
+                  "type": "string"
+               },
+               "type": "array"
+            },
+            "suggested_because": {
+               "description": "The researcher's words the suggestion rests on, shown to them beside it.",
+               "type": [
+                  "string",
+                  "null"
+               ]
+            }
+         },
+         "required": [
+            "intake_question_id",
+            "suggested_values"
+         ],
+         "title": "IntakeSuggestion",
          "type": "object"
       },
       "InventoryFile": {
@@ -3574,6 +3635,16 @@
                   "null"
                ]
             },
+            "intake_suggestions": {
+               "description": "The answers to setup questions a model read in what the researcher said, for the researcher to confirm. The conductor records each as a suggestion when the run succeeds, never as an answer; absent when the reply suggests none. Only an agent that declares it model-derived sets it.",
+               "items": {
+                  "$ref": "#/$defs/IntakeSuggestion"
+               },
+               "type": [
+                  "array",
+                  "null"
+               ]
+            },
             "grounded_on": {
                "description": "The retrieved things this object rests on. For grounding mode retrieval, each entry names a retrieval span; for input_only and none, the single entry is the input itself (source_id input:<invocation_id>, content_hash the dd-input-json-v1 hash).",
                "items": {
@@ -4763,5 +4834,5 @@
    ],
    "title": "data_director_core",
    "type": "object",
-   "version": "0.28.0"
+   "version": "0.29.0"
 }

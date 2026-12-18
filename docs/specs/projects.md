@@ -285,14 +285,29 @@ intended design, and each part says where it is not built yet.
 
     A third kind of event holds what an orchestrator's model read in the researcher's words: the
     conductor writes each of a succeeded `Reply`'s `intake_suggestions` as an `intake_suggested`
-    event, `{question_id, answer_values}`, caused by the run, checked against its question as an
-    answer is ([Orchestration](orchestration.md), invariant 8). It records nothing for a question
-    the researcher has already answered, and the latest suggestion for a question counts. A
-    suggestion is not an answer: it marks no step, it leaves its question unanswered, and
-    `ProjectStore.intake` reads it beside the current answer (`suggested_values`) only so that the
-    card can show it chosen. Whether the entry point is the researcher's or a model's is read from
-    the `entry_chosen` event's `entry_source`; a model's leaves the entry question to be confirmed.
-    None of this is built yet, TODO(#908).
+    event, `{question_id, answer_values, because}`, caused by the run, checked against its
+    question as an answer is ([Orchestration](orchestration.md), invariant 8): a question beside
+    the entry question asked from the project's entry point, one fixed option, never "Not sure".
+    It records nothing for an answer equal to the current one, and the latest suggestion for a
+    question counts (`ProjectStore.suggest_intake`). A suggestion is not an answer: it marks no
+    step and leaves its question unanswered. For a question with no answer, `ProjectStore.intake`
+    reads it beside the current answer (`suggested_values`) only so that the card can show it
+    chosen. Whether the entry point is the researcher's or a model's is read from the
+    `entry_chosen` event's `entry_source`; a model's leaves the entry question to be confirmed
+    (TODO(#908)).
+
+    An answer may since have been contradicted (#1698): a suggestion recorded after it with
+    other values, or a fact recorded after an answer of "No" whose kind points to "Yes"
+    (`dd_sdk.intake.FACT_CONTRADICTS`): a `sensitivity` fact, proposed or decided and not
+    rejected, for "No" to sensitive data, and a `required_repository` fact for "No" to a mandated
+    repository. The Research Ethics Adviser proposes a sensitivity fact for each field or file it
+    flags, so its findings contradict a "No" too. A contradiction is derived on read, never
+    stored, and the latest counts (`dd_harness.progress.contradictions`). It marks nothing and
+    leaves the skips as they are: the decision points carry it (`contradicted_by`, with what it
+    points to, whether from the `conversation` or a `finding`, and the words or reason it rests
+    on), so that the journey offers to revisit the answer, and the orchestrator is told
+    (`IntakeAnswer.contradicted_by`). The researcher's new answer, the same or another, clears it;
+    another answer replaces the skips, as any answer does.
 
     An answer that fails the check records nothing (rule 3). For each question the latest answer
     counts (rule 5), and an answer recorded after a dismissal opens the intake again. A step's state

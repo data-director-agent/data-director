@@ -14,4 +14,4 @@ Contains public sector information licensed under the
 These files are therefore available under the Open Government Licence v3.0, separately from the
 MIT licence that covers the code in this repository. Source: The National Archives, PRONOM.
 
-`inventory/scripts/pin_pronom.py` in the source repository rebuilds them for a new release.
+`format-id/scripts/pin_pronom.py` in the source repository rebuilds them for a new release.

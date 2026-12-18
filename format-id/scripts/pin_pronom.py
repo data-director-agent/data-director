@@ -2,13 +2,13 @@
 # requires-python = ">=3.14"
 # dependencies = ["opf-fido==1.6.1"]
 # ///
-"""Pin a PRONOM release as the signatures `dd_inventory.identify` gives fido.
+"""Pin a PRONOM release as the signatures `dd_format_id.identify` gives fido.
 
 fido 1.6.1 ships PRONOM v109 (2022), and its update service stops there, so this builds a fido
 signature file from a current release and writes it, with PRONOM's container signatures and a
-manifest of hashes, to `src/dd_inventory/pronom/`:
+manifest of hashes, to `src/dd_format_id/pronom/`:
 
-    uv run inventory/scripts/pin_pronom.py --version 125 --container 20260907
+    uv run format-id/scripts/pin_pronom.py --version 125 --container 20260907
 
 Run it after each PRONOM release (about every two months; https://pronom.nationalarchives.gov.uk/
 lists them, and its signature list names the latest container file), then commit the output.
@@ -24,7 +24,7 @@ soon after a release: the manifest lists every record updated after the release 
 fido's converter also downloads each record's reference files to checksum them; this script
 stops it, since identification never reads them, and contacts only The National Archives.
 
-PRONOM is under the Open Government Licence v3.0 (`src/dd_inventory/pronom/LICENCE.md`).
+PRONOM is under the Open Government Licence v3.0 (`src/dd_format_id/pronom/LICENCE.md`).
 """
 
 from __future__ import annotations
@@ -47,14 +47,14 @@ from xml.etree import ElementTree
 
 from fido import prepare
 
-OUT = Path(__file__).resolve().parents[1] / "src" / "dd_inventory" / "pronom"
+OUT = Path(__file__).resolve().parents[1] / "src" / "dd_format_id" / "pronom"
 DROID_URL = "https://cdn.nationalarchives.gov.uk/documents/DROID_SignatureFile_V{version}.xml"
 RECORD_URL = "https://www.nationalarchives.gov.uk/pronom/{puid}.xml"
 CONTAINER_URL = (
     "https://pronom.nationalarchives.gov.uk/container-signatures/container-signature-{date}.xml"
 )
 DROID_NS = {"d": "http://www.nationalarchives.gov.uk/pronom/SignatureFile"}
-HEADERS = {"User-Agent": "data-director-inventory pin_pronom.py"}
+HEADERS = {"User-Agent": "data-director-format-id pin_pronom.py"}
 
 
 def fetch(url: str) -> bytes:

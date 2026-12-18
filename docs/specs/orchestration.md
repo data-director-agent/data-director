@@ -94,8 +94,10 @@ deferred by the Blueprint to v2.0 (Appendix G, comment 1).
    said, each a question id and one fixed option of a question asked from the project's entry
    point, never "Not sure". The conductor records them as suggestions, not answers
    ([Projects](projects.md), rule 20), and the turn goes on. The model suggests only what the
-   researcher said plainly and leaves a question it cannot settle. `suggest_setup_answers` is not
-   built yet, TODO(#908). Nothing else is offered: no MCP server, no server tool
+   researcher said plainly and leaves a question it cannot settle. It is offered once the project
+   has an entry point, and may suggest an answer to a question already answered when what the
+   researcher said since contradicts it, such as data about people after "No" to sensitive data;
+   the journey then offers to revisit the answer (#1698). Nothing else is offered: no MCP server, no server tool
    (web search, web fetch, code execution), no Agent Skills; its package depends on and imports
    nothing that could provide one: only the SDK, and `dd_subjects`, the subject classifications
    the discipline question suggests fields from (invariant 16), which is data read with the
@@ -220,7 +222,7 @@ deferred by the Blueprint to v2.0 (Appendix G, comment 1).
     (`Reply.intake_suggestions`, invariant 8) is weaker still: it is not a word at all, and marks no
     step skipped and no step done, because a wrong "No" to sensitive data would skip the
     governance steps on a guess the researcher never saw. Only the researcher's answer marks
-    steps (TODO(#908)). The conductor
+    steps. The conductor
     puts the entry point and the states into a `Message` in a project (`project_entry`,
     `project_progress`), so the input hash covers them, and the project summary carries the same
     derivation for the phase tracker. With each state it gives the word that decided it
@@ -335,8 +337,11 @@ deferred by the Blueprint to v2.0 (Appendix G, comment 1).
     tracker and the next turn are not held up, but the card still asks the entry question, with
     that entry point chosen, until the researcher confirms or changes it; until then the intake
     stays pending. A question with neither answer nor suggestion is asked with nothing chosen.
-    The suggestions and the confirmation of the entry point are not built yet, TODO(#908): today
-    a model's entry point answers the entry question, which the card shows chosen with that note
+    When a later answer in the conversation, or a fact an agent proposed, contradicts a setup
+    answer, the note says so beside the answer, and the model neither describes the data by it nor
+    says the researcher gave it as if it still held; it tells them they can revisit it on their
+    journey ([Projects](projects.md), rule 20; #1698). The confirmation of the entry point is not
+    built yet, TODO(#908): today a model's entry point answers the entry question, which the card shows chosen with that note
     but does not hold pending, and the other questions are asked with nothing chosen. A
     Blueprint reading checked the wording, the entry points and the mapping
     ([The intake against §8](intake-reading.md)).

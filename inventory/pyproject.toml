@@ -24,13 +24,11 @@ classifiers = [
   "Typing :: Typed",
 ]
 
-# No workspace member: the command runs without the contract (docs/specs/system.md). What it
-# writes is a core `FileInventory`, which the tests check against the contract's schema.
+# No member but dd-format-id, which is contract-free: the command runs without the contract
+# (docs/specs/system.md). What it writes is a core `FileInventory`, which the tests check against the contract's schema.
 dependencies = [
-  # identify.py gives fido the PRONOM signatures pinned in dd_inventory/pronom/ and takes only
-  # the extension table from fido's versions.xml. Check both still hold before allowing a newer
-  # fido, and rebuild the pin with scripts/pin_pronom.py if its converter changes.
-  "opf-fido==1.6.1",
+  # Format identification against a pinned PRONOM release, with fido (format-id/README.md).
+  "data-director-format-id>=0.1.0a0,<0.2",
   "frictionless>=5.18,<6",
   # The personal-data detector (docs/specs/personal-data.md), pattern recognisers only. Pinned
   # exactly: Presidio imports spaCy at module level even with its NoOpNlpEngine, so it installs

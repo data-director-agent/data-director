@@ -14,8 +14,9 @@ import "./JourneyMap.css";
 
 import { MapPin, Repeat } from "lucide-react";
 
-import type { Line, Station, StationState } from "../../flow/journey";
-import { ToggleButton } from "../ui/Button";
+import { type Line, type Station, type StationState, contradictionText } from "../../flow/journey";
+import type { Decision } from "../../flow/types";
+import { Button, ToggleButton } from "../ui/Button";
 
 export const STATE_WORDS: Record<StationState, string> = {
   done: "Done",
@@ -59,6 +60,7 @@ export function JourneyMap({
   selected,
   onSelect,
   waitingOnly = false,
+  onRevisit,
 }: {
   lines: Line[];
   /** The entry point the project started at, if one is recorded. */
@@ -69,6 +71,9 @@ export function JourneyMap({
   onSelect(stepId: string | null): void;
   /** Dim every stop that does not wait on the researcher. */
   waitingOnly?: boolean;
+  /** Answer a decision whose answer has been contradicted since: with the values that contradict
+   * it, or again with the answer it has. Without it, no way to revisit is offered. */
+  onRevisit?(decision: Decision, values: string[]): void;
 }) {
   return (
     <div className={waitingOnly ? "journey journey-waiting-only" : "journey"}>
@@ -121,6 +126,9 @@ export function JourneyMap({
                         {item.waiting && (
                           <span className="status status-warn journey-badge">Waiting on you</span>
                         )}
+                        {item.decision.contradicted_by && (
+                          <Revisit decision={item.decision} onRevisit={onRevisit} />
+                        )}
                       </span>
                     </li>
                   ) : (
@@ -164,5 +172,38 @@ export function JourneyMap({
         your data's description and linking it to new work for as long as it is used.
       </p>
     </div>
+  );
+}
+
+/** Beside a decision whose answer something since contradicts: what it is, and a way to take the
+ * answer it points to or keep the one given. Either is the researcher's answer, which the harness
+ * records as one; only that changes the steps the decision skips. */
+function Revisit({
+  decision,
+  onRevisit,
+}: {
+  decision: Decision;
+  onRevisit: ((decision: Decision, values: string[]) => void) | undefined;
+}) {
+  const against = decision.contradicted_by;
+  if (!against) return null;
+  const kept = decision.answer_values ?? [];
+  return (
+    <span className="journey-revisit">
+      <span className="journey-revisit-text">{contradictionText(decision)}</span>
+      {against.because && <span className="muted"> “{against.because}”</span>}
+      {onRevisit && (
+        <span className="journey-revisit-actions">
+          <Button size="small" onPress={() => onRevisit(decision, against.values)}>
+            Change my answer to {against.labels.join(", ")}
+          </Button>
+          {kept.length > 0 && (
+            <Button size="small" variant="quiet" onPress={() => onRevisit(decision, kept)}>
+              Keep {decision.answer_labels?.join(", ")}
+            </Button>
+          )}
+        </span>
+      )}
+    </span>
   );
 }

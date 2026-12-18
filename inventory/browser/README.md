@@ -72,7 +72,8 @@ $ node bundle/parity.ts ../tests/data/disclosure/direct   # or on another folder
 
 - Pyodide's runtime (`pyodide.mjs`, `pyodide.asm.mjs`, `pyodide.asm.wasm`, `python_stdlib.zip`),
   copied from the `pyodide` npm package, pinned exactly in `package.json`;
-- `wheels/`: the command's wheel, built by `uv build` from this commit, and every wheel it needs;
+- `wheels/`: the command's wheel and that of `dd-format-id`, which identifies formats, each built
+  by `uv build` from this commit, and every wheel they need;
 - `pyodide-lock.json`: a lock of those wheels alone, each with its SHA-256, which Pyodide checks
   as it installs them. The command's entry depends on every other wheel, so
   `pyodide.loadPackage("data-director-inventory")` installs the bundle (`src/scanner/runtime.ts`) and

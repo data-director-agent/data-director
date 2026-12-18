@@ -113,6 +113,15 @@
          "title": "ChosenRepository",
          "type": "object"
       },
+      "ContradictionSource": {
+         "description": "What recorded since a setup answer points to a different one.",
+         "enum": [
+            "conversation",
+            "finding"
+         ],
+         "title": "ContradictionSource",
+         "type": "string"
+      },
       "ConversationTurn": {
          "additionalProperties": false,
          "description": "One earlier turn of a conversation, as the caller presents it to the agent. An agent turn names the agent and version that produced it and the invocation it came from.",
@@ -324,6 +333,27 @@
                   "type": "string"
                },
                "type": "array"
+            },
+            "contradicted_labels": {
+               "description": "The labels of the answer that something recorded in the project since the researcher answered points to, when it differs from theirs: a model's reading of what they said, or a fact an agent proposed. Absent when nothing contradicts the answer (dd_harness.progress).",
+               "items": {
+                  "type": "string"
+               },
+               "type": [
+                  "array",
+                  "null"
+               ]
+            },
+            "contradicted_by": {
+               "anyOf": [
+                  {
+                     "$ref": "#/$defs/ContradictionSource"
+                  },
+                  {
+                     "type": "null"
+                  }
+               ],
+               "description": "What contradicts the answer: `conversation`, a model's reading of what the researcher said, or `finding`, a fact an agent proposed or a person decided. Absent with contradicted_labels."
             }
          },
          "required": [
