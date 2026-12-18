@@ -276,6 +276,28 @@ nav:
       - Model broker: /broker/CHANGELOG.md
       - Deposit broker: /deposit-broker/CHANGELOG.md
       - Inventory: /inventory/CHANGELOG.md
-      - PID resolver: /mcp-pid/CHANGELOG.md
+      - Libraries:
+          - Artefact checks: /artefact-checks/CHANGELOG.md
+          - Artefact fetch: /artefact-fetch/CHANGELOG.md
+          - Availability statements: /availability-statements/CHANGELOG.md
+          - DMP template: /dmp-template/CHANGELOG.md
+          - Data use conditions: /duo/CHANGELOG.md
+          - File formats: /formats/CHANGELOG.md
+          - Format sustainability: /format-sustainability/CHANGELOG.md
+          - Journals: /journals/CHANGELOG.md
+          - Metadata records: /metadata-records/CHANGELOG.md
+          - Registry cache: /registry-cache/CHANGELOG.md
+          - Reuse survey: /reuse-survey/CHANGELOG.md
+          - Subjects: /subjects/CHANGELOG.md
+          - Units: /units/CHANGELOG.md
+      - MCP servers:
+          - PID resolver: /mcp-pid/CHANGELOG.md
+          - Artefact checks: /mcp-artefact-checks/CHANGELOG.md
+          - DOAJ: /mcp-doaj/CHANGELOG.md
+          - FAIRsharing: /mcp-fairsharing/CHANGELOG.md
+          - Format descriptions: /mcp-fdd/CHANGELOG.md
+          - Open Policy Finder: /mcp-opf/CHANGELOG.md
+          - SPDX licences: /mcp-spdx/CHANGELOG.md
+          - Subjects: /mcp-subjects/CHANGELOG.md
       - Agents:
           - /agents/*/CHANGELOG.md
