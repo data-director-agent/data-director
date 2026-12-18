@@ -5,7 +5,8 @@ next to what it describes, and is mounted on the site at its repository path:
 
 - A `nav` entry that starts with `/` names a file by its path from the repository root, as a
   GitHub link does. It may be a glob (`/docs/specs/*.md`), which expands in order to every match
-  that the nav does not name elsewhere, each titled by its first heading.
+  that the nav does not name elsewhere, each titled by its first heading. A named `CHANGELOG.md`
+  that does not exist yet is left out, since a package's first release writes it.
 - A link inside a published document is resolved against the document's place in the
   repository. One to another published document goes to its page; one to anything else (a YAML
   file, source code, a folder without a readme) goes to the file on GitHub, and one to nothing
@@ -105,7 +106,9 @@ def _expand(entry: str, named: set[str]) -> list[str]:
     pattern = entry.lstrip("/")
     if not _is_glob(pattern):
         if not (ROOT / pattern).is_file():
-            log.warning("nav names %s, which is not in the repository", entry)
+            # A package's changelog first appears in its first release pull request.
+            if Path(pattern).name != "CHANGELOG.md":
+                log.warning("nav names %s, which is not in the repository", entry)
             return []
         return [_mount(pattern)]
     matches = sorted(p.relative_to(ROOT).as_posix() for p in ROOT.glob(pattern) if p.is_file())
@@ -130,7 +133,8 @@ def _walk(nav: list[Any], named: set[str]) -> list[Any]:
         elif isinstance(item, dict):
             ((title, value),) = item.items()
             if isinstance(value, list):
-                out.append({title: _walk(value, named)})
+                if children := _walk(value, named):
+                    out.append({title: children})
             elif isinstance(value, str) and value.startswith("/"):
                 out.extend({title: src} for src in _expand(value, named))
             else:
