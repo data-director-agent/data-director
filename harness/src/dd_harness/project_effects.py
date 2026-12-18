@@ -6,8 +6,10 @@ version, caused by the run; a draft the project refuses fails the run instead, a
 writes that outcome. A `Reply` that names the project (`new_project_title`) renames it, caused by
 the run, unless a person has given it a title; one that records an entry point
 (`new_project_entry`) records it as the model's word, caused by the run, unless the researcher has
-chosen one (docs/specs/orchestration.md, invariant 18). A project deleted while the run went takes
-no new title or entry point (invariant 24), and its draft is still recorded.
+chosen one (docs/specs/orchestration.md, invariant 18). Each of its `intake_suggestions` is recorded
+as a suggestion for the researcher to confirm, never as an answer, and one the intake cannot take
+is left out (invariant 8, #908). A project deleted while the run went takes no new title, entry
+point or suggestion (invariant 24), and its draft is still recorded.
 
 A succeeded payload of any class that carries `proposed_facts` (`ProposesFacts`) has each
 proposal recorded in the project for a person to decide, caused by the run
@@ -85,6 +87,17 @@ class _ProjectRules(Protocol):
         source: EntrySource = ...,
     ) -> bool: ...
 
+    def suggest_intake(
+        self,
+        project_id: str,
+        question_id: str,
+        answer_values: list[str],
+        *,
+        because: str | None,
+        acted_for: Principal,
+        caused_by: str,
+    ) -> bool: ...
+
     def checked_facts(self, facts: Iterable[Mapping[str, Any]]) -> list[dict[str, Any]]: ...
 
     def propose_facts(
@@ -119,26 +132,7 @@ class RunEffects:
             except ProjectError as exc:
                 return str(exc)
         elif schema_class == REPLY:
-            caused_by = envelope.invocation_id
-            # The name and the entry point passed the contract already.
-            if title := payload.get("new_project_title"):
-                with contextlib.suppress(ProjectDeletedError):
-                    self.rename(
-                        project_id,
-                        str(title),
-                        source=TITLE_BY_MODEL,
-                        acted_for=acted_for,
-                        caused_by=caused_by,
-                    )
-            if (entry := payload.get("new_project_entry")) is not None:
-                with contextlib.suppress(ProjectDeletedError):
-                    self.choose_entry(
-                        project_id,
-                        int(entry),
-                        source=ENTRY_BY_MODEL,
-                        acted_for=acted_for,
-                        caused_by=caused_by,
-                    )
+            _reply_effects(self, project_id, payload, acted_for, envelope.invocation_id)
         if proposed:
             with contextlib.suppress(ProjectDeletedError):
                 self.propose_facts(
@@ -149,3 +143,43 @@ class RunEffects:
                     caused_by=envelope.invocation_id,
                 )
         return None
+
+
+def _reply_effects(
+    rules: _ProjectRules,
+    project_id: str,
+    payload: Mapping[str, Any],
+    acted_for: Principal,
+    caused_by: str,
+) -> None:
+    """What a succeeded `Reply` does to its project: a name, an entry point and setup answers
+    suggested, each as the model's word; a project deleted meanwhile takes none."""
+    # The name and the entry point passed the contract already.
+    if title := payload.get("new_project_title"):
+        with contextlib.suppress(ProjectDeletedError):
+            rules.rename(
+                project_id,
+                str(title),
+                source=TITLE_BY_MODEL,
+                acted_for=acted_for,
+                caused_by=caused_by,
+            )
+    if (entry := payload.get("new_project_entry")) is not None:
+        with contextlib.suppress(ProjectDeletedError):
+            rules.choose_entry(
+                project_id,
+                int(entry),
+                source=ENTRY_BY_MODEL,
+                acted_for=acted_for,
+                caused_by=caused_by,
+            )
+    for suggestion in payload.get("intake_suggestions") or []:
+        with contextlib.suppress(ProjectDeletedError):
+            rules.suggest_intake(
+                project_id,
+                suggestion["intake_question_id"],
+                list(suggestion["suggested_values"]),
+                because=suggestion.get("suggested_because"),
+                acted_for=acted_for,
+                caused_by=caused_by,
+            )

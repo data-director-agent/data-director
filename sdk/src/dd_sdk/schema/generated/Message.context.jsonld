@@ -104,6 +104,12 @@
       "commitment_repository": {
          "@id": "https://w3id.org/data-director/commitment_repository"
       },
+      "contradicted_by": {
+         "@id": "https://w3id.org/data-director/contradicted_by"
+      },
+      "contradicted_labels": {
+         "@id": "https://w3id.org/data-director/contradicted_labels"
+      },
       "country": {
          "@id": "https://w3id.org/data-director/country"
       },

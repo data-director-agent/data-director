@@ -10,6 +10,7 @@ from typing import Literal
 
 from pydantic import Field
 
+from dd_sdk.contract.facts import ProjectFact
 from dd_sdk.contract.inventory import FileInventory, PersonalDataFinding
 from dd_sdk.contract.models import Derivation, Frozen, Grounded
 
@@ -56,3 +57,5 @@ class SensitivityFlags(Grounded):
     inventory_findings: list[PersonalDataFinding] | None = None
     limitations: list[str] = Field(default_factory=list)
     dropped: list[str] = Field(default_factory=list)
+    # Each flag as an undecided sensitivity fact, for a person to decide (ProposesFacts).
+    proposed_facts: list[ProjectFact] = Field(default_factory=list)

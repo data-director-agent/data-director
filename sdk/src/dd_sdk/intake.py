@@ -30,6 +30,12 @@ Each question is a single choice with fixed options and no "Something else": an 
 researcher's own words is one no step state can follow, and the researcher may always type instead.
 The question set is the same for every deployment: a profile may not change or extend it.
 
+An answer may later be contradicted by something recorded in the project: a model's reading of
+what the researcher said (an `intake_suggested` event), or a fact an agent proposed. A fact of a
+kind in `FACT_CONTRADICTS`, such as a field flagged as sensitive, points to "Yes" when the
+researcher said "No". A contradiction marks nothing: the harness shows it beside the answer and
+offers to revisit it, and only the researcher's new answer changes the skips (#1698).
+
 The Blueprint reading that checked the wording, the entry points and the steps is
 docs/specs/intake-reading.md.
 """
@@ -39,6 +45,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 
+from dd_sdk.contract.facts import FactKind
 from dd_sdk.contract.models import ChoiceOption, Question, QuestionKind
 from dd_sdk.process_flow import ENTRIES
 
@@ -171,6 +178,15 @@ INTAKE: tuple[IntakeQuestion, ...] = (
         before="repository.mandated",
     ),
 )
+
+
+# The fact kinds whose proposal or decision contradicts an answer of "No" to a question, each with
+# that question: a sensitive field or file means the data are sensitive, and a required repository
+# means one is mandated. The answer such a fact points to is "Yes" (#1698).
+FACT_CONTRADICTS: Mapping[FactKind, str] = {
+    FactKind.SENSITIVITY: "intake.sensitive",
+    FactKind.REQUIRED_REPOSITORY: "intake.repository-mandated",
+}
 
 
 # The question ids an earlier release asked and this one does not, each with the question that

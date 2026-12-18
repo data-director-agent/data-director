@@ -11,18 +11,18 @@ ethics:SensitivityContext a sh:NodeShape ;
     rdfs:comment "What the researcher has said about the dataset that bears on sensitive data: its field names, whether it involves people, and whether they intend an embargo. In a project the conductor also gives the project's inventory, whose field, file and folder names are checked as well, and whose personal data findings are carried over (#1540)." ;
     sh:closed true ;
     sh:ignoredProperties ( rdf:type ) ;
-    sh:property [ sh:class <https://w3id.org/data-director/FileInventory> ;
-            sh:description "The project's file inventory, as the researcher added it last. In a project the conductor fills it and a caller leaves it out. Absent while the project holds no inventory." ;
-            sh:maxCount 1 ;
-            sh:nodeKind sh:BlankNodeOrIRI ;
-            sh:order 6 ;
-            sh:path <https://w3id.org/data-director/project_file_inventory> ],
-        [ sh:datatype xsd:boolean ;
+    sh:property [ sh:datatype xsd:boolean ;
             sh:description "Whether the data were collected from or about people. Unknown if absent." ;
             sh:maxCount 1 ;
             sh:nodeKind sh:Literal ;
             sh:order 4 ;
             sh:path ethics:involves_people ],
+        [ sh:class <https://w3id.org/data-director/FileInventory> ;
+            sh:description "The project's file inventory, as the researcher added it last. In a project the conductor fills it and a caller leaves it out. Absent while the project holds no inventory." ;
+            sh:maxCount 1 ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+            sh:order 6 ;
+            sh:path <https://w3id.org/data-director/project_file_inventory> ],
         [ sh:datatype xsd:string ;
             sh:description "The dataset's title." ;
             sh:maxCount 1 ;
@@ -252,13 +252,6 @@ ethics:SensitivityContext a sh:NodeShape ;
             sh:nodeKind sh:BlankNodeOrIRI ;
             sh:order 6 ;
             sh:path <https://w3id.org/data-director/file_fields> ],
-        [ sh:datatype xsd:integer ;
-            sh:description "The file's size in bytes." ;
-            sh:maxCount 1 ;
-            sh:minCount 1 ;
-            sh:nodeKind sh:Literal ;
-            sh:order 1 ;
-            sh:path dcat:byteSize ],
         [ sh:datatype xsd:string ;
             sh:description "The SHA-256 digest of the file's bytes, in lowercase hex, by which the file deposited can be shown to be the file described." ;
             sh:maxCount 1 ;
@@ -272,6 +265,13 @@ ethics:SensitivityContext a sh:NodeShape ;
             sh:maxCount 1 ;
             sh:order 8 ;
             sh:path <https://w3id.org/data-director/file_role> ],
+        [ sh:datatype xsd:integer ;
+            sh:description "The file's size in bytes." ;
+            sh:maxCount 1 ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:Literal ;
+            sh:order 1 ;
+            sh:path dcat:byteSize ],
         [ sh:datatype xsd:string ;
             sh:description "The file's media type (MIME type), when it could be told." ;
             sh:maxCount 1 ;
