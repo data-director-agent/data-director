@@ -94,7 +94,7 @@ export function renderNotices({ pyodide, python, wheels, pronom }: NoticesInput)
     "## PRONOM signatures",
     "",
     `fido identifies formats with The National Archives' PRONOM signatures${pronom ? ` (${pronom})` : ""},`,
-    "which the inventory package carries under `dd_inventory/pronom/`; fido's wheel carries an",
+    "which the format identification package carries under `dd_format_id/pronom/`; fido's wheel carries an",
     "older release under `fido/conf/`.",
     "",
     `${OGL_STATEMENT} <${OGL_URL}>`,

@@ -15,7 +15,7 @@ from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path, PurePosixPath
 from typing import Any, Literal
 
-from dd_artefact_checks.walk import Folder, extension, read_folder
+from dd_artefact_checks.walk import Folder, extension
 
 type Status = Literal["met", "not_met", "not_applicable"]
 type Evidence = dict[str, Any]
@@ -46,8 +46,10 @@ ENVIRONMENT_DIRECTORIES = frozenset({".devcontainer", "binder", ".binder"})
 # Formats that need proprietary software to read, by extension, whatever their content.
 PROPRIETARY_EXTENSIONS = frozenset(
     {"doc", "docx", "xls", "xlsx", "xlsm", "ppt", "pptx", "sav", "zsav", "dta", "sas7bdat",
-     "mat", "mdb", "accdb", "pdf", "mlx", "opju", "opj", "pzfx", "jmp"}
+     "mat", "mdb", "accdb", "mlx", "opju", "opj", "pzfx", "jmp"}
 )  # fmt: skip
+# Open formats that are not text, by extension, whatever their first bytes hold.
+BINARY_EXTENSIONS = frozenset({"pdf"})
 
 SPDX_TAG = re.compile(r"SPDX-License-Identifier:\s*([A-Za-z0-9.+\-() ]+?)\s*(?:\*/|-->|$)", re.M)
 # A string literal that starts with a path on one person's computer.
@@ -66,32 +68,14 @@ LIMITATIONS = (
 )
 
 
-def check_folder(root: Path) -> dict[str, Any]:
-    """The report on the folder at `root`: what it holds, each check's answer and the limits."""
-    if not root.is_dir():
-        raise NotADirectoryError(root)
-    folder = read_folder(root)
-    return {
-        "tool": f"dd-artefact-checks {_version()}",
-        "folder": root.resolve().name,
-        "files": {
-            "total": len(folder.files),
-            "code": len(folder.code()),
-            "notebooks": len(folder.notebooks()),
-        },
-        "checks": [check(folder) for check in CHECKS],
-        "limitations": [*folder.skipped, *LIMITATIONS],
-    }
-
-
-def _version() -> str:
+def version_of_tool() -> str:
     try:
         return version("data-director-artefact-checks")
     except PackageNotFoundError:  # run from a copy of the source
         return "unknown"
 
 
-def _result(check: str, status: Status, evidence: Iterable[Evidence] = ()) -> dict[str, Any]:
+def result(check: str, status: Status, evidence: Iterable[Evidence] = ()) -> dict[str, Any]:
     return {"check": check, "status": status, "evidence": list(evidence)}
 
 
@@ -100,7 +84,7 @@ def _named(paths: Iterable[PurePosixPath], patterns: tuple[str, ...]) -> list[Ev
 
 
 def _present(check: str, evidence: list[Evidence]) -> dict[str, Any]:
-    return _result(check, "met" if evidence else "not_met", evidence)
+    return result(check, "met" if evidence else "not_met", evidence)
 
 
 def _text(path: Path) -> str | None:
@@ -137,7 +121,7 @@ def citation(folder: Folder) -> dict[str, Any]:
 
 def _needs_code(check: str, folder: Folder, rule: Callable[[], list[Evidence]]) -> dict[str, Any]:
     if not folder.code() and not folder.notebooks():
-        return _result(check, "not_applicable")
+        return result(check, "not_applicable")
     return _present(check, rule())
 
 
@@ -162,30 +146,33 @@ def relative_paths(folder: Folder) -> dict[str, Any]:
     such as /home/…, /Users/… or C:\\… (TADA: relative file paths)."""
     scanned = folder.code() + folder.notebooks()
     if not scanned:
-        return _result("relative_paths", "not_applicable")
+        return result("relative_paths", "not_applicable")
     found: list[Evidence] = []
     for path in sorted(scanned):
         text = _text(folder.path(path))
         for number, line in enumerate((text or "").splitlines(), start=1):
             if ABSOLUTE_PATH.search(line):
                 found.append({"path": str(path), "line": number})
-    return _result("relative_paths", "not_met" if found else "met", found)
+    return result("relative_paths", "not_met" if found else "met", found)
 
 
 def text_formats(folder: Folder) -> dict[str, Any]:
     """Every file readable as text, in no format that needs proprietary software (TADA: files
     can be opened in a text editor; UKRI: non-proprietary formats where possible)."""
     if not folder.files:
-        return _result("text_formats", "not_applicable")
+        return result("text_formats", "not_applicable")
     found: list[Evidence] = []
     for path in folder.files:
         if extension(path) in PROPRIETARY_EXTENSIONS:
             found.append({"path": str(path), "reason": "proprietary_format"})
             continue
+        if extension(path) in BINARY_EXTENSIONS:
+            found.append({"path": str(path), "reason": "binary"})
+            continue
         with folder.path(path).open("rb") as stream:
             if b"\0" in stream.read(SNIFF_BYTES):
                 found.append({"path": str(path), "reason": "binary"})
-    return _result("text_formats", "not_met" if found else "met", found)
+    return result("text_formats", "not_met" if found else "met", found)
 
 
-CHECKS = (readme, licence, citation, dependencies, environment, relative_paths, text_formats)
+CODE_CHECKS = (readme, licence, citation, dependencies, environment, relative_paths, text_formats)

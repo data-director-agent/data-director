@@ -17,13 +17,21 @@ The checks are:
 - a dependency file;
 - a described environment;
 - relative file paths in code;
-- files readable as text.
+- files readable as text;
+- a data dictionary for each table;
+- well-formed tables (Frictionless validation, one missing-value marker per column);
+- units, as UCUM codes, for numeric columns;
+- open formats, identified from each file's content against PRONOM.
+
+The last four are the data checks of `dd-artefact-checks`, which this server installs with its
+`data` extra.
 
 Each check is `met`, `not_met` or `not_applicable`, with the files (and, for code, line numbers) it
 rests on. A report never quotes a file's content.
 
 It is framework-neutral ([System](../docs/specs/system.md)): it imports nothing of the Data
-Director but those two contract-free libraries, so it can be published on its own.
+Director but those two contract-free libraries (and, through the extra, the contract-free
+libraries the data checks use), so it can be published on its own.
 
 ## Installing it
 
@@ -93,7 +101,10 @@ Each tool answers `structuredContent` of the form `{"records": [...]}`, valid ag
 one. It carries:
 
 - `source`, `fetch_outcome` and `fetch_detail`;
-- the checker's `tool`, `files` (counts), `checks` and `limitations`.
+- the checker's `tool`, `files` (counts, tables among them), `checks` and `limitations`;
+- `formats`: each file but code with its PRONOM identifier and name, how it was identified, and
+  whether its format is open and structured (`null` where the checks do not judge it), so that a
+  client can rate the data, such as by 5-star open data.
 
 Records hold no integers: counts and line numbers are text.
 

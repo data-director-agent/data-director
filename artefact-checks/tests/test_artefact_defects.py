@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from dd_artefact_checks import check_folder
-from dd_artefact_checks.defects import DEFECTS, seed
+from dd_artefact_checks.defects import DEFECTS, OVERLAPS, seed
 
 
 @pytest.fixture
@@ -21,7 +21,8 @@ def good(tmp_path: Path) -> Path:
         "requirements.txt": "pandas==2.2.0\n",
         "uv.lock": "version = 1\n",
         "src/run.py": "import csv\n\nopen('data/table.csv')\n",
-        "data/table.csv": "a,b\n1,2\n",
+        "data/table.csv": "site,mass (kg)\nA,2.5\nB,3.1\n",
+        "data/codebook.md": "site: where the sample was taken\nmass: dry mass\n",
     }
     for name, text in files.items():
         (root / name).parent.mkdir(parents=True, exist_ok=True)
@@ -39,19 +40,20 @@ def test_the_good_folder_meets_every_check(good: Path) -> None:
 
 @pytest.mark.parametrize("defect", sorted(DEFECTS))
 def test_a_seeded_defect_breaks_exactly_its_check(defect: str, good: Path, tmp_path: Path) -> None:
-    target, _ = DEFECTS[defect]
+    targets = {DEFECTS[defect][0], *OVERLAPS.get(defect, ())}
     before = statuses(good)
     after = statuses(seed(good, defect, tmp_path / defect))
-    assert after[target] == "not_met"
-    assert {k: v for k, v in after.items() if k != target} == {
-        k: v for k, v in before.items() if k != target
+    assert {after[t] for t in targets} == {"not_met"}
+    assert {k: v for k, v in after.items() if k not in targets} == {
+        k: v for k, v in before.items() if k not in targets
     }
 
 
 def test_every_check_has_a_defect() -> None:
     from dd_artefact_checks import CHECKS
 
-    assert {check.__name__ for check in CHECKS} == {target for target, _ in DEFECTS.values()}
+    targets = {target for target, _ in DEFECTS.values()}.union(*OVERLAPS.values())
+    assert {check.__name__ for check in CHECKS} == targets
 
 
 def test_an_unknown_defect_is_refused(good: Path, tmp_path: Path) -> None:

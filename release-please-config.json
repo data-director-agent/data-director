@@ -290,6 +290,13 @@
         }
       ]
     },
+    "format-id": {
+      "component": "format-id",
+      "release-type": "python",
+      "exclude-paths": [
+        "format-id/tests"
+      ]
+    },
     "units": {
       "component": "units",
       "release-type": "python",

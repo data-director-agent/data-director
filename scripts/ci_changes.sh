@@ -126,6 +126,7 @@ while IFS= read -r f; do
   # runtimes describe is checked again (inventory/browser/README.md). Independent of the rules above.
   case "$f" in
     .github/* | scripts/ci_changes.sh | uv.lock | inventory/src/* | inventory/pyproject.toml \
+      | format-id/src/* | format-id/pyproject.toml \
       | inventory/tests/data/mixed/* | inventory/browser/bundle/* | inventory/browser/package.json \
       | inventory/browser/package-lock.json | inventory/browser/src/scanner/* | inventory/browser/e2e/* \
       | inventory/browser/playwright.config.ts)

@@ -8,7 +8,7 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
-from dd_artefact_checks.checks import check_folder
+from dd_artefact_checks.report import check_folder
 
 
 def main(argv: Sequence[str] | None = None) -> int:
