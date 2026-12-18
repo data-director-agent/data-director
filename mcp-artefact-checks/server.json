@@ -1,0 +1,51 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.data-director-agent/mcp-artefact-checks",
+  "title": "Artefact reuse checks",
+  "description": "Checks a published code or data artefact for the basics of reuse: README, licence, dependencies",
+  "version": "0.1.0-alpha.0",
+  "websiteUrl": "https://github.com/data-director-agent/data-director/tree/main/mcp-artefact-checks#readme",
+  "repository": {
+    "url": "https://github.com/data-director-agent/data-director",
+    "source": "github",
+    "id": "1318447814",
+    "subfolder": "mcp-artefact-checks"
+  },
+  "packages": [
+    {
+      "registryType": "pypi",
+      "registryBaseUrl": "https://pypi.org",
+      "identifier": "data-director-mcp-artefact-checks",
+      "version": "0.1.0-alpha.0",
+      "runtimeHint": "uvx",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "stdio"
+        },
+        {
+          "type": "named",
+          "name": "--local",
+          "description": "Also offer check_folder, which checks a folder on this computer",
+          "isRequired": false
+        }
+      ],
+      "environmentVariables": [
+        {
+          "name": "DD_ARTEFACT_CHECKS_MAX_BYTES",
+          "description": "The most an artefact may hold, in bytes (default 50 MiB)",
+          "format": "string",
+          "isSecret": true
+        },
+        {
+          "name": "DD_REGISTRY_CONTACT",
+          "description": "An operators' contact address sent to the registry in the User-Agent as mailto:, never a person's own",
+          "format": "string"
+        }
+      ]
+    }
+  ]
+}

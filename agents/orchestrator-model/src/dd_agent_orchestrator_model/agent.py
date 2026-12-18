@@ -99,6 +99,7 @@ from dd_agent_orchestrator_model.own_tools import (
     unexplained,
 )
 from dd_agent_orchestrator_model.prompt import SYSTEM_PROMPT
+from dd_agent_orchestrator_model.suggesting import SUGGEST_TOOL, suggest_tool, suggested
 from dd_agent_orchestrator_model.title import titled
 from dd_sdk.agent import (
     AgentResult,
@@ -113,6 +114,7 @@ from dd_sdk.contract.classes import ClassSchema
 from dd_sdk.contract.models import (
     Derivation,
     GroundingMode,
+    IntakeSuggestion,
     InvocationRequest,
     Message,
     OpenInput,
@@ -199,6 +201,7 @@ class _Turns:
     may_name: bool
     may_enter: bool
     calls: ModelCallLog
+    message: Message
     delegated: list[Delegated] = field(default_factory=list)
     attempts: int = 0
     input_tokens: int = 0
@@ -207,6 +210,7 @@ class _Turns:
     name: str | None = None
     entry_point: int | None = None
     description: ProjectFact | None = None
+    suggestions: list[IntakeSuggestion] = field(default_factory=list)
     said: str = ""
 
     def answer_own(self, made: Sequence[ToolCall]) -> tuple[dict[str, ToolResult], list[ToolCall]]:
@@ -239,7 +243,8 @@ class _Turns:
             answered[entering.id] = result
         self.description, proposed = described(readable, self.description)
         answered.update(proposed)
-        own = (NAME_TOOL, ENTRY_TOOL, DESCRIBE_TOOL)
+        self.suggestions = suggested(readable, self.message, self.suggestions, answered)
+        own = (NAME_TOOL, ENTRY_TOOL, DESCRIBE_TOOL, SUGGEST_TOOL)
         return answered, [c for c in readable if c.name not in own]
 
 
@@ -264,6 +269,7 @@ class ModelOrchestrator:
             "new_project_title": Derived(Derivation.MODEL),
             "new_project_entry": Derived(Derivation.MODEL),
             "proposed_facts": Derived(Derivation.MODEL),
+            "intake_suggestions": Derived(Derivation.MODEL),
         },
         settings={asking.FIELDS_OF_STUDY: asking.FIELDS_OF_STUDY_SETTING},
     )
@@ -323,6 +329,7 @@ class ModelOrchestrator:
         may_enter = in_project and message.project_entry_by_researcher is not True
         definitions += [DESCRIBE_TOOL_DEFINITION] if in_project else []
         definitions += [ENTRY_TOOL_DEFINITION] if may_enter else []
+        definitions += [t] if (t := suggest_tool(message)) is not None else []
         return _Turns(
             messages=list(conversation(message, self.history_turns, manifest)),
             definitions=definitions,
@@ -330,6 +337,7 @@ class ModelOrchestrator:
             may_name=may_name,
             may_enter=may_enter,
             calls=ModelCallLog(self.model.provider),
+            message=message,
         )
 
     def _results(self, turn: ModelReply, state: _Turns, ctx: RunContext) -> list[ToolResult] | None:
@@ -477,6 +485,7 @@ class ModelOrchestrator:
                 new_project_title=state.name,
                 new_project_entry=state.entry_point,
                 proposed_facts=[state.description] if state.description else None,
+                intake_suggestions=state.suggestions or None,
                 grounded_on=[input_ref(ctx), *(d.ref for d in delegated)],
             ),
             evidence=[

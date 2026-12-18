@@ -1,0 +1,75 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.data-director-agent/mcp-pid",
+  "title": "PID resolver",
+  "description": "Resolves DOIs, ORCID iDs, ROR IDs, ISSNs and grant numbers to small structured records",
+  "version": "0.1.0-alpha.2",
+  "websiteUrl": "https://github.com/data-director-agent/data-director/tree/main/mcp-pid#readme",
+  "repository": {
+    "url": "https://github.com/data-director-agent/data-director",
+    "source": "github",
+    "id": "1318447814",
+    "subfolder": "mcp-pid"
+  },
+  "packages": [
+    {
+      "registryType": "pypi",
+      "registryBaseUrl": "https://pypi.org",
+      "identifier": "data-director-mcp-pid",
+      "version": "0.1.0-alpha.2",
+      "runtimeHint": "uvx",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "stdio"
+        },
+        {
+          "type": "positional",
+          "valueHint": "registry",
+          "description": "The registry whose tools to serve: datacite, crossref, orcid, ror, journals or grants",
+          "isRequired": true,
+          "choices": [
+            "datacite",
+            "crossref",
+            "orcid",
+            "ror",
+            "journals",
+            "grants"
+          ],
+          "default": "datacite"
+        }
+      ],
+      "environmentVariables": [
+        {
+          "name": "DD_REGISTRY_CONTACT",
+          "description": "An operators' contact address sent to DataCite, Crossref and OpenAIRE as mailto:, never a person's own",
+          "format": "string"
+        },
+        {
+          "name": "DD_OPENAIRE_REFRESH_TOKEN",
+          "description": "An OpenAIRE refresh token, which raises the grants lookup's rate limit",
+          "format": "string",
+          "isSecret": true
+        },
+        {
+          "name": "DD_PID_CACHE_DIR",
+          "description": "A directory for the cache of the registries' answers; unset, it is kept in memory",
+          "format": "filepath"
+        },
+        {
+          "name": "DD_PID_OFFLINE",
+          "description": "1 asks no registry: answers come from the built ROR registry and the cache only",
+          "format": "string"
+        },
+        {
+          "name": "DD_PID_JOURNALS_REGISTRY",
+          "description": "The journal registry's index (journals.sqlite), built by dd-journals fetch",
+          "format": "filepath"
+        }
+      ]
+    }
+  ]
+}

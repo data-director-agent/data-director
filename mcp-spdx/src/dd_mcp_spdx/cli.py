@@ -1,4 +1,4 @@
-"""`dd-mcp-spdx serve`: run the server (README.md).
+"""`dd-mcp-spdx serve` and `dd-mcp-spdx stdio`: run the server (README.md).
 
 Settings, from the environment:
 
@@ -14,7 +14,7 @@ from collections.abc import Mapping, Sequence
 
 import uvicorn
 
-from dd_mcp_spdx.app import LOOPBACK, create_app
+from dd_mcp_spdx.app import LOOPBACK, create_app, run_stdio
 
 DEFAULT_PORT = 8312
 
@@ -31,6 +31,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     serve = sub.add_parser("serve", help="serve the SPDX licence list MCP server over HTTP")
     serve.add_argument("--host", default="127.0.0.1")
     serve.add_argument("--port", type=int, default=DEFAULT_PORT)
+    sub.add_parser("stdio", help="answer the client that started it, on stdin and stdout")
     args = parser.parse_args(argv)
-    uvicorn.run(create_app(hosts=hosts(os.environ)), host=args.host, port=args.port)
+    if args.command == "stdio":
+        run_stdio()
+    else:
+        uvicorn.run(create_app(hosts=hosts(os.environ)), host=args.host, port=args.port)
     return 0

@@ -1,4 +1,8 @@
-"""The ASGI application: the DOAJ MCP server at `/doaj/mcp`, and `/healthz`.
+"""The DOAJ MCP server over its two transports.
+
+- HTTP (`create_app`): the ASGI application, with the server at `/doaj/mcp`, and `/healthz`.
+- stdio (`run_stdio`): one connection on standard input and output, for a client that starts the
+  server itself (`uvx data-director-mcp-doaj stdio`).
 
 The server speaks MCP's streamable HTTP transport statelessly with JSON responses, through the MCP
 SDK's session manager. DNS-rebinding protection admits only the host names clients reach it by
@@ -14,9 +18,11 @@ from dataclasses import dataclass
 from functools import partial
 from typing import Any
 
+import anyio
 import mcp_types as mcp
 from anyio import to_thread
 from mcp.server import Server, ServerRequestContext
+from mcp.server.stdio import stdio_server as stdio_streams
 from mcp.server.streamable_http_manager import StreamableHTTPSessionManager
 from mcp.server.transport_security import TransportSecuritySettings
 from starlette.applications import Starlette
@@ -52,6 +58,15 @@ async def _answered(
     return await to_thread.run_sync(tools.call, request.name, arguments)
 
 
+def mcp_server(tools: Tools) -> Server[Any]:
+    """The MCP server that lists `tools` and answers their calls, whatever the transport."""
+    return Server(
+        tools.name,
+        on_list_tools=partial(_listed, tools),
+        on_call_tool=partial(_answered, tools),
+    )
+
+
 @dataclass(frozen=True)
 class _Mcp:
     """The session manager as a plain ASGI app: Starlette would treat a bound method as a view."""
@@ -66,13 +81,11 @@ def create_app(tools: Tools | None = None, hosts: Sequence[str] = LOOPBACK) -> S
     """The application serving `tools` (DOAJ's live API by default), reached under any of
     `hosts`."""
     served = tools or Tools()
-    server = Server(
-        served.name,
-        on_list_tools=partial(_listed, served),
-        on_call_tool=partial(_answered, served),
-    )
     manager = StreamableHTTPSessionManager(
-        app=server, json_response=True, stateless=True, security_settings=admitted(hosts)
+        app=mcp_server(served),
+        json_response=True,
+        stateless=True,
+        security_settings=admitted(hosts),
     )
 
     @contextlib.asynccontextmanager
@@ -89,3 +102,16 @@ def create_app(tools: Tools | None = None, hosts: Sequence[str] = LOOPBACK) -> S
         Route(mcp_path, _Mcp(manager), methods=["GET", "POST", "DELETE"]),
     ]
     return Starlette(routes=routes, lifespan=running)
+
+
+def run_stdio(tools: Tools) -> None:
+    """Serve `tools` to the client that started the server, on its standard input and output,
+    until the client closes them."""
+
+    async def connected() -> None:
+        server = mcp_server(tools)
+        options = server.create_initialization_options()
+        async with stdio_streams() as (requests, answers):
+            await server.run(requests, answers, options)
+
+    anyio.run(connected)

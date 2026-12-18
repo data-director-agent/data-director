@@ -40,6 +40,37 @@ Director's tool gateway records them by `id` and hashes them whole (`dd-json-doc
 
 Nothing. Every answer comes from the data packaged with `dd-subjects`.
 
+## Installing it
+
+<!-- mcp-name: io.github.data-director-agent/mcp-subjects -->
+
+The server is published to [PyPI](https://pypi.org/project/data-director-mcp-subjects/) as
+`data-director-mcp-subjects`, to GHCR as `ghcr.io/data-director-agent/mcp-subjects`, and in the
+[MCP Registry](https://registry.modelcontextprotocol.io) as `io.github.data-director-agent/mcp-subjects`
+([`server.json`](server.json)). An MCP client that starts the server itself runs it over stdio:
+
+```sh
+uvx data-director-mcp-subjects stdio
+docker run -i --rm ghcr.io/data-director-agent/mcp-subjects
+```
+
+```json
+{
+  "mcpServers": {
+    "subjects": {
+      "command": "uvx",
+      "args": [
+        "data-director-mcp-subjects",
+        "stdio"
+      ]
+    }
+  }
+}
+```
+
+It reaches no network: the classifications are in `dd-subjects`. Each upload carries a build provenance attestation
+(`gh attestation verify … --repo data-director-agent/data-director`).
+
 ## Running it
 
 ```sh

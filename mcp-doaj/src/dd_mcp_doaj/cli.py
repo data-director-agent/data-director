@@ -1,4 +1,4 @@
-"""`dd-mcp-doaj serve`: run the server (README.md).
+"""`dd-mcp-doaj serve` and `dd-mcp-doaj stdio`: run the server (README.md).
 
 Settings, from the environment:
 
@@ -16,7 +16,7 @@ from collections.abc import Mapping, Sequence
 
 import uvicorn
 
-from dd_mcp_doaj.app import LOOPBACK, create_app
+from dd_mcp_doaj.app import LOOPBACK, create_app, run_stdio
 from dd_mcp_doaj.journals import Doaj
 from dd_mcp_doaj.tools import Tools
 
@@ -35,8 +35,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     serve = sub.add_parser("serve", help="serve the DOAJ MCP server over HTTP")
     serve.add_argument("--host", default="127.0.0.1")
     serve.add_argument("--port", type=int, default=DEFAULT_PORT)
+    sub.add_parser("stdio", help="serve one client on standard input and output")
     args = parser.parse_args(argv)
     contact = os.environ.get("DD_REGISTRY_CONTACT", "").strip() or None
     tools = Tools(Doaj(contact=contact))
-    uvicorn.run(create_app(tools, hosts=hosts(os.environ)), host=args.host, port=args.port)
+    if args.command == "stdio":
+        run_stdio(tools)
+    else:
+        uvicorn.run(create_app(tools, hosts=hosts(os.environ)), host=args.host, port=args.port)
     return 0

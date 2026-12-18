@@ -407,6 +407,10 @@ git checkout origin/main -- uv.lock && uv lock && git add uv.lock
 
 then continue the rebase or merge. Release pull requests are re-locked by `release.yaml`.
 
+A script that declares its own dependencies (a `# /// script` block) has its own lock beside it,
+`<script>.py.lock`, which CI's `UV_LOCKED` holds it to as well. After adding such a script or
+changing its dependencies, run `uv lock --script <script>.py` and commit the lock.
+
 ## Releases
 
 [RELEASING.md](RELEASING.md) describes the versioning policy, how release-please makes a release
@@ -419,7 +423,8 @@ version, trusted publishing, an attestation and a check in CI), is in
 publish a member to a package index, name the indexes in its `pyproject.toml`
 (`[tool.data-director] publish = ["testpypi", "pypi"]`) and run
 `python3 scripts/publishing.py check`; [RELEASING.md](RELEASING.md#publishing-to-pypi-and-testpypi)
-has the set-up a maintainer does once per name.
+has the set-up a maintainer does once per name. A new MCP server also commits its
+`server.json` for the MCP Registry ([Adding an MCP server](RELEASING.md#adding-an-mcp-server)).
 
 ## Credit
 

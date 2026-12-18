@@ -41,6 +41,8 @@ dependencies = [
 
 [project.scripts]
 dd-mcp-pid = "dd_mcp_pid.cli:main"
+# The distribution's own name, so that `uvx data-director-mcp-pid stdio` starts it.
+data-director-mcp-pid = "dd_mcp_pid.cli:main"
 
 [project.urls]
 Homepage = "https://data-director-agent.github.io/data-director/"
@@ -60,3 +62,5 @@ packages = ["src/dd_mcp_pid"]
 # (docs/specs/system.md#publishing, RELEASING.md). scripts/publishing.py reads it.
 [tool.data-director]
 publish = ["testpypi", "pypi"]
+# Also an image on GHCR and an entry in the MCP Registry (scripts/mcp_registry.py).
+mcp-registry = true

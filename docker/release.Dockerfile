@@ -17,7 +17,7 @@
 
 # --- The shell ----------------------------------------------------------------------------------
 
-FROM node:22-bookworm-slim@sha256:e9f565d32859f0cbfb52125eafe8be39390f24dac302dc3cdf566e8ba3ab21ee AS web
+FROM node:22-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb AS web
 WORKDIR /src
 # What the shell's build reads: the app's front end, the libraries it links and the app's config.
 COPY sdk/browser sdk/browser
@@ -64,7 +64,7 @@ RUN --mount=type=cache,target=/root/.cache/dd-sources \
 # --- The image ----------------------------------------------------------------------------------
 
 # The Python the uv image is built on, so the virtual environment's interpreter is at the same path.
-FROM python:3.14.10-slim-bookworm@sha256:3fe1a0b6c2d6b2ebb572906cdabeca75aeb558c0c17db5ffefbcf8094871c32b
+FROM python:3.14.10-slim-bookworm@sha256:e60ad028afdcdd14772a3d46decf0eaf616720f9102aeb4397a2045ff6718c3d
 
 ARG REVISION=""
 ARG VERSION=""

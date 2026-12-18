@@ -89,6 +89,26 @@ class StepReason(ResponseBody):
     """The intake question whose answer skipped the step."""
 
 
+class Contradiction(ResponseBody):
+    """What recorded since a setup answer points to a different one (#1698): a model's reading
+    of what the researcher said (`conversation`), or a fact an agent proposed or a person decided
+    (`finding`). It marks no step; only the researcher's new answer does."""
+
+    values: list[str]
+    """The option values it points to."""
+    source: Literal["conversation", "finding"]
+    at: str | MISSING = MISSING
+    """When it was recorded, where the log says."""
+    because: str | MISSING = MISSING
+    """The researcher's words, or the fact's reason, it rests on."""
+
+
+class DecisionContradiction(Contradiction):
+    """A contradiction as the journey shows it beside a decision, with its options' labels."""
+
+    labels: list[str]
+
+
 class Decision(ResponseBody):
     """One of the intake's decision points (Blueprint §8's diamonds) with its current answer."""
 
@@ -100,6 +120,8 @@ class Decision(ResponseBody):
     """Whether it is asked from the project's entry point."""
     answer_values: list[str] | None
     answer_labels: list[str] | None
+    contradicted_by: DecisionContradiction | None
+    """What recorded since points to a different answer, or null when nothing does."""
 
 
 class ProjectProgress(ResponseBody):
@@ -129,6 +151,11 @@ class IntakeQuestion(ResponseBody):
     """The question as the contract's `Question` has it."""
     answer_values: list[str] | None
     """The values of the latest answer, or null while it has none."""
+    suggested_values: list[str] | MISSING = MISSING
+    """While it has no answer, the values Data Director read in what the researcher wrote, for
+    them to confirm (#908)."""
+    contradicted_by: Contradiction | MISSING = MISSING
+    """What recorded since points to a different answer than the current one (#1698)."""
     notices: dict[str, str] | MISSING = MISSING
     """What an answer says to the researcher at once, by answer value; only for those that do."""
 

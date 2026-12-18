@@ -55,4 +55,6 @@ the plan that follow are drafted from facts the researcher confirmed rather than
 5. **A model's suggested answer skips nothing.** An orchestrator's model may suggest an answer it
    read in the researcher's words, which the card shows chosen, but only the researcher's answer
    marks the steps in the table above, so the reading of each skip is unchanged
-   ([Orchestration](orchestration.md), invariant 20; TODO(#908)).
+   ([Orchestration](orchestration.md), invariant 20). Nor does a suggestion or an agent's finding
+   that contradicts an answer: the journey offers to revisit it, and only the researcher's new
+   answer reopens the steps ([Projects](projects.md), rule 20; #1698).

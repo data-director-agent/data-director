@@ -36,6 +36,37 @@ so the registered `dd-json-document-v1` canonicalisation (`dd_sdk.evidence`) has
 
 Nothing. The descriptions are read from the local build, in memory; no lookup leaves the machine.
 
+## Installing it
+
+<!-- mcp-name: io.github.data-director-agent/mcp-fdd -->
+
+The server is published to [PyPI](https://pypi.org/project/data-director-mcp-fdd/) as
+`data-director-mcp-fdd`, to GHCR as `ghcr.io/data-director-agent/mcp-fdd`, and in the
+[MCP Registry](https://registry.modelcontextprotocol.io) as `io.github.data-director-agent/mcp-fdd`
+([`server.json`](server.json)). An MCP client that starts the server itself runs it over stdio:
+
+```sh
+uvx data-director-mcp-fdd stdio
+docker run -i --rm ghcr.io/data-director-agent/mcp-fdd
+```
+
+```json
+{
+  "mcpServers": {
+    "fdd": {
+      "command": "uvx",
+      "args": [
+        "data-director-mcp-fdd",
+        "stdio"
+      ]
+    }
+  }
+}
+```
+
+The descriptions are built on each computer, never shipped: run `uvx --from data-director-mcp-fdd dd-format-sustainability fetch` once first. Until then the server starts and each call says how to build them. The image holds no build either; mount one and set `DD_FORMAT_SUSTAINABILITY_DATA`. Each upload carries a build provenance attestation
+(`gh attestation verify … --repo data-director-agent/data-director`).
+
 ## Running it
 
 The descriptions must be built first; the server refuses to start without them.

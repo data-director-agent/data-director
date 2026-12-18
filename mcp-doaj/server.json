@@ -1,0 +1,39 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.data-director-agent/mcp-doaj",
+  "title": "DOAJ journals",
+  "description": "Reads an open access journal's licence, copyright and deposit terms from DOAJ by ISSN or title",
+  "version": "0.1.0-alpha.0",
+  "websiteUrl": "https://github.com/data-director-agent/data-director/tree/main/mcp-doaj#readme",
+  "repository": {
+    "url": "https://github.com/data-director-agent/data-director",
+    "source": "github",
+    "id": "1318447814",
+    "subfolder": "mcp-doaj"
+  },
+  "packages": [
+    {
+      "registryType": "pypi",
+      "registryBaseUrl": "https://pypi.org",
+      "identifier": "data-director-mcp-doaj",
+      "version": "0.1.0-alpha.0",
+      "runtimeHint": "uvx",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "stdio"
+        }
+      ],
+      "environmentVariables": [
+        {
+          "name": "DD_REGISTRY_CONTACT",
+          "description": "An operators' contact address sent to the registry in the User-Agent as mailto:, never a person's own",
+          "format": "string"
+        }
+      ]
+    }
+  ]
+}

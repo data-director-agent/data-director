@@ -1,4 +1,8 @@
-"""The ASGI application: the Open Policy Finder MCP server at `/opf/mcp`, and `/healthz`.
+"""The Open Policy Finder MCP server over its two transports.
+
+- HTTP (`create_app`): the ASGI application, with the server at `/opf/mcp`, and `/healthz`.
+- stdio (`run_stdio`): one connection on standard input and output, for a client that starts the
+  server itself (`uvx data-director-mcp-opf stdio`).
 
 The server speaks MCP's streamable HTTP transport statelessly with JSON responses. DNS-rebinding
 protection admits only the host names clients reach it by (loopback, and any the deployment adds).
@@ -11,9 +15,11 @@ import contextlib
 from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
 from typing import Any
 
+import anyio
 import anyio.to_thread
 import mcp_types as types
 from mcp.server import Server, ServerRequestContext, streamable_http_manager, transport_security
+from mcp.server.stdio import stdio_server
 from starlette import applications, requests, responses, routing
 from starlette.types import Receive, Scope, Send
 
@@ -33,12 +39,8 @@ class _Relay:
         return await self._target(scope, receive, send)
 
 
-def create_app(
-    tools: Tools | None = None, hosts: Sequence[str] = LOOPBACK
-) -> applications.Starlette:
-    """The application serving `tools` (without an API key by default, so each call says one is
-    needed), reached under any of `hosts`."""
-    served = tools or Tools()
+def mcp_server(served: Tools) -> Server[Any]:
+    """The MCP server that lists `served` and answers their calls, whatever the transport."""
 
     async def listing(
         _ctx: ServerRequestContext[Any, Any], _params: types.PaginatedRequestParams | None
@@ -52,13 +54,22 @@ def create_app(
             served.call, params.name, dict(params.arguments or {})
         )
 
+    return Server(served.name, on_list_tools=listing, on_call_tool=calling)
+
+
+def create_app(
+    tools: Tools | None = None, hosts: Sequence[str] = LOOPBACK
+) -> applications.Starlette:
+    """The application serving `tools` (without an API key by default, so each call says one is
+    needed), reached under any of `hosts`."""
+    served = tools or Tools()
     guard = transport_security.TransportSecuritySettings(
         enable_dns_rebinding_protection=True,
         allowed_hosts=[*hosts, *(f"{h}:*" for h in hosts)],
         allowed_origins=[f"http://{h}:*" for h in hosts],
     )
     sessions = streamable_http_manager.StreamableHTTPSessionManager(
-        app=Server(served.name, on_list_tools=listing, on_call_tool=calling),
+        app=mcp_server(served),
         json_response=True,
         stateless=True,
         security_settings=guard,
@@ -83,3 +94,15 @@ def create_app(
         ],
         lifespan=lifespan,
     )
+
+
+async def _over_stdio(tools: Tools) -> None:
+    """One connection on standard input and output, until the client closes it."""
+    server = mcp_server(tools)
+    async with stdio_server() as (received, sent):
+        await server.run(received, sent, server.create_initialization_options())
+
+
+def run_stdio(tools: Tools) -> None:
+    """Serve `tools` over stdio, for a client that starts the server itself."""
+    anyio.run(_over_stdio, tools)

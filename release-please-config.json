@@ -8,6 +8,58 @@
   "prerelease-type": "alpha",
   "group-pull-request-title-pattern": "chore(main): release ${branch}",
   "include-v-in-tag": true,
+  "changelog-sections": [
+    {
+      "type": "feat",
+      "section": "Features"
+    },
+    {
+      "type": "fix",
+      "section": "Bug Fixes"
+    },
+    {
+      "type": "perf",
+      "section": "Performance Improvements"
+    },
+    {
+      "type": "revert",
+      "section": "Reverts"
+    },
+    {
+      "type": "docs",
+      "section": "Documentation"
+    },
+    {
+      "type": "build",
+      "section": "Build System",
+      "hidden": true
+    },
+    {
+      "type": "ci",
+      "section": "Continuous Integration",
+      "hidden": true
+    },
+    {
+      "type": "chore",
+      "section": "Miscellaneous Chores",
+      "hidden": true
+    },
+    {
+      "type": "test",
+      "section": "Tests",
+      "hidden": true
+    },
+    {
+      "type": "refactor",
+      "section": "Code Refactoring",
+      "hidden": true
+    },
+    {
+      "type": "style",
+      "section": "Styles",
+      "hidden": true
+    }
+  ],
   "packages": {
     "sdk": {
       "component": "sdk",
@@ -129,6 +181,18 @@
       "release-type": "python",
       "exclude-paths": [
         "mcp-pid/tests"
+      ],
+      "extra-files": [
+        {
+          "type": "json",
+          "path": "server.json",
+          "jsonpath": "$.version"
+        },
+        {
+          "type": "json",
+          "path": "server.json",
+          "jsonpath": "$.packages[0].version"
+        }
       ]
     },
     "mcp-fairsharing": {
@@ -136,6 +200,18 @@
       "release-type": "python",
       "exclude-paths": [
         "mcp-fairsharing/tests"
+      ],
+      "extra-files": [
+        {
+          "type": "json",
+          "path": "server.json",
+          "jsonpath": "$.version"
+        },
+        {
+          "type": "json",
+          "path": "server.json",
+          "jsonpath": "$.packages[0].version"
+        }
       ]
     },
     "mcp-spdx": {
@@ -143,6 +219,18 @@
       "release-type": "python",
       "exclude-paths": [
         "mcp-spdx/tests"
+      ],
+      "extra-files": [
+        {
+          "type": "json",
+          "path": "server.json",
+          "jsonpath": "$.version"
+        },
+        {
+          "type": "json",
+          "path": "server.json",
+          "jsonpath": "$.packages[0].version"
+        }
       ]
     },
     "mcp-subjects": {
@@ -150,6 +238,18 @@
       "release-type": "python",
       "exclude-paths": [
         "mcp-subjects/tests"
+      ],
+      "extra-files": [
+        {
+          "type": "json",
+          "path": "server.json",
+          "jsonpath": "$.version"
+        },
+        {
+          "type": "json",
+          "path": "server.json",
+          "jsonpath": "$.packages[0].version"
+        }
       ]
     },
     "mcp-doaj": {
@@ -157,6 +257,18 @@
       "release-type": "python",
       "exclude-paths": [
         "mcp-doaj/tests"
+      ],
+      "extra-files": [
+        {
+          "type": "json",
+          "path": "server.json",
+          "jsonpath": "$.version"
+        },
+        {
+          "type": "json",
+          "path": "server.json",
+          "jsonpath": "$.packages[0].version"
+        }
       ]
     },
     "mcp-opf": {
@@ -164,6 +276,18 @@
       "release-type": "python",
       "exclude-paths": [
         "mcp-opf/tests"
+      ],
+      "extra-files": [
+        {
+          "type": "json",
+          "path": "server.json",
+          "jsonpath": "$.version"
+        },
+        {
+          "type": "json",
+          "path": "server.json",
+          "jsonpath": "$.packages[0].version"
+        }
       ]
     },
     "format-id": {
@@ -213,6 +337,18 @@
       "release-type": "python",
       "exclude-paths": [
         "mcp-artefact-checks/tests"
+      ],
+      "extra-files": [
+        {
+          "type": "json",
+          "path": "server.json",
+          "jsonpath": "$.version"
+        },
+        {
+          "type": "json",
+          "path": "server.json",
+          "jsonpath": "$.packages[0].version"
+        }
       ]
     },
     "registry-cache": {
@@ -269,6 +405,25 @@
       "release-type": "python",
       "exclude-paths": [
         "journals/tests"
+      ]
+    },
+    "mcp-fdd": {
+      "component": "mcp-fdd",
+      "release-type": "python",
+      "exclude-paths": [
+        "mcp-fdd/tests"
+      ],
+      "extra-files": [
+        {
+          "type": "json",
+          "path": "server.json",
+          "jsonpath": "$.version"
+        },
+        {
+          "type": "json",
+          "path": "server.json",
+          "jsonpath": "$.packages[0].version"
+        }
       ]
     }
   }

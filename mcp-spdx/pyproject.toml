@@ -25,6 +25,7 @@ classifiers = [
 # server on its own is a copy. The MCP SDK is pinned like the PID resolver's. The licence list
 # is packaged, so nothing is fetched at run time.
 dependencies = [
+  "anyio>=4",
   "mcp>=2.3,<2.4",
   "mcp-types>=2.3,<2.4",
   "starlette>=0.40",
@@ -33,6 +34,8 @@ dependencies = [
 
 [project.scripts]
 dd-mcp-spdx = "dd_mcp_spdx.cli:main"
+# The distribution's own name, so that `uvx data-director-mcp-spdx stdio` starts it.
+data-director-mcp-spdx = "dd_mcp_spdx.cli:main"
 
 [project.urls]
 Homepage = "https://data-director-agent.github.io/data-director/"
@@ -46,3 +49,10 @@ dev = ["data-director-harness[gateway]", "data-director-sdk"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/dd_mcp_spdx"]
+
+# Published to TestPyPI, then PyPI, with an image on GHCR and an entry in the MCP Registry, when
+# release-please releases it (scripts/publishing.py, scripts/mcp_registry.py,
+# docs/specs/system.md#publishing).
+[tool.data-director]
+publish = ["testpypi", "pypi"]
+mcp-registry = true

@@ -1,4 +1,8 @@
-"""The ASGI application: the SPDX MCP server at `/spdx/mcp`, and `/healthz`.
+"""The SPDX MCP server over its two transports.
+
+- HTTP (`create_app`): the ASGI application, with the server at `/spdx/mcp`, and `/healthz`.
+- stdio (`run_stdio`): one connection on standard input and output, for a client that starts the
+  server itself (`uvx data-director-mcp-spdx stdio`).
 
 The server speaks MCP's streamable HTTP transport statelessly with JSON responses, through the MCP
 SDK's session manager. DNS-rebinding protection admits only the host names clients reach it by
@@ -12,8 +16,9 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Any
 
+import anyio
 import mcp_types as types
-from mcp.server import Server, ServerRequestContext
+from mcp.server import Server, ServerRequestContext, stdio
 from mcp.server.streamable_http_manager import StreamableHTTPSessionManager
 from mcp.server.transport_security import TransportSecuritySettings
 from starlette.responses import JSONResponse, PlainTextResponse
@@ -35,9 +40,11 @@ class SpdxApp:
             allowed_hosts=[*hosts, *(f"{h}:*" for h in hosts)],
             allowed_origins=[f"http://{h}:*" for h in hosts],
         )
-        server = Server(tools.name, on_list_tools=self._list, on_call_tool=self._call)
+        self.server: Server[Any] = Server(
+            tools.name, on_list_tools=self._list, on_call_tool=self._call
+        )
         self.manager = StreamableHTTPSessionManager(
-            app=server, json_response=True, stateless=True, security_settings=security
+            app=self.server, json_response=True, stateless=True, security_settings=security
         )
 
     async def _list(
@@ -78,3 +85,15 @@ def create_app(tools: Tools | None = None, hosts: Sequence[str] = LOOPBACK) -> S
     """The application serving `tools` (the packaged release by default), reached under any of
     `hosts`."""
     return SpdxApp(tools or Tools(), hosts)
+
+
+async def serve_stdio(tools: Tools) -> None:
+    """Serve one connection on standard input and output until the client closes it."""
+    server = SpdxApp(tools, LOOPBACK).server
+    async with stdio.stdio_server() as (from_client, to_client):
+        await server.run(from_client, to_client, server.create_initialization_options())
+
+
+def run_stdio(tools: Tools | None = None) -> None:
+    """Serve `tools` (the packaged release by default) over stdio."""
+    anyio.run(serve_stdio, tools or Tools())

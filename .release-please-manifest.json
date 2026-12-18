@@ -34,5 +34,6 @@
   "formats": "0.1.0-alpha.0",
   "format-sustainability": "0.1.0-alpha.0",
   "duo": "0.1.0-alpha.0",
-  "journals": "0.1.0-alpha.1"
+  "journals": "0.1.0-alpha.1",
+  "mcp-fdd": "0.1.0-alpha.0"
 }

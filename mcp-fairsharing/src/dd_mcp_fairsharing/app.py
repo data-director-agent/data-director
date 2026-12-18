@@ -1,4 +1,9 @@
-"""The ASGI application: the FAIRsharing MCP server at `/fairsharing/mcp`, and `/healthz`.
+"""The FAIRsharing MCP server over its two transports.
+
+- HTTP (`create_app`): the ASGI application, with the server at `/fairsharing/mcp`, and
+  `/healthz`.
+- stdio (`run_stdio`): one connection on standard input and output, for a client that starts the
+  server itself (`uvx data-director-mcp-fairsharing stdio`).
 
 The server speaks MCP's streamable HTTP transport statelessly with JSON responses, through the MCP
 SDK's session manager. DNS-rebinding protection admits only the host names clients reach it by
@@ -12,9 +17,11 @@ import contextlib
 from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
 from typing import Any
 
+import anyio
 import anyio.to_thread
 import mcp_types as types
 from mcp.server import Server, ServerRequestContext
+from mcp.server import stdio as stdio_transport
 from mcp.server.streamable_http_manager import StreamableHTTPSessionManager
 from mcp.server.transport_security import TransportSecuritySettings
 from starlette.applications import Starlette
@@ -86,3 +93,14 @@ def create_app(tools: Tools, hosts: Sequence[str] = LOOPBACK) -> Starlette:
         ],
         lifespan=lifespan,
     )
+
+
+async def serve_stdio(tools: Tools) -> None:
+    """Answer one client on standard input and output until it closes them."""
+    mcp = server(tools)
+    async with stdio_transport.stdio_server() as (incoming, outgoing):
+        await mcp.run(incoming, outgoing, mcp.create_initialization_options())
+
+
+def run_stdio(tools: Tools) -> None:
+    anyio.run(serve_stdio, tools)
