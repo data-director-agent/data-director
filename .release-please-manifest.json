@@ -20,6 +20,7 @@
   "mcp-subjects": "0.1.0-alpha.0",
   "mcp-doaj": "0.1.0-alpha.0",
   "mcp-opf": "0.1.0-alpha.0",
+  "format-id": "0.1.0-alpha.0",
   "units": "0.1.0-alpha.0",
   "artefact-checks": "0.1.0-alpha.0",
   "artefact-fetch": "0.1.0-alpha.0",

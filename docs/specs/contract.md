@@ -143,8 +143,7 @@ that carries an agent's schemas is in [Transport and tracing](transport.md) and
     ([Orchestration](orchestration.md), invariant 20). A `Reply` may instead carry
     `intake_suggestions`, each an intake question id and the option values a model read in the
     researcher's words, which an agent that sets it declares model-derived and the harness
-    records as suggestions, never answers ([Projects](projects.md), rule 20). Adding it will raise
-    the contract version; it is not in the schema yet, TODO(#908).
+    records as suggestions, never answers ([Projects](projects.md), rule 20; item 40).
 24. A `Document` may carry `document_questions`, one `DocumentQuestion` for each gap the version
     leaves: an identifier unique within the document (`q-` and 16 hexadecimal digits, derived
     from the gap), the text put to the person, and a target that is one of a README section, a
@@ -271,6 +270,14 @@ that carries an agent's schemas is in [Transport and tracing](transport.md) and
     `schema_org: X`, in a project log, a blob or a request, reads as `schema:X`
     ([Metadata standards](metadata-standards.md), invariant 7; [Deposit](deposit.md), invariant
     4; #1357; `sdk/tests/test_contract.py`). Replacing it raised the contract version to 0.28.0.
+40. A `Reply` may carry `intake_suggestions`, each an `IntakeSuggestion`: an intake question id,
+    the option values a model read in the researcher's words and the words it rests on
+    (`suggested_because`), which the conductor records as suggestions, never answers. An
+    `IntakeAnswer` may carry `contradicted_labels` and `contradicted_by` (`ContradictionSource`:
+    `conversation` or `finding`) when something recorded since points to another answer
+    ([Projects](projects.md), rule 20; [Orchestration](orchestration.md), invariants 8 and 20;
+    #908, #1698; `sdk/tests/test_contract.py`, `harness/tests/test_intake_contradictions.py`).
+    Adding them raised the contract version to 0.29.0.
 
 ## Boundaries and contracts
 

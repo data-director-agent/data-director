@@ -44,9 +44,12 @@ classes:
     description: >-
       The payload of advisor.ethics: fields that may hold sensitive data, for a person to review,
       and the questions the researcher must answer before sharing. It flags and never decides how
-      sensitive data is treated (C2).
+      sensitive data is treated (C2). Each flag is also proposed as an undecided sensitivity fact,
+      for a person to decide how the field or file is published (docs/specs/projects.md); a
+      proposal is never a decision.
     mixins:
       - Grounded
+      - ProposesFacts
     slots:
       - schema_class
       - flags

@@ -448,16 +448,25 @@ def _answers(
 def intake_answers(decisions: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
     """The intake's answered questions beside the entry question, as `IntakeAnswer`s, from a
     project's decision points (`dd_harness.progress.decisions`): only those asked from the
-    project's entry point, so that the model is told only what still bears on its steps."""
+    project's entry point, so that the model is told only what still bears on its steps. An
+    answer something recorded since contradicts carries what it points to and why, so that the
+    model does not describe the data by the setup answer (#1698)."""
     return [
         {
             "intake_question_id": d["question_id"],
             "intake_question_prompt": d["prompt"],
             "intake_answer_labels": d["answer_labels"],
+            **_contradicted(d.get("contradicted_by")),
         }
         for d in decisions
         if d["asked"] and d["answer_labels"]
     ]
+
+
+def _contradicted(against: Mapping[str, Any] | None) -> dict[str, Any]:
+    if not against or not against.get("labels"):
+        return {}
+    return {"contradicted_labels": against["labels"], "contradicted_by": against["source"]}
 
 
 def _put(filled: dict[str, Any], facts: Mapping[str, Any]) -> None:

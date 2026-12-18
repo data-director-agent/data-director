@@ -6,8 +6,18 @@ import re
 
 import pytest
 
+from dd_sdk.contract.facts import FactKind
 from dd_sdk.contract.models import QUESTION_KEY_PATTERN, Question, QuestionKind
-from dd_sdk.intake import ENTRY, INTAKE, NO, NOT_SURE, YES, IntakeQuestion, question
+from dd_sdk.intake import (
+    ENTRY,
+    FACT_CONTRADICTS,
+    INTAKE,
+    NO,
+    NOT_SURE,
+    YES,
+    IntakeQuestion,
+    question,
+)
 from dd_sdk.process_flow import ENTRIES, OUT_OF_SCOPE, PHASES, STEPS
 
 # The steps each answer marks skipped (Blueprint §8, docs/specs/intake-reading.md). "Not sure" and
@@ -107,3 +117,14 @@ def test_each_question_is_asked_only_from_the_entry_points_that_reach_its_step()
 def test_an_unknown_question_is_refused() -> None:
     with pytest.raises(KeyError):
         question("intake.funder")
+
+
+def test_a_contradicting_fact_points_to_yes_on_a_yes_or_no_question_whose_no_skips_steps() -> None:
+    # A fact of the kind contradicts only "No", so "No" must skip something for it to matter and
+    # "Yes" must be an option for it to point to (#1698).
+    assert set(FACT_CONTRADICTS) <= set(FactKind)
+    for question_id in FACT_CONTRADICTS.values():
+        q = question(question_id)
+        values = {o.value for o in q.options}
+        assert {YES, NO} <= values
+        assert q.skips([NO])

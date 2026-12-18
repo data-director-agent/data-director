@@ -9,7 +9,10 @@ Each other answer is an `intake_answered`, and the latest answer to a question c
 
 The intake is pending while a question asked from the project's entry point is unanswered,
 complete once none is, and dismissed from an `intake_dismissed` until an answer is recorded after
-it. A turn sent while the intake is pending is not an answer and leaves it pending.
+it. A turn sent while the intake is pending is not an answer and leaves it pending, and so is
+an orchestrator's model's suggestion (`intake_suggested`, #908): the card shows it chosen for the
+researcher to confirm. An answer something recorded since contradicts (#1698) is shown with what
+contradicts it, and stands until the researcher answers again.
 """
 
 from __future__ import annotations
@@ -22,8 +25,10 @@ from dd_harness.progress import (
     ENTRY_CHOSEN,
     INTAKE_ANSWERED,
     INTAKE_DISMISSED,
+    contradictions,
     entry_chosen,
     intake_answers,
+    intake_suggestions,
 )
 from dd_harness.progress import (
     describe as describe_progress,
@@ -78,12 +83,15 @@ def describe(
     """Where the intake stands, as the app's card reads it (docs/specs/app.md, rule 25): its
     state, the id of the next question (None once none is left), every question asked from the
     project's entry point, in order, each as a core `Question` with its current answer's values
-    (None while it has none) and the notices its answers carry, keyed by answer value, and the
+    (None while it has none), a model's suggested values while it has no answer
+    (`suggested_values`), what contradicts its answer (`contradicted_by`), the notices its answers
+    carry, keyed by answer value, and the
     project's progress, whose entry point and suggested step the card names once the intake is
     complete, a step an agent in `manifest` serves where there is one."""
     events = list(events)
     entry, answers = entry_chosen(events), intake_answers(events)
     following = next_question(events)
+    suggested, doubted = intake_suggestions(events), contradictions(events)
 
     def current(q: IntakeQuestion) -> list[str] | None:
         if q.id == ENTRY:
@@ -99,6 +107,8 @@ def describe(
                 "question_id": q.id,
                 "question": q.as_question().model_dump(mode="json", exclude_none=True),
                 "answer_values": current(q),
+                **({"suggested_values": list(suggested[q.id])} if q.id in suggested else {}),
+                **({"contradicted_by": doubted[q.id]} if q.id in doubted else {}),
                 **({"notices": notices} if (notices := _notices(q)) else {}),
             }
             for q in INTAKE

@@ -13,9 +13,10 @@ from support import FIXED_TIME, check_fixture, configure_env, dist_dir, new_gove
 
 from dd_app.app import build_app
 from dd_app.governance import Governance
-from dd_app.routes.progress import ProjectIntake
+from dd_app.routes.progress import ProjectIntake, ProjectProgress
 from dd_app.step_autonomy import enabled_manifest
 from dd_harness.progress import ENTRY_CHOSEN, INTAKE_ANSWERED, INTAKE_DISMISSED
+from dd_harness.projects import ProjectStore
 from dd_harness.storage import ProjectStorage
 from dd_harness.testing import TEST_PRINCIPAL
 from dd_sdk.intake import ENTRY, NO, NOT_SURE, YES
@@ -150,3 +151,44 @@ def test_an_unknown_project_has_no_intake(client: TestClient) -> None:
     assert client.get(path(unknown)).status_code == 404
     assert client.post(path(unknown, "/dismiss"), json={}).status_code == 404
     assert client.post(path(unknown, f"/{ENTRY}"), json={"answer_values": ["1"]}).status_code == 404
+
+
+def test_an_answer_contradicted_since_is_shown_beside_it_until_answered_again(
+    client: TestClient, store: ProjectStorage, project: str
+) -> None:
+    """A model's reading of the conversation that differs from the setup answer marks nothing,
+    and the journey shows it beside the answer; the researcher's new answer clears it (#1698)."""
+    sensitive = "intake.sensitive"
+    for question_id, value in ((ENTRY, "2"), (sensitive, NO)):
+        client.post(path(project, f"/{question_id}"), json={"answer_values": [value]})
+    assert isinstance(store, ProjectStore)
+    assert store.suggest_intake(
+        project,
+        sensitive,
+        [YES],
+        because="They are health records about people.",
+        acted_for=TEST_PRINCIPAL,
+        caused_by="test",
+    )
+    body = client.get(f"/api/projects/{project}/progress").json()
+    [decision] = [d for d in body["decisions"] if d["question_id"] == sensitive]
+    assert decision["answer_values"] == [NO]
+    assert decision["contradicted_by"]["source"] == "conversation"
+    assert decision["contradicted_by"]["values"] == [YES]
+    assert any(
+        r["question_id"] == sensitive for r in body["reasons"].values() if "question_id" in r
+    )
+    for reason in body["reasons"].values():
+        reason["at"] = FIXED_TIME
+    decision["contradicted_by"]["at"] = FIXED_TIME
+    check_fixture("progress-contradicted.json", body, model=ProjectProgress)
+    [card] = [
+        q for q in client.get(path(project)).json()["questions"] if q["question_id"] == sensitive
+    ]
+    assert card["contradicted_by"]["values"] == [YES]
+
+    client.post(path(project, f"/{sensitive}"), json={"answer_values": [YES]})
+    body = client.get(f"/api/projects/{project}/progress").json()
+    [decision] = [d for d in body["decisions"] if d["question_id"] == sensitive]
+    assert decision["contradicted_by"] is None
+    assert not any(r.get("question_id") == sensitive for r in body["reasons"].values())

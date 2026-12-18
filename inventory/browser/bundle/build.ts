@@ -44,6 +44,8 @@ const PACKAGE = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const MEMBER = resolve(PACKAGE, "..");
 const CACHE = join(PACKAGE, ".cache", "wheels");
 const DISTRIBUTION = "data-director-inventory";
+// The workspace members the command depends on, each built here as a wheel of its own.
+const MEMBERS = ["data-director-format-id"];
 /**
  * Left out of the bundle, with what only they need. Presidio declares spaCy, preshed and numpy,
  * but with pattern recognisers only it imports none of them but spaCy, which does not build for
@@ -72,16 +74,17 @@ function run(command: string, args: string[]): string {
   });
 }
 
-/** The command's wheel, built from `inventory/` as it is now. */
-function buildCommand(into: string): CommandWheel {
+/** A workspace member's wheel, built from its folder as it is now: the command's, or a member
+ * it depends on, which `uv export --no-emit-workspace` leaves out of the lock. */
+function buildMember(distribution: string, into: string): CommandWheel {
   const out = mkdtempSync(join(tmpdir(), "dd-inventory-wheel-"));
-  run("uv", ["build", "--wheel", "--package", DISTRIBUTION, "--out-dir", out]);
+  run("uv", ["build", "--wheel", "--package", distribution, "--out-dir", out]);
   const file = readdirSync(out).find((f) => f.endsWith(".whl"));
   if (!file) throw new BundleError("uv build wrote no wheel");
   const data = readFileSync(join(out, file));
   writeFileSync(join(into, file), data);
   rmSync(out, { recursive: true, force: true });
-  return { name: DISTRIBUTION, version: file.split("-")[1] ?? "", file, sha256: sha256(data) };
+  return { name: distribution, version: file.split("-")[1] ?? "", file, sha256: sha256(data) };
 }
 
 /** The command's dependencies as the workspace locks them. */
@@ -158,10 +161,10 @@ function writeNotices(out: string, wheels: BundleWheel[], python: string): void 
     if (!wheel) throw new BundleError(`${w.file} could not be read`);
     return wheelLicence(w.name, w.version, wheel.metadata, wheel.paths);
   });
-  // The release the inventory package pins (dd_inventory/pronom/), which identify.py gives fido.
+  // The release dd-format-id pins (dd_format_id/pronom/), which its identify.py gives fido.
   const pronom = Object.values(read)
     .flatMap((w) => w.paths)
-    .map((p) => /^dd_inventory\/pronom\/formats-(v\d+)\.xml\.gz$/.exec(p)?.[1])
+    .map((p) => /^dd_format_id\/pronom\/formats-(v\d+)\.xml\.gz$/.exec(p)?.[1])
     .find(Boolean);
   writeFileSync(
     join(out, NOTICES),
@@ -177,9 +180,13 @@ async function main(): Promise<void> {
   const pyodideLock = JSON.parse(
     readFileSync(join(pyodideDir, "pyodide-lock.json"), "utf8"),
   ) as PyodideLock;
-  const command = buildCommand(join(out, "wheels"));
+  const command = buildMember(DISTRIBUTION, join(out, "wheels"));
+  const members = MEMBERS.map((name) => buildMember(name, join(out, "wheels")));
   const stub = buildStub(join(out, "wheels"));
-  const { wheels, lock } = resolveBundle(pyodideLock, workspacePackages(), command, [stub]);
+  const { wheels, lock } = resolveBundle(pyodideLock, workspacePackages(), command, [
+    ...members,
+    stub,
+  ]);
 
   const sizes: Record<string, { bytes: number; gzip: number }> = {};
   const record = (path: string, data: Uint8Array): void => {

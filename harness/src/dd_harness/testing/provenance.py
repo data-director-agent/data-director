@@ -60,6 +60,13 @@ def _changes(
         {"event": "intake_answered", "question_id": "q-data", "answer_values": ["yes"]},
         {"event": "intake_dismissed"},
         {
+            "event": "intake_suggested",
+            "question_id": "q-data",
+            "answer_values": ["yes"],
+            "because": "The data are about people.",
+            **by_run,
+        },
+        {
             "event": "inventory_added",
             "digest": digest("inventory"),
             "canonicalisation": "dd-input-json-v1",

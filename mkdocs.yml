@@ -214,6 +214,8 @@ nav:
           - /subjects/README.md
       - Formats library:
           - /formats/README.md
+      - Format identification library:
+          - /format-id/README.md
       - Format sustainability library:
           - /format-sustainability/README.md
       - Data use ontology library:

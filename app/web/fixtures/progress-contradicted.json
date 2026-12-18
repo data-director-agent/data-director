@@ -1,0 +1,69 @@
+{
+  "decisions": [
+    {
+      "answer_labels": null,
+      "answer_values": null,
+      "asked": true,
+      "before": "setup.dmp-create",
+      "contradicted_by": null,
+      "prompt": "Do you have a Data Management Plan for this project?",
+      "question_id": "intake.dmp"
+    },
+    {
+      "answer_labels": [
+        "No"
+      ],
+      "answer_values": [
+        "no"
+      ],
+      "asked": true,
+      "before": "governance.sensitive-data-identify",
+      "contradicted_by": {
+        "at": "2026-01-01T00:00:00Z",
+        "because": "They are health records about people.",
+        "labels": [
+          "Yes"
+        ],
+        "source": "conversation",
+        "values": [
+          "yes"
+        ]
+      },
+      "prompt": "Does the data include personal or otherwise sensitive information?",
+      "question_id": "intake.sensitive"
+    },
+    {
+      "answer_labels": null,
+      "answer_values": null,
+      "asked": true,
+      "before": "repository.mandated",
+      "contradicted_by": null,
+      "prompt": "Has a funder, journal or institution said where the data must go?",
+      "question_id": "intake.repository-mandated"
+    }
+  ],
+  "entry": 2,
+  "entry_source": "researcher",
+  "passed_over": [],
+  "reasons": {
+    "governance.sensitive-data-handle": {
+      "at": "2026-01-01T00:00:00Z",
+      "event": "intake_answered",
+      "question_id": "intake.sensitive",
+      "source": "intake",
+      "state": "skipped"
+    },
+    "governance.sensitive-data-identify": {
+      "at": "2026-01-01T00:00:00Z",
+      "event": "intake_answered",
+      "question_id": "intake.sensitive",
+      "source": "intake",
+      "state": "skipped"
+    }
+  },
+  "steps": {
+    "governance.sensitive-data-handle": "skipped",
+    "governance.sensitive-data-identify": "skipped"
+  },
+  "suggested": "governance.policies"
+}

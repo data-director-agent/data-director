@@ -23,6 +23,14 @@ question is asked from (`dd_sdk.intake`). A skip also lapses once the log shows 
 premise no longer holds: a Data Management Plan written and approved here after "No" to having one
 opens the step that reviews it (`REOPENED_BY_DOCUMENT`).
 
+An answer may since have been contradicted (#1698): an orchestrator's model read a different
+answer in what the researcher said (`intake_suggested`), or an agent proposed, or a person
+decided, a fact of a kind that points to "Yes" after "No" (`dd_sdk.intake.FACT_CONTRADICTS`), such
+as a field flagged as sensitive. A contradiction marks nothing and leaves the skips as they are:
+`decisions` gives it beside the answer, so that the journey can offer to revisit it, and the
+researcher's new answer is what reopens the steps. A suggestion for a question not yet answered is
+not a contradiction but a suggested answer (`intake_suggestions`, #908).
+
 Nothing here orders the steps or keeps a current one. The order, and the step to suggest next, are
 `dd_sdk.process_flow`'s; any step may be done, marked or reopened at any time.
 
@@ -38,7 +46,16 @@ from dataclasses import dataclass, field
 from typing import Any, Final, Literal
 
 from dd_sdk.contract.facts import FactKind
-from dd_sdk.intake import ENTRY, INTAKE, current_question, question
+from dd_sdk.intake import (
+    ENTRY,
+    FACT_CONTRADICTS,
+    INTAKE,
+    NO,
+    YES,
+    IntakeQuestion,
+    current_question,
+    question,
+)
 from dd_sdk.process_flow import (
     OUT_OF_SCOPE,
     PHASES,
@@ -55,6 +72,11 @@ ENTRY_CHOSEN: Final = "entry_chosen"
 STEP_MARKED: Final = "step_marked"
 INTAKE_ANSWERED: Final = "intake_answered"
 INTAKE_DISMISSED: Final = "intake_dismissed"
+# What an orchestrator's model read in the researcher's words: a suggestion, never an answer.
+INTAKE_SUGGESTED: Final = "intake_suggested"
+# What contradicts a setup answer: the model's reading of the conversation, or a fact.
+BY_CONVERSATION: Final = "conversation"
+BY_FINDING: Final = "finding"
 # Who recorded an entry point: the researcher, or an orchestrator's model from what they said. An
 # `entry_chosen` with no `entry_source` is the researcher's.
 ENTRY_BY_RESEARCHER: Final = "researcher"
@@ -316,18 +338,98 @@ def _answered_at(events: Iterable[Mapping[str, Any]], question_id: str) -> str |
     return answers[-1].get("at") if answers else None
 
 
+def intake_suggestions(events: Iterable[Mapping[str, Any]]) -> dict[str, tuple[str, ...]]:
+    """The values of the latest suggestion for each intake question not yet answered, as an
+    orchestrator's model read them in the researcher's words (#908). A suggestion recorded before
+    the latest answer counts for nothing."""
+    suggested: dict[str, tuple[str, ...]] = {}
+    answered: set[str] = set()
+    for e in events:
+        if e["event"] not in (INTAKE_ANSWERED, INTAKE_SUGGESTED):
+            continue
+        if (question_id := current_question(e["question_id"])) is None:
+            continue
+        if e["event"] == INTAKE_ANSWERED:
+            answered.add(question_id)
+        else:
+            suggested[question_id] = tuple(e["answer_values"])
+    return {k: v for k, v in suggested.items() if k not in answered}
+
+
+def contradictions(events: Iterable[Mapping[str, Any]]) -> dict[str, dict[str, Any]]:
+    """Each answered intake question whose answer something recorded since contradicts (#1698),
+    with what it points to: `values`, `source` ("conversation" for a model's reading of what the
+    researcher said, "finding" for a fact proposed or decided), `at` where the log says, and
+    `because`, the words or the fact's reason it rests on, where there are some. The latest
+    contradiction counts; a new answer clears it."""
+    found: dict[str, dict[str, Any]] = {}
+    answers: dict[str, tuple[str, ...]] = {}
+    for e in events:
+        if e["event"] == INTAKE_ANSWERED:
+            if (question_id := current_question(e["question_id"])) is not None:
+                answers[question_id] = tuple(e["answer_values"])
+                found.pop(question_id, None)
+            continue
+        for question_id, values, said in _contradicting(e):
+            answer = answers.get(question_id)
+            # A fact contradicts only "No": "Not sure" leaves the question open for it to settle.
+            by_fact = e["event"] != INTAKE_SUGGESTED
+            if answer is not None and answer != values and (answer == (NO,) or not by_fact):
+                found[question_id] = _contradiction(e, values, said)
+    return found
+
+
+def _contradicting(event: Mapping[str, Any]) -> list[tuple[str, tuple[str, ...], str | None]]:
+    """The answers an event points to, by question, with the words it rests on: a suggestion's
+    values, or "Yes" for a fact of a kind in `FACT_CONTRADICTS` that is not a rejection."""
+    if event["event"] == INTAKE_SUGGESTED:
+        question_id = current_question(event["question_id"])
+        if question_id is None:
+            return []
+        return [(question_id, tuple(event["answer_values"]), event.get("because"))]
+    if event["event"] not in (FACT_PROPOSED, FACT_DECIDED) or event.get("verdict") == "rejected":
+        return []
+    fact = event.get("fact") or {}
+    kind = next((k for k in FACT_CONTRADICTS if k.value == fact.get("fact_kind")), None)
+    if kind is None:
+        return []
+    return [(FACT_CONTRADICTS[kind], (YES,), fact.get("proposed_because"))]
+
+
+def _contradiction(
+    event: Mapping[str, Any], values: tuple[str, ...], said: str | None
+) -> dict[str, Any]:
+    by = BY_CONVERSATION if event["event"] == INTAKE_SUGGESTED else BY_FINDING
+    found: dict[str, Any] = {"values": list(values), "source": by}
+    if "at" in event:
+        found["at"] = event["at"]
+    if said:
+        found["because"] = said
+    return found
+
+
+def _labels(q: IntakeQuestion, values: Iterable[str] | None) -> list[str] | None:
+    if values is None:
+        return None
+    labels = {o.value: o.label for o in q.options}
+    return [labels[v] for v in values if v in labels]
+
+
 def decisions(events: Iterable[Mapping[str, Any]]) -> list[dict[str, Any]]:
     """The intake's decision points as the journey map draws them (§8's diamonds): each question
     but the entry question, in order, with the step it sits before, whether it is asked from the
-    project's entry point, and the current answer's values and labels (None while unanswered)."""
+    project's entry point, the current answer's values and labels (None while unanswered), and
+    what contradicts the answer, with the labels it points to (`contradicted_by`, None when
+    nothing does; `contradictions`)."""
     events = list(events)
     chosen, answers = entry_chosen(events), intake_answers(events)
+    doubted = contradictions(events)
     found = []
     for q in INTAKE:
         if q.id == ENTRY:
             continue
         values = answers.get(q.id)
-        labels = {o.value: o.label for o in q.options}
+        against = doubted.get(q.id)
         found.append(
             {
                 "question_id": q.id,
@@ -335,9 +437,10 @@ def decisions(events: Iterable[Mapping[str, Any]]) -> list[dict[str, Any]]:
                 "before": q.before,
                 "asked": q.asked_at(chosen),
                 "answer_values": list(values) if values is not None else None,
-                "answer_labels": [labels[v] for v in values if v in labels]
-                if values is not None
-                else None,
+                "answer_labels": _labels(q, values),
+                "contradicted_by": None
+                if against is None
+                else against | {"labels": _labels(q, against["values"])},
             }
         )
     return found

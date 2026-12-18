@@ -430,9 +430,9 @@ input, whose evidence is weak, so its items are hypotheses to test, not findings
     suggestion (`suggested_values`), and the entry question while its entry point is a model's, are asked with that answer chosen and a note that Data Director
     took it from what the researcher wrote; Next records it as the researcher's own answer, and
     Skip leaves the suggestion unrecorded as an answer. A question with neither is asked with
-    nothing chosen ([Orchestration](orchestration.md), invariant 20). The card does not yet
-    show suggestions, and a model's entry point still completes the entry question rather than
-    leaving the intake pending until it is confirmed, TODO(#908). The intake is a card
+    nothing chosen ([Orchestration](orchestration.md), invariant 20). A model's entry point still
+    completes the entry question rather than leaving the intake pending until it is confirmed,
+    TODO(#908). The intake is a card
     of the project, not a turn: no orchestrator runs for it, and the history holds none of it. Its
     answers reach the orchestrator through the project's entry point and step states. The phase
     tracker offers "Answer the setup questions again", which shows the card with the current
@@ -874,7 +874,13 @@ input, whose evidence is weak, so its items are hypotheses to test, not findings
   own word starts the turn. A key at the foot of the page, **How to read the map**, says each
   mark in words: a stop's state, optional, not in this version, suggested next, waiting on you, a
   decision point and where the project started. **Waiting on you** picks out the steps whose document awaits the
-  researcher's decision and the decision points not yet answered; the project pane shows the same count. Each card
+  researcher's decision and the decision points not yet answered or whose answer has been
+  contradicted since; the project pane shows the same count. A decision point whose answer
+  something recorded since contradicts (`contradicted_by`: what the researcher said in a
+  conversation, or an adviser's finding) says so beside the answer, with the words or reason it
+  rests on, and offers **Change my answer to …** and **Keep …**; either records the researcher's
+  answer, and the steps the old answer skipped return to "Not started" once it changes
+  ([Projects](projects.md), rule 20; #1698). Each card
   on the projects page shows the journey at a glance, linking to the map, and a **Journey map**
   link beside **Open conversations**
   (`app/web/src/flow/journey.test.ts`, `app/web/src/components/journey/JourneyPage.test.tsx`).

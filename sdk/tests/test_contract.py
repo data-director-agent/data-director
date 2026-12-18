@@ -117,6 +117,7 @@ def test_a_class_schema_is_closed_self_contained_and_says_it_is_generated() -> N
         "FactKind",
         "FileDecision",
         "GroundingRef",
+        "IntakeSuggestion",
         "LocationPrecision",
         "ProjectFact",
         "Question",

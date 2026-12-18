@@ -1,9 +1,10 @@
 """Seeded defects: a known-good folder broken in one named way, to show that a check catches it.
 
 Each defect is named for what it removes or adds, and maps to the one check it must turn to
-`not_met`. Seeding every defect into a folder that meets every check, and checking that exactly
-that check changes, tests the checks the way a study's instrument should be tested: against known
-answers (docs/specs/evaluation.md, "seeded defects").
+`not_met` (and, in `OVERLAPS`, any other check that must catch it too). Seeding every defect into
+a folder that meets every check, and checking that exactly those checks change, tests the checks
+the way a study's instrument should be tested: against known answers (docs/specs/evaluation.md,
+"seeded defects").
 """
 
 from __future__ import annotations
@@ -21,6 +22,7 @@ from dd_artefact_checks.checks import (
     LICENCE,
     README,
 )
+from dd_artefact_checks.dictionary import DICTIONARY_NAMES
 
 
 def _remove_named(folder: Path, patterns: tuple[str, ...], *, top_only: bool) -> None:
@@ -57,6 +59,28 @@ def _proprietary_file(folder: Path) -> None:
     (folder / "seeded_results.xlsx").write_bytes(b"PK\x03\x04seeded")
 
 
+def _tables(folder: Path) -> list[Path]:
+    return sorted(p for p in folder.rglob("*") if p.suffix.lower() in {".csv", ".tsv", ".tab"})
+
+
+def _malformed_table(folder: Path) -> None:
+    """A row wider than the header, in every table."""
+    for table in _tables(folder):
+        width = len(table.read_text(encoding="utf-8").splitlines()[0].split(","))
+        with table.open("a", encoding="utf-8") as stream:
+            stream.write(",".join(["1"] * (width + 1)) + "\n")
+
+
+def _no_units(folder: Path) -> None:
+    """Every unit written in a column's name taken out of it: `mass (kg)` becomes `mass`."""
+    import re
+
+    for table in _tables(folder):
+        lines = table.read_text(encoding="utf-8").splitlines(keepends=True)
+        lines[0] = re.sub(r"\s*[(\[][^)\]]*[)\]]", "", lines[0])
+        table.write_text("".join(lines), encoding="utf-8")
+
+
 DEFECTS: dict[str, tuple[str, Callable[[Path], None]]] = {
     "no_readme": ("readme", lambda f: _remove_named(f, README, top_only=True)),
     "no_licence": ("licence", _no_licence),
@@ -68,8 +92,20 @@ DEFECTS: dict[str, tuple[str, Callable[[Path], None]]] = {
     "no_environment": ("environment", _no_environment),
     "absolute_path": ("relative_paths", _absolute_path),
     "proprietary_file": ("text_formats", _proprietary_file),
+    "no_data_dictionary": (
+        "data_dictionary",
+        lambda f: _remove_named(f, DICTIONARY_NAMES, top_only=False),
+    ),
+    "malformed_table": ("tables_well_formed", _malformed_table),
+    "no_units": ("units", _no_units),
 }
 """Each defect: the check it must turn to `not_met`, and how it is applied to a folder."""
+
+OVERLAPS: dict[str, frozenset[str]] = {
+    # A proprietary format is neither text nor open, so both checks catch it.
+    "proprietary_file": frozenset({"file_formats"}),
+}
+"""The other checks a defect must turn to `not_met`, where two checks rightly catch it."""
 
 
 def seed(good: Path, defect: str, into: Path) -> Path:

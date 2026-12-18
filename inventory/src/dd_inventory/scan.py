@@ -22,7 +22,7 @@ from importlib.metadata import version
 from pathlib import Path, PurePosixPath
 from typing import Any, Final, TypedDict, Unpack
 
-from dd_inventory.identify import Identifier, default_identifier
+from dd_format_id import Identifier, default_identifier
 from dd_inventory.personal import Check, Detector, default_detector
 from dd_inventory.summaries import SummaryRules, available, summarise
 from dd_inventory.tables import TableError, is_table, table_fields

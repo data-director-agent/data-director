@@ -11,6 +11,7 @@
         ],
         "asked": true,
         "before": "setup.dmp-create",
+        "contradicted_by": null,
         "prompt": "Do you have a Data Management Plan for this project?",
         "question_id": "intake.dmp"
       },
@@ -23,6 +24,7 @@
         ],
         "asked": true,
         "before": "governance.sensitive-data-identify",
+        "contradicted_by": null,
         "prompt": "Does the data include personal or otherwise sensitive information?",
         "question_id": "intake.sensitive"
       },
@@ -35,6 +37,7 @@
         ],
         "asked": true,
         "before": "repository.mandated",
+        "contradicted_by": null,
         "prompt": "Has a funder, journal or institution said where the data must go?",
         "question_id": "intake.repository-mandated"
       }

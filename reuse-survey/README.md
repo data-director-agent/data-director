@@ -89,7 +89,7 @@ Each criterion is one of four values:
 | `links_back` | The record names the paper among its related works. | The artefact links to its manuscript (TADA) |
 | `versioned` | The record declares a version, or a relation to another version. | Versions have distinct identifiers (FAIR4RS, TADA) |
 | `fetch_outcome` | `fetched`, `unsupported`, `not_found`, `too_large`, … (`dd-artefact-fetch`), or `not_attempted` for an accession number. | |
-| `readme` … `text_formats` | Each check of [`dd-artefact-checks`](../artefact-checks/README.md) on the fetched files. | README, licence file, dependencies, environment, relative paths, open formats (TADA, SORTEE, UKRI) |
+| `readme` … `file_formats` | Each check of [`dd-artefact-checks`](../artefact-checks/README.md) on the fetched files, its data checks included. | README, licence file, dependencies, environment, relative paths, text formats, data dictionary, well-formed tables, units, open formats (TADA, SORTEE, UKRI, FAIR) |
 
 ## Measuring agreement
 
