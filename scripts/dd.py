@@ -7,6 +7,7 @@
     uv run scripts/dd.py setup     # development: ask for your settings, write them, install, build
     uv run scripts/dd.py start     # development: the agents, the app and the shell's dev server
     uv run scripts/dd.py doctor    # check everything and name the fix for each problem; changes nothing
+    uv run scripts/dd.py keys      # ask each model provider whether the keys still work (no tokens)
     uv run scripts/dd.py apply     # make the instance what deployment.yaml says (--check: only say)
     uv run scripts/dd.py edit      # edit deployment.yaml, checked before it is saved, then apply it
     uv run scripts/dd.py secret set AGENT SECRET | remove AGENT SECRET | list
@@ -17,6 +18,7 @@
 On a VM deployed with deploy/install.sh, which installs this as `data-director`:
 
     sudo data-director doctor
+    sudo data-director keys      # the agents' and the model broker's keys; root reads them
     sudo data-director secret set orchestrator-model anthropic-api-key
     sudo data-director edit      # orchestrator: model; checks it, then offers to apply it
 
@@ -49,6 +51,7 @@ from ddtool.common import DevError
 from ddtool.deployment import Place, apply
 from ddtool.doctor import doctor
 from ddtool.edit import edit
+from ddtool.keys import keys
 from ddtool.new_agent import new_agent
 from ddtool.secret import secret
 from ddtool.setup import Prompter, setup
@@ -90,6 +93,9 @@ def _parser() -> argparse.ArgumentParser:
         "--json",
         action="store_true",
         help="on a VM, print the report as one JSON document (what the admin service reads)",
+    )
+    commands.add_parser(
+        "keys", help="ask each model provider whether the keys still work; costs no tokens"
     )
     apply_cmd = commands.add_parser(
         "apply", help="make the instance what deployment.yaml says: profile, units, credentials"
@@ -167,6 +173,7 @@ COMMANDS: dict[str, Callable[[str, argparse.Namespace], int]] = {
     "apply": _apply,
     "edit": _edit,
     "doctor": _doctor,
+    "keys": lambda target, _args: keys(target),
 }
 
 
