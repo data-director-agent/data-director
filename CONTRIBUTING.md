@@ -406,6 +406,10 @@ git checkout origin/main -- uv.lock && uv lock && git add uv.lock
 
 then continue the rebase or merge. Release pull requests are re-locked by `release.yaml`.
 
+A script that declares its own dependencies (a `# /// script` block) has its own lock beside it,
+`<script>.py.lock`, which CI's `UV_LOCKED` holds it to as well. After adding such a script or
+changing its dependencies, run `uv lock --script <script>.py` and commit the lock.
+
 ## Releases
 
 [RELEASING.md](RELEASING.md) describes the versioning policy, how release-please makes a release
