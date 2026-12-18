@@ -10,9 +10,9 @@ from typing import Any
 
 import httpx
 
-from dd_agent_advisor_fairness.agent import FairAssessor
+from dd_agent_advisor_fairness.agent import DECLARED_FORMATS, FairAssessor
 from dd_agent_advisor_fairness.artefacts import SERVER, TOOL
-from dd_agent_advisor_fairness.classes import FairnessReport, PublishedRecord
+from dd_agent_advisor_fairness.classes import AssessedFrom, FairnessReport, PublishedRecord
 from dd_artefact_fetch import Client
 from dd_harness.gateway.config import ToolServer, tools_digest
 from dd_harness.testing import TEST_PRINCIPAL, make_conductor, request
@@ -24,7 +24,12 @@ from dd_sdk.evidence import DOCUMENT_CANONICALISATION
 
 DOI = "10.5281/zenodo.123"
 RECORD = "https://zenodo.org/api/records/123"
-FILES = {"README.md": b"# Data\n", "run.py": b"open('/home/someone/data.csv')\n"}
+FILES = {
+    "README.md": b"# Data\n",
+    "run.py": b"open('/home/someone/data.csv')\n",
+    "spectra.csv": b"leaf,wavelength (nm),reflectance\nA,400,0.1\nB,410,0.2\n",
+    "codebook.md": b"leaf: the leaf sampled\n",
+}
 
 
 def md5(data: bytes) -> str:
@@ -134,3 +139,22 @@ def test_a_host_that_fails_leaves_the_files_unchecked(tmp_path: Path) -> None:
 def test_a_record_without_an_identifier_is_not_looked_up(tmp_path: Path) -> None:
     payload = run(tmp_path, None).payload_as(FairnessReport)
     assert payload.artefact_fetch_outcome is None and payload.artefact_checks == []
+
+
+def test_the_files_decide_the_open_format_and_the_stars(tmp_path: Path) -> None:
+    payload = run(tmp_path).payload_as(FairnessReport)
+    checks = {c.check: c for c in payload.checks}
+    assert checks["open-format"].met
+    assert checks["open-format"].assessed_from == AssessedFrom.files
+    assert checks["data-dictionary"].met
+    assert checks["data-dictionary"].assessed_from == AssessedFrom.files
+    assert "tables-well-formed" in checks
+    assert payload.open_data_stars_from == AssessedFrom.files
+
+
+def test_without_files_the_declared_formats_decide_and_it_is_said(tmp_path: Path) -> None:
+    payload = run(tmp_path, granted=False).payload_as(FairnessReport)
+    checks = {c.check for c in payload.checks}
+    assert not checks & {"data-dictionary", "tables-well-formed", "units-given"}
+    assert payload.open_data_stars_from == AssessedFrom.given
+    assert DECLARED_FORMATS in payload.limitations

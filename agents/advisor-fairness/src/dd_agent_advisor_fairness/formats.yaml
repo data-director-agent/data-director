@@ -1,0 +1,34 @@
+# advisor.fairness's one table of declared formats, by media type: whether each is open (its
+# specification is published and it can be read without proprietary software) and structured
+# (machine-readable data, such as a table or an array, not a document or an image). The open
+# format check (I1) and the 2-star and 3-star open data rating read it when a record's files were
+# not inspected; when they were, the formats identified in the files decide instead, from the
+# artefact checks' own table by PRONOM identifier (artefact-checks/src/dd_artefact_checks/
+# openness.json), which a test keeps in step with this one. A media type not listed is not judged.
+- {media_type: text/csv, open: true, structured: true}
+- {media_type: text/tab-separated-values, open: true, structured: true}
+- {media_type: application/json, open: true, structured: true}
+- {media_type: application/ld+json, open: true, structured: true}
+- {media_type: application/xml, open: true, structured: true}
+- {media_type: text/xml, open: true, structured: true}
+- {media_type: application/netcdf, open: true, structured: true}
+- {media_type: application/x-netcdf, open: true, structured: true}
+- {media_type: application/x-hdf5, open: true, structured: true}
+- {media_type: application/vnd.apache.parquet, open: true, structured: true}
+- {media_type: vnd.apache.arrow.file, open: true, structured: true}
+- {media_type: application/vnd.oasis.opendocument.spreadsheet, open: true, structured: true}
+- {media_type: application/geo+json, open: true, structured: true}
+- {media_type: application/geopackage+sqlite3, open: true, structured: true}
+- {media_type: application/fits, open: true, structured: true}
+- {media_type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, open: false, structured: true}
+- {media_type: application/vnd.ms-excel, open: false, structured: true}
+- {media_type: application/pdf, open: true, structured: false}
+- {media_type: text/plain, open: true, structured: false}
+- {media_type: text/markdown, open: true, structured: false}
+- {media_type: text/html, open: true, structured: false}
+- {media_type: application/vnd.oasis.opendocument.text, open: true, structured: false}
+- {media_type: image/png, open: true, structured: false}
+- {media_type: image/tiff, open: true, structured: false}
+- {media_type: image/jpeg, open: true, structured: false}
+- {media_type: application/msword, open: false, structured: false}
+- {media_type: application/vnd.openxmlformats-officedocument.wordprocessingml.document, open: false, structured: false}

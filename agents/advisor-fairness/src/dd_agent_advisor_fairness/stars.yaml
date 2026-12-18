@@ -1,7 +1,10 @@
 # advisor.fairness's 5-star open data rating: Tim Berners-Lee's scheme (https://5stardata.info/,
 # 2010, credited in the README). It rates how open a dataset is, not how FAIR. The stars are
 # cumulative: a record has n stars when it meets every star up to n. Each star needs either
-# checks of the rule table (`checks.yaml`) met, or at least one declared media type in `formats`.
+# checks of the rule table (`checks.yaml`) met, or `formats`: `structured`, at least one format of
+# structured data, or `open`, at least one format of structured data that is also open. The
+# formats are those identified in the record's files where they were checked, and otherwise the
+# media types its metadata declare, judged by `formats.yaml` (`formats.py`).
 # `needs` is said for the first star not met.
 - star: 1
   needs: Publish the data on the web under an open licence.
@@ -10,32 +13,10 @@
   needs: >-
     Provide the data as machine-readable structured data, such as a spreadsheet or CSV, rather
     than a scan or an image of a table.
-  formats:
-    - text/csv
-    - text/tab-separated-values
-    - application/json
-    - application/ld+json
-    - application/xml
-    - text/xml
-    - application/x-netcdf
-    - application/x-hdf5
-    - application/vnd.apache.parquet
-    - application/vnd.oasis.opendocument.spreadsheet
-    - application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
-    - application/vnd.ms-excel
+  formats: structured
 - star: 3
   needs: Provide the data in a non-proprietary format, such as CSV alongside a spreadsheet.
-  formats:
-    - text/csv
-    - text/tab-separated-values
-    - application/json
-    - application/ld+json
-    - application/xml
-    - text/xml
-    - application/x-netcdf
-    - application/x-hdf5
-    - application/vnd.apache.parquet
-    - application/vnd.oasis.opendocument.spreadsheet
+  formats: open
 - star: 4
   needs: Give the dataset a persistent identifier, such as a DOI, so that others can point to it.
   checks: [identifier-is-doi]

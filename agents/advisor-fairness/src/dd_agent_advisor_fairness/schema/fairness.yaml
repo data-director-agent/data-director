@@ -78,6 +78,7 @@ classes:
       - licence_outcome
       - format_descriptions
       - open_data_stars
+      - open_data_stars_from
       - next_star_needs
       - limitations
 
@@ -215,8 +216,9 @@ slots:
   assessed_from:
     description: >-
       For a published record, what the check was made on: registered, the record the DOI's
-      registration agency holds, or given, the metadata the researcher gave, where the identifier
-      was not resolved or the agency does not give the field. Absent for a draft.
+      registration agency holds; given, the metadata the researcher gave, where the identifier
+      was not resolved or the agency does not give the field; or files, the record's files as
+      the artefact checks server checked them. Absent for a draft.
     range: AssessedFrom
   registry_outcome:
     description: >-
@@ -268,6 +270,12 @@ slots:
       The 5-star open data rating (5stardata.info), from 0 to 5: each star up to the first the
       record does not meet. A rating of openness, not of FAIRness.
     range: integer
+  open_data_stars_from:
+    description: >-
+      What the format stars (2 and 3) were rated on: files, the formats identified in the record's
+      files from their content, or, where the files were not checked, the media types declared in
+      the registered or given metadata. Absent for a draft.
+    range: AssessedFrom
   next_star_needs:
     description: What the next star needs, from the rating's table. Absent at five stars.
   principle_group:
@@ -300,6 +308,8 @@ enums:
         description: The record the DOI's registration agency holds.
       given:
         description: The metadata the researcher gave.
+      files:
+        description: The record's files, as the artefact checks server checked them.
 
   ArtefactStatus:
     permissible_values:

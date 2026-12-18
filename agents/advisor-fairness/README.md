@@ -70,10 +70,12 @@ with the previous assessment, rather than the approved version, is TODO(#1417).
 
 ## What it does
 
-It applies the twelve rules in `src/dd_agent_advisor_fairness/checks.yaml` to its input, or to a
-published DOI's registered record ([below](#the-registered-record)) (`rules.py`): for example, whether the identifier is a DOI (F1), keywords are given (F2), at least
-one format is open (I1), related identifiers are given (I3), there is a licence (R1.1) and every
-creator has an identifier (R1.2). Whether a check is met is always decided by these rules, and so
+It applies the rules in `src/dd_agent_advisor_fairness/checks.yaml` to its input, or to a
+published DOI's registered record ([below](#the-registered-record)) (`rules.py`): for example, whether the identifier is a DOI (F1), keywords are given (F2), the
+formats are open (I1), related identifiers are given (I3), there is a licence (R1.1) and every
+creator has an identifier (R1.2). Three more are checks of a published record's files, made only
+where the files were checked ([below](#the-records-files)): a data dictionary (R1), well-formed
+tables (R1.3) and units (I2). Whether a check is met is always decided by these rules, and so
 are the order, the tallies and the next steps (`feedback.py`).
 
 The recommendation for each check to act on comes from a writer (`write.py`):
@@ -119,8 +121,13 @@ tool gateway (`openness.py`). Both servers read a local copy, so nothing leaves 
 - **Formats** ([`mcp-fdd`](../../mcp-fdd/README.md), `fdd.find_format_descriptions`): the Library
   of Congress's sustainability description of each declared media type, listed in
   `format_descriptions` and cited (`tool:fdd/<fdd_id>`). The descriptions are prose, not a verdict
-  on whether a format is open, so they decide no check: `open-format` stays on the rule table's
-  list.
+  on whether a format is open, so they decide no check.
+
+Whether a format is open and structured comes from one table, `formats.yaml`, by media type
+(`formats.py`), which both `open-format` and the 2-star and 3-star rating read, so they cannot
+disagree: PDF, PNG and plain text are open but not structured; Excel is structured but not open.
+Where the record's files were checked, the formats identified in them decide instead
+([below](#the-records-files)).
 
 To grant them, list the servers in the deployment's tool configuration and grant `spdx` and `fdd`
 to `advisor.fairness` in the institutional profile (`tool_servers`).
@@ -129,8 +136,11 @@ to `advisor.fairness` in the institutional profile (`tool_servers`).
 
 The report rates the data on Tim Berners-Lee's [5-star open data](https://5stardata.info/) scheme
 (`stars.py`, `stars.yaml`), by rule: one star for an open licence (`licence-open`), two for a
-machine-readable structured format, three for one that is also non-proprietary, four for a DOI
-(`identifier-is-doi`) and five for links to other outputs (`related-identifiers-present`). The
+machine-readable structured format, three for one that is also non-proprietary (such as CSV
+alongside a spreadsheet), four for a DOI (`identifier-is-doi`) and five for links to other
+outputs (`related-identifiers-present`). The formats are those identified in the record's files
+where they were checked, and otherwise those its metadata declare; `open_data_stars_from` says
+which (`files`, or `registered` or `given` for the declared formats). The
 stars are cumulative: a record has as many as it meets in a row from the first, and
 `next_star_needs` says what the next one needs. A draft's rating stops at the fourth star, whose
 DOI the repository supplies at deposit. It rates how open the data are, not how FAIR.
@@ -178,8 +188,21 @@ described environment, relative file paths and files readable as text.
   - `not_found`, `too_large` or `unavailable`.
 - A limitation says the same in words.
 
-These checks are of presence only, and are kept apart from the FAIR checks and their tallies. The
-report cites the tool's record (`tool:artefact-checks/<identifier>`) as well as its input. A draft
+These checks are of presence only, and are kept apart from the FAIR checks and their tallies.
+
+Where the server has its data checks, the files also decide four FAIR checks, each marked
+`assessed_from: files` (#1684):
+
+- `open-format` (I1): at least one file is in an open format and none in a proprietary one, as
+  identified from the files' content against PRONOM, not the media types declared. The 2-star and
+  3-star rating reads the same formats.
+- `data-dictionary` (R1), `tables-well-formed` (R1.3) and `units-given` (I2): the server's
+  `data_dictionary`, `tables_well_formed` and `units` checks. Each is assessed, and counted in the
+  tallies, only where the files were checked and it applies to them, such as a data dictionary
+  where there are tables.
+
+Where the files were not checked, these three are left out, `open-format` and the stars rest on
+the declared formats, and a limitation says so. The report cites the tool's record (`tool:artefact-checks/<identifier>`) as well as its input. A draft
 has no DOI yet, so its files are not checked.
 
 Its grounding mode is `retrieval`: it records reading its input as a retrieval, and the gateway

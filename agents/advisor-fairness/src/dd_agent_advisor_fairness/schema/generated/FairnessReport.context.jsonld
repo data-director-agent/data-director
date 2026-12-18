@@ -101,6 +101,9 @@
       "open_data_stars": {
          "@id": "https://w3id.org/data-director/agents/fairness/open_data_stars"
       },
+      "open_data_stars_from": {
+         "@id": "https://w3id.org/data-director/agents/fairness/open_data_stars_from"
+      },
       "principle": {
          "@id": "https://w3id.org/data-director/agents/fairness/principle"
       },

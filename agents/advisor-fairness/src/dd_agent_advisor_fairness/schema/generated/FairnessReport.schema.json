@@ -45,7 +45,8 @@
          "description": "",
          "enum": [
             "registered",
-            "given"
+            "given",
+            "files"
          ],
          "title": "AssessedFrom",
          "type": "string"
@@ -143,7 +144,7 @@
                      "type": "null"
                   }
                ],
-               "description": "For a published record, what the check was made on: registered, the record the DOI's registration agency holds, or given, the metadata the researcher gave, where the identifier was not resolved or the agency does not give the field. Absent for a draft."
+               "description": "For a published record, what the check was made on: registered, the record the DOI's registration agency holds; given, the metadata the researcher gave, where the identifier was not resolved or the agency does not give the field; or files, the record's files as the artefact checks server checked them. Absent for a draft."
             },
             "recommendation": {
                "description": "A suggestion for retrofitting the record when the check is not met. Absent when it is met.",
@@ -358,6 +359,17 @@
             "integer",
             "null"
          ]
+      },
+      "open_data_stars_from": {
+         "anyOf": [
+            {
+               "$ref": "#/$defs/AssessedFrom"
+            },
+            {
+               "type": "null"
+            }
+         ],
+         "description": "What the format stars (2 and 3) were rated on: files, the formats identified in the record's files from their content, or, where the files were not checked, the media types declared in the registered or given metadata. Absent for a draft."
       },
       "next_star_needs": {
          "description": "What the next star needs, from the rating's table. Absent at five stars.",
