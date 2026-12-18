@@ -70,7 +70,7 @@ jobs:
           token: ${{ secrets.RELEASE_PLEASE_TOKEN }}
           persist-credentials: false
       # No cache: this job holds a token that can push, so it restores nothing another run saved.
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: false
       - name: Move the caps a release has reached
@@ -141,7 +141,7 @@ jobs:
           ref: ${{ needs.release-please.outputs.release_sha }}
           persist-credentials: false
       # No cache: a publishing job must not restore anything another run could have written.
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: false
       - name: Build
@@ -179,7 +179,7 @@ jobs:
           ref: ${{ needs.release-please.outputs.release_sha }}
           persist-credentials: false
       # No cache: a publishing job must not restore anything another run could have written.
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: false
       - name: Build
@@ -211,7 +211,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: false
       - name: Install from the index
@@ -292,7 +292,7 @@ jobs:
         with:
           ref: ${{ needs.release-please.outputs.release_sha }}
           persist-credentials: false
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: false
       # The server from PyPI, started over stdio as an MCP client starts it.
