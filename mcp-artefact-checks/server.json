@@ -3,7 +3,7 @@
   "name": "io.github.data-director-agent/mcp-artefact-checks",
   "title": "Artefact reuse checks",
   "description": "Checks a published code or data artefact for the basics of reuse: README, licence, dependencies",
-  "version": "0.1.0-alpha.0",
+  "version": "0.1.0-alpha.1",
   "websiteUrl": "https://github.com/data-director-agent/data-director/tree/main/mcp-artefact-checks#readme",
   "repository": {
     "url": "https://github.com/data-director-agent/data-director",
@@ -16,7 +16,7 @@
       "registryType": "pypi",
       "registryBaseUrl": "https://pypi.org",
       "identifier": "data-director-mcp-artefact-checks",
-      "version": "0.1.0-alpha.0",
+      "version": "0.1.0-alpha.1",
       "runtimeHint": "uvx",
       "transport": {
         "type": "stdio"

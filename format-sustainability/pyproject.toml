@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "data-director-format-sustainability"
-version = "0.1.0-alpha.0"
+version = "0.1.0-alpha.1"
 description = "File formats' sustainability factors, from the Library of Congress's format descriptions, built where installed"
 readme = "README.md"
 requires-python = ">=3.14"
