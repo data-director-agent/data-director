@@ -414,23 +414,24 @@ stays free of contract concepts.
 | Guardrail classifiers as a security boundary | They are probabilistic [27]. Use them, if at all, as a signal that refers a run to a steward, never as the control. |
 | Delegation more than one level deep | Nothing in R1 to R12 needs it, and each level multiplies tokens [9] and loses context [8]. |
 
-## 5. Proposed issues
+## 5. Issues
 
-These are candidates to file. None has been filed with this review.
+Each proposal is filed, or was already open. Where one overlapped an open issue, it was filed as
+that issue's sub-issue, or added to it.
 
-1. Approval as `suspended`, with resume as a linked invocation and A2A `INPUT_REQUIRED` (extends
-   #16, #72, #73).
-2. Reuse of identical runs by a registered reuse key, and resumption of a crashed turn (C8, C17).
-3. Queued invocations for bulk operations, with notification (C10).
-4. Tool scoping by phase, and condensed child results, in `orchestrator-model`.
-5. A recorded summary of earlier turns in place of the fixed history window.
-6. An automatic `advisor.quality` review after drafting, as a profile key (C15).
-7. Concurrent advisory delegations within a turn.
-8. Model-path baselines and an orchestrator evaluation, with pass^k for safety flags.
-9. A threat model mapped to the trifecta, the design patterns and the OWASP agentic Top 10 (#37).
-10. Authentication between harness and agents with A2A 1.0 security schemes and signed cards
-    (#17).
-11. Protocol tracking: MCP 2026-07-28, `A2A-Version`, and the OpenTelemetry GenAI renames.
+| Proposal | Issue |
+|---|---|
+| Approval as `suspended`, resumed as a linked invocation (3.1) | #1727, sub-issue of #72 |
+| Reuse of identical runs, and resumption of a crashed turn (3.2) | #1728, sub-issue of #163 |
+| Queued invocations for bulk operations, with notification (3.2) | #1729 |
+| Tool scoping by phase in `orchestrator-model` (3.3) | #1730 |
+| Condensed child results (3.3) and concurrent advisory delegations (3.5) | #1040, already open |
+| A recorded summary of earlier turns (3.3) | #1731, sub-issue of #160 |
+| An automatic `advisor.quality` review after drafting (3.4) | #1732 |
+| Model-path baselines and an orchestrator evaluation (3.6) | #1733, parent of #1393 |
+| Threat model mapped to the trifecta, the design patterns and OWASP (3.7) | #1734, sub-issue of #37 |
+| A2A 1.0 security schemes and signed agent cards (3.7) | #1735, sub-issue of #17 |
+| Protocol tracking: MCP, A2A and OpenTelemetry (3.9) | #1736 |
 
 ## References
 
