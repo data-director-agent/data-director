@@ -7,6 +7,11 @@ by `records_from_spans` and `records_from_jsonl`, never SDK objects.
 
 An agent's spans are recorded in the agent's own process (`dd_sdk.serve`) and imported into the
 conductor's `Tracing` with `import_spans`, so one trace holds both sides of an invocation.
+
+The owned `dd.*` attributes are the source of truth. Beside them, the span helpers write the
+OpenTelemetry GenAI conventions' names for the same facts (`gen_ai_attributes`), so that a tool
+that reads those conventions can show a run; this module is the only place a `gen_ai.*` name is
+written, and nothing in Data Director reads one (docs/specs/transport.md).
 """
 
 from __future__ import annotations
@@ -14,7 +19,7 @@ from __future__ import annotations
 import contextlib
 import json
 import threading
-from collections.abc import Iterable, Iterator, Sequence
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import IO, Any
@@ -60,6 +65,10 @@ ATTR_OUTCOME = "dd.outcome"
 ATTR_GROUNDING_MODE = "dd.grounding_mode"
 ATTR_INPUT_HASH = "dd.input_hash"
 
+# The tool gateway's name for the tool an `execute_tool` span called (`server.tool`). Not read by
+# the linter, so not among the owned attributes it keeps.
+ATTR_TOOL_NAME = "dd.tool_name"
+
 OWNED_ATTRIBUTES = frozenset(
     {
         ATTR_OPERATION,
@@ -76,6 +85,63 @@ OWNED_ATTRIBUTES = frozenset(
         ATTR_INPUT_HASH,
     }
 )
+
+
+# --- OpenTelemetry GenAI conventions (derived; nothing in Data Director reads them) ------------
+#
+# The conventions are at Development status and are maintained apart from the core semantic
+# conventions (open-telemetry/semantic-conventions-genai). `gen_ai.system` is not written: the
+# conventions replaced it with `gen_ai.provider.name`. The span names stay the owned ones, which the
+# linter reads, rather than the conventions' `{operation} {target}` form, until a renaming is
+# released as stable.
+
+GEN_AI_OPERATION = "gen_ai.operation.name"
+GEN_AI_PROVIDER = "gen_ai.provider.name"
+GEN_AI_AGENT_ID = "gen_ai.agent.id"
+GEN_AI_REQUEST_MODEL = "gen_ai.request.model"
+GEN_AI_RESPONSE_MODEL = "gen_ai.response.model"
+GEN_AI_INPUT_TOKENS = "gen_ai.usage.input_tokens"
+GEN_AI_OUTPUT_TOKENS = "gen_ai.usage.output_tokens"
+GEN_AI_TOOL_NAME = "gen_ai.tool.name"
+
+# Per owned operation that the conventions name, the owned attribute -> its convention name.
+GEN_AI_MAPPING: dict[str, dict[str, str]] = {
+    INVOKE_AGENT: {ATTR_AGENT_ID: GEN_AI_AGENT_ID},
+    CHAT: {
+        ATTR_MODEL_ID: GEN_AI_REQUEST_MODEL,
+        ATTR_INPUT_TOKENS: GEN_AI_INPUT_TOKENS,
+        ATTR_OUTPUT_TOKENS: GEN_AI_OUTPUT_TOKENS,
+    },
+    EXECUTE_TOOL: {ATTR_TOOL_NAME: GEN_AI_TOOL_NAME},
+}
+
+# The convention names whose values say what was called, not what was said: identifiers and
+# model and provider names. A case file that names content keeps these (dd_harness.casefile).
+GEN_AI_STRUCTURE = frozenset(
+    {
+        GEN_AI_OPERATION,
+        GEN_AI_PROVIDER,
+        GEN_AI_AGENT_ID,
+        GEN_AI_REQUEST_MODEL,
+        GEN_AI_RESPONSE_MODEL,
+        GEN_AI_TOOL_NAME,
+    }
+)
+
+
+def gen_ai_attributes(operation: str, owned: Mapping[str, Any]) -> dict[str, Any]:
+    """The GenAI conventions' attributes for `owned` attributes of a span of `operation`, with
+    the operation's name; none for an operation the conventions do not name."""
+    mapping = GEN_AI_MAPPING.get(operation)
+    if mapping is None:
+        return {}
+    return {GEN_AI_OPERATION: operation} | {mapping[k]: v for k, v in owned.items() if k in mapping}
+
+
+def _record(span: Span, operation: str, owned: Mapping[str, Any]) -> None:
+    """Set `owned` attributes on a span of `operation`, and their convention names beside them."""
+    span.set_attributes(dict(owned))
+    span.set_attributes(gen_ai_attributes(operation, owned))
 
 
 @dataclass(frozen=True)
@@ -283,10 +349,16 @@ def invoke_agent_span(
     if link is not None:
         kwargs = {"context": Context(), "links": [Link(link)]}
     with tracer.start_as_current_span(INVOKE_AGENT, **kwargs) as span:
-        span.set_attribute(ATTR_OPERATION, INVOKE_AGENT)
-        span.set_attribute(ATTR_AGENT_ID, agent_id)
-        span.set_attribute(ATTR_GROUNDING_MODE, grounding_mode)
-        span.set_attribute(ATTR_INPUT_HASH, input_hash)
+        _record(
+            span,
+            INVOKE_AGENT,
+            {
+                ATTR_OPERATION: INVOKE_AGENT,
+                ATTR_AGENT_ID: agent_id,
+                ATTR_GROUNDING_MODE: grounding_mode,
+                ATTR_INPUT_HASH: input_hash,
+            },
+        )
         yield span
 
 
@@ -311,9 +383,15 @@ def retrieval_span(tracer: Tracer, source_id: str, content_hash: str) -> Iterato
 @contextlib.contextmanager
 def chat_span(tracer: Tracer, model_id: str) -> Iterator[Span]:
     with tracer.start_as_current_span(CHAT) as span:
-        span.set_attribute(ATTR_OPERATION, CHAT)
-        span.set_attribute(ATTR_MODEL_ID, model_id)
+        _record(span, CHAT, {ATTR_OPERATION: CHAT, ATTR_MODEL_ID: model_id})
         yield span
+
+
+def record_response_model(span: Span, model_id: str) -> None:
+    """The model a `chat` call's response names, which may be more exact than the one asked for:
+    `dd.model_id`, and the conventions' response model beside the request model."""
+    span.set_attribute(ATTR_MODEL_ID, model_id)
+    span.set_attribute(GEN_AI_RESPONSE_MODEL, model_id)
 
 
 @contextlib.contextmanager
@@ -328,15 +406,17 @@ def delegate_span(tracer: Tracer, agent_id: str) -> Iterator[Span]:
 
 
 def record_tokens(span: Span, input_tokens: int | None, output_tokens: int | None) -> None:
-    if input_tokens is not None:
-        span.set_attribute(ATTR_INPUT_TOKENS, input_tokens)
-    if output_tokens is not None:
-        span.set_attribute(ATTR_OUTPUT_TOKENS, output_tokens)
+    """The tokens a `chat` call used, where the provider reports them."""
+    counted = {ATTR_INPUT_TOKENS: input_tokens, ATTR_OUTPUT_TOKENS: output_tokens}
+    _record(span, CHAT, {k: v for k, v in counted.items() if v is not None})
 
 
 @contextlib.contextmanager
-def execute_tool_span(tracer: Tracer, tool_name: str) -> Iterator[Span]:
-    with tracer.start_as_current_span(EXECUTE_TOOL) as span:
-        span.set_attribute(ATTR_OPERATION, EXECUTE_TOOL)
-        span.set_attribute("dd.tool_name", tool_name)
+def execute_tool_span(
+    tracer: Tracer, tool_name: str, links: Sequence[SpanContext] = ()
+) -> Iterator[Span]:
+    """The tool gateway's span for one call. `links` name the caller's spans the call was made
+    from, which the caller passes as trace context in the request's `_meta` (MCP 2026-07-28)."""
+    with tracer.start_as_current_span(EXECUTE_TOOL, links=[Link(c) for c in links]) as span:
+        _record(span, EXECUTE_TOOL, {ATTR_OPERATION: EXECUTE_TOOL, ATTR_TOOL_NAME: tool_name})
         yield span

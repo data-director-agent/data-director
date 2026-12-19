@@ -38,6 +38,7 @@ from dd_harness.transport.a2a import a2a_routes
 from dd_sdk import serve
 from dd_sdk.agent import Agent
 from dd_sdk.contract.models import InvocationRequest, new_invocation_id, to_document
+from dd_sdk.wire import A2A_BINDING, A2A_VERSION
 
 
 def asgi_client_factory(app: Any) -> Callable[[str, float], httpx.AsyncClient]:
@@ -58,6 +59,12 @@ if TYPE_CHECKING:
     from dd_sdk.tools import ToolsGrant
 
 HARNESS_URL = "http://harness.test"
+# The interface a hand-written card of the harness at `HARNESS_URL` offers (dd_sdk.wire.speaks_a2a).
+HARNESS_INTERFACE = {
+    "url": f"{HARNESS_URL}/a2a",
+    "protocolBinding": A2A_BINDING,
+    "protocolVersion": A2A_VERSION,
+}
 
 
 def send_to_harness(

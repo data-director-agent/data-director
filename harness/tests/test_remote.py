@@ -9,18 +9,26 @@ attribute is a grounding violation, and a slow or unreachable agent is a failed 
 
 from __future__ import annotations
 
+import asyncio
 import json
 import time
 from pathlib import Path
 
 import httpx
 import pytest
+from a2a.extensions.common import HTTP_EXTENSION_HEADER
+from a2a.utils.constants import VERSION_HEADER
+from a2a.utils.errors import (
+    JSON_RPC_ERROR_CODE_MAP,
+    ExtensionSupportRequiredError,
+    VersionNotSupportedError,
+)
 from opentelemetry import context as otel_context
 
 from dd_harness.conductor import Conductor
 from dd_harness.policy import load_profile
 from dd_harness.registry import Registry
-from dd_harness.remote import RemoteAgent
+from dd_harness.remote import RemoteAgent, spec_from_card
 from dd_harness.store import RunStore
 from dd_harness.testing import (
     PERMISSIVE,
@@ -34,16 +42,26 @@ from dd_harness.testing import (
     request,
     review_of_input,
 )
-from dd_sdk.agent import AgentResult, RunContext
+from dd_sdk import serve
+from dd_sdk.agent import AgentResult, RunContext, SpecError
 from dd_sdk.contract.models import (
     GroundingMode,
     InvocationRequest,
     Outcome,
     OutcomeStatus,
     ReasonCode,
+    to_document,
 )
 from dd_sdk.tracing import ATTR_GROUNDING_MODE, ATTR_INPUT_HASH, records_from_jsonl
-from dd_sdk.wire import CARD_PATH, WireError, reply_from_document, reply_to_document
+from dd_sdk.wire import (
+    A2A_VERSION,
+    CARD_PATH,
+    EXTENSION_URI,
+    JSONRPC_PATH,
+    WireError,
+    reply_from_document,
+    reply_to_document,
+)
 
 
 def spans_of(runs_dir: Path, invocation_id: str) -> list[dict[str, object]]:
@@ -208,3 +226,103 @@ def test_the_reply_carries_the_spans_beside_the_result_and_refuses_malformed_one
     assert reply_from_document(body) == (result, (span,))
     with pytest.raises(WireError, match="not JSON strings"):
         reply_from_document({**body, "spans": [span]})
+
+
+@pytest.mark.requirement("DD-REMOTE-AGENT")
+def test_each_call_states_its_a2a_version_and_requests_the_agents_spec_extension(
+    runs_dir: Path,
+) -> None:
+    registered = in_process(ScriptedAgent(GroundingMode.NONE, review_of_input))
+    sent: list[httpx.Headers] = []
+
+    async def record(request_sent: httpx.Request) -> None:
+        if request_sent.method == "POST":
+            sent.append(request_sent.headers)
+
+    def recording(base_url: str, timeout_s: float) -> httpx.AsyncClient:
+        client = registered.client_factory(base_url, timeout_s)
+        client.event_hooks["request"].append(record)
+        return client
+
+    agent = RemoteAgent(
+        spec=registered.spec, url=registered.url, card=registered.card, client_factory=recording
+    )
+    conductor = Conductor(
+        registry=Registry.from_agents([agent]),
+        store=RunStore(runs_dir),
+        profile=load_profile(PERMISSIVE),
+        write_crate=False,
+    )
+    env = conductor.invoke(request(agent.spec.agent_id), acting_for=TEST_PRINCIPAL)
+    assert env.outcome.status != OutcomeStatus.FAILED
+    assert sent
+    for headers in sent:
+        assert headers[VERSION_HEADER] == A2A_VERSION
+        assert EXTENSION_URI in headers[HTTP_EXTENSION_HEADER].split(",")
+
+
+def _send_to_agent(headers: dict[str, str]) -> dict[str, object]:
+    app = serve.app(ScriptedAgent(GroundingMode.NONE, review_of_input), base_url="http://agent")
+    body = {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "SendMessage",
+        "params": {
+            "message": {
+                "messageId": "m-1",
+                "role": "ROLE_USER",
+                "parts": [{"data": to_document(request("fake.none"))}],
+            }
+        },
+    }
+
+    async def go() -> dict[str, object]:
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app), base_url="http://agent"
+        ) as hc:
+            answered: dict[str, object] = (
+                await hc.post(JSONRPC_PATH, json=body, headers=headers)
+            ).json()
+            return answered
+
+    return asyncio.run(go())
+
+
+@pytest.mark.requirement("DD-REMOTE-AGENT")
+@pytest.mark.parametrize(
+    ("headers", "error"),
+    [
+        # A client that does not ask for the spec extension cannot read the agent's card.
+        ({VERSION_HEADER: A2A_VERSION}, ExtensionSupportRequiredError),
+        # Another major version of A2A, or none (read as 0.3).
+        ({VERSION_HEADER: "2.0", HTTP_EXTENSION_HEADER: EXTENSION_URI}, VersionNotSupportedError),
+        ({HTTP_EXTENSION_HEADER: EXTENSION_URI}, VersionNotSupportedError),
+    ],
+)
+def test_an_agent_refuses_a_message_without_its_version_or_its_required_extension(
+    headers: dict[str, str], error: type[Exception]
+) -> None:
+    answer = _send_to_agent(headers)
+    assert "result" not in answer
+    assert isinstance(answer.get("error"), dict)
+    assert answer["error"]["code"] == JSON_RPC_ERROR_CODE_MAP[error]  # type: ignore[index]
+
+
+@pytest.mark.requirement("DD-REMOTE-AGENT")
+def test_an_agent_answers_a_message_with_its_version_and_required_extension() -> None:
+    answer = _send_to_agent({VERSION_HEADER: A2A_VERSION, HTTP_EXTENSION_HEADER: EXTENSION_URI})
+    assert "error" not in answer and "result" in answer
+
+
+@pytest.mark.requirement("DD-REMOTE-AGENT")
+@pytest.mark.parametrize("version", ["0.3", "2.0", None])
+def test_a_card_offering_no_interface_at_the_harness_a2a_version_is_refused(
+    version: str | None,
+) -> None:
+    card = dict(in_process(ScriptedAgent(GroundingMode.NONE, review_of_input)).card or {})
+    assert spec_from_card(card).agent_id
+    interfaces = (
+        [] if version is None else [{**card["supportedInterfaces"][0], "protocolVersion": version}]
+    )
+    with pytest.raises(SpecError, match="A2A"):
+        spec_from_card({**card, "supportedInterfaces": interfaces})
