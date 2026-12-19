@@ -22,12 +22,19 @@ A delegation agent's request back to the harness (docs/specs/orchestration.md) c
 `dd.delegation_token` and a `traceparent` in its metadata, and is answered with an `envelope-json`
 artifact.
 
+Every A2A request carries `A2A-Version: 1.0` (`A2A_VERSION`), and both servers refuse another
+major version. A card's `required` extensions must be requested in `A2A-Extensions`: the harness
+requests `EXTENSION_URI` from an agent, and an agent refuses a message that does not, so a client
+that cannot read an agent's spec fails at once rather than sending what the agent cannot answer.
+`speaks_a2a` is how the harness and a delegation agent check a card before calling.
+
 Both sides import this module, so the keys are spelt in one place.
 """
 
 from __future__ import annotations
 
 import json
+from collections.abc import Mapping
 from typing import Any
 
 from dd_sdk.agent_result import AgentResult
@@ -47,6 +54,11 @@ from dd_sdk.tools import META_TOOLS_URL as META_TOOLS_URL
 # not yet registered either (contract/problem.py).
 EXTENSION_URI = "https://w3id.org/data-director/a2a/agent-spec/v0"
 MANIFEST_EXTENSION_URI = "https://w3id.org/data-director/a2a/manifest/v0"
+
+# The A2A protocol version both sides speak, sent in the `A2A-Version` header and declared on each
+# card's interface. A server accepts any minor version of the same major (docs/specs/transport.md).
+A2A_VERSION = "1.0"
+A2A_BINDING = "JSONRPC"
 
 META_INPUT_REF = "dd.input_ref"
 META_INPUT_HASH = "dd.input_hash"
@@ -158,3 +170,14 @@ def _prompts(value: Any) -> dict[str, dict[str, Any]]:
 def _int_or_none(value: Any) -> int | None:
     # Struct carries every number as a double; token counts are integers.
     return None if value is None else int(value)
+
+
+def speaks_a2a(card: Mapping[str, Any]) -> bool:
+    """Whether a card document offers the JSON-RPC binding at the major version of `A2A_VERSION`."""
+    major = A2A_VERSION.split(".", 1)[0]
+    return any(
+        isinstance(i, Mapping)
+        and i.get("protocolBinding") == A2A_BINDING
+        and str(i.get("protocolVersion", "")).split(".", 1)[0] == major
+        for i in card.get("supportedInterfaces") or ()
+    )

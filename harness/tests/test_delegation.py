@@ -31,6 +31,7 @@ from dd_harness.testing import (
     review_of_input,
     send_to_harness,
 )
+from dd_harness.testing.serving import HARNESS_INTERFACE
 from dd_harness.transport.a2a import DELEGATED_ONLY, a2a_routes
 from dd_sdk.agent import AgentResult, RunContext
 from dd_sdk.contract.models import (
@@ -454,6 +455,7 @@ def test_a_second_grant_on_the_same_harness_revalidates_the_card_without_downloa
 
     card = {
         "name": "h",
+        "supportedInterfaces": [HARNESS_INTERFACE],
         "capabilities": {"extensions": [{"uri": MANIFEST_EXTENSION_URI, "params": {"agents": []}}]},
     }
     seen: list[str | None] = []
@@ -484,3 +486,31 @@ def test_a_second_grant_on_the_same_harness_revalidates_the_card_without_downloa
     assert grant_delegate().manifest() == []
     assert seen == [None, '"v1"']
     delegate._CARDS.clear()
+
+
+def test_a_harness_card_without_an_a2a_1_interface_is_a_refusal() -> None:
+    import httpx
+
+    from dd_sdk.delegate import DelegationGrant, HarnessDelegate
+
+    card = {
+        "name": "h",
+        "supportedInterfaces": [{**HARNESS_INTERFACE, "protocolVersion": "0.3"}],
+        "capabilities": {"extensions": [{"uri": MANIFEST_EXTENSION_URI, "params": {"agents": []}}]},
+    }
+
+    def factory(base_url: str, timeout_s: float) -> httpx.AsyncClient:
+        return httpx.AsyncClient(
+            base_url=base_url,
+            transport=httpx.MockTransport(lambda _request: httpx.Response(200, json=card)),
+            timeout=timeout_s,
+        )
+
+    refusing = HarnessDelegate(
+        grant=DelegationGrant(url="http://old-harness.test", token="t"),
+        parent=request("fake.delegation"),
+        tracer=None,  # type: ignore[arg-type]
+        client_factory=factory,
+    )
+    with pytest.raises(DelegationRefused, match="A2A"):
+        refusing.manifest()

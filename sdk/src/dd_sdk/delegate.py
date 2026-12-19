@@ -31,8 +31,10 @@ import httpx
 from a2a.client import Client, ClientConfig, create_client
 from a2a.client import ClientFactory as A2AClientFactory
 from a2a.client.card_resolver import parse_agent_card
+from a2a.extensions.common import HTTP_EXTENSION_HEADER
 from a2a.helpers import get_data_parts, get_text_parts, new_data_part
 from a2a.types import AgentCard, Message, Role, SendMessageRequest, TaskState
+from a2a.utils.constants import VERSION_HEADER
 from google.protobuf.json_format import ParseError
 from opentelemetry.trace import Tracer
 from opentelemetry.trace.propagation.tracecontext import TraceContextTextMapPropagator
@@ -51,6 +53,7 @@ from dd_sdk.contract.models import (
 from dd_sdk.evidence import ENVELOPE_CANONICALISATION, HASH_ALGORITHM, envelope_hash
 from dd_sdk.tracing import ATTR_CONTENT_HASH, ATTR_SOURCE_ID, delegate_span
 from dd_sdk.wire import (
+    A2A_VERSION,
     CARD_PATH,
     ENVELOPE_JSON_ARTIFACT,
     MANIFEST_EXTENSION_URI,
@@ -59,6 +62,7 @@ from dd_sdk.wire import (
     META_TRACEPARENT,
     SCHEMAS_DIGEST_KEY,
     SCHEMAS_PATH,
+    speaks_a2a,
 )
 
 DEFAULT_TIMEOUT_S = 60.0
@@ -111,9 +115,20 @@ def parse_card(card: dict[str, Any]) -> AgentCard:
     return parse_agent_card(copy.deepcopy(card))
 
 
-async def a2a_client(url: str, hc: httpx.AsyncClient, card: AgentCard | None = None) -> Client:
+async def a2a_client(
+    url: str,
+    hc: httpx.AsyncClient,
+    card: AgentCard | None = None,
+    extensions: Iterable[str] = (),
+) -> Client:
     """A non-streaming A2A client for the agent at `url`. Given the agent's `card`, which the
-    caller already holds, it is built from that; otherwise the card is fetched from `url`."""
+    caller already holds, it is built from that; otherwise the card is fetched from `url`.
+
+    Each request says which A2A version it speaks (`A2A-Version`) and requests `extensions`
+    (`A2A-Extensions`), the card extensions the caller depends on (dd_sdk.wire)."""
+    hc.headers[VERSION_HEADER] = A2A_VERSION
+    if requested := sorted(set(extensions)):
+        hc.headers[HTTP_EXTENSION_HEADER] = ",".join(requested)
     config = ClientConfig(streaming=False, httpx_client=hc)
     if card is None:
         return await create_client(agent=url, client_config=config)
@@ -212,6 +227,11 @@ class HarnessDelegate:
                 raise DelegationRefused(
                     f"cannot read the harness card at {self.grant.url}: {exc!r}"
                 ) from exc
+            if not speaks_a2a(cached.document):
+                raise DelegationRefused(
+                    f"the harness at {self.grant.url} offers no JSON-RPC interface "
+                    f"for A2A {A2A_VERSION}"
+                )
             self._a2a_card = cached.a2a_card
             self._card_document = cached.document
         return self._card_document

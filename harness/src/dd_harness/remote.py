@@ -36,6 +36,8 @@ from dd_sdk.delegate import DelegationGrant, a2a_client, parse_card
 from dd_sdk.tools import ToolsGrant
 from dd_sdk.tracing import records_from_jsonl
 from dd_sdk.wire import (
+    A2A_BINDING,
+    A2A_VERSION,
     ARTIFACT_NAME,
     CARD_PATH,
     EXTENSION_URI,
@@ -46,6 +48,7 @@ from dd_sdk.wire import (
     META_TRACEPARENT,
     WireError,
     reply_from_document,
+    speaks_a2a,
 )
 
 DEFAULT_TIMEOUT_S = 60.0
@@ -72,12 +75,19 @@ class Received:
 
 
 def spec_from_card(card: dict[str, Any]) -> AgentSpec:
-    """The `AgentSpec` an agent card declares through the Data Director extension."""
+    """The `AgentSpec` an agent card declares through the Data Director extension. A card that
+    offers no JSON-RPC interface at the A2A version the harness speaks (`A2A_VERSION`) is refused
+    here, when the registry is read, rather than at the agent's first call."""
     extensions = (card.get("capabilities") or {}).get("extensions") or []
-    for ext in extensions:
-        if ext.get("uri") == EXTENSION_URI:
-            return spec_from_description(ext.get("params") or {})
-    raise SpecError(f"agent card {card.get('name')!r} does not declare {EXTENSION_URI}")
+    declared = next((ext for ext in extensions if ext.get("uri") == EXTENSION_URI), None)
+    if declared is None:
+        raise SpecError(f"agent card {card.get('name')!r} does not declare {EXTENSION_URI}")
+    if not speaks_a2a(card):
+        raise SpecError(
+            f"agent card {card.get('name')!r} offers no {A2A_BINDING} interface "
+            f"for A2A {A2A_VERSION}"
+        )
+    return spec_from_description(declared.get("params") or {})
 
 
 @dataclass
@@ -169,7 +179,9 @@ class RemoteAgent:
                 # whole envelope, so the conductor waits for the agent's finished reply and
                 # nothing reaches a person before those checks have run. Streaming text to the
                 # shell is a separate matter, TODO(#159).
-                client = await a2a_client(self.url, hc, self._parsed_card())
+                client = await a2a_client(
+                    self.url, hc, self._parsed_card(), extensions=[EXTENSION_URI]
+                )
                 message = Message(
                     role=Role.ROLE_USER,
                     parts=[new_data_part(request_doc)],

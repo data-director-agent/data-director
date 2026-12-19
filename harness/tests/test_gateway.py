@@ -329,3 +329,77 @@ def test_a_malformed_list_of_servers_is_refused(tmp_path: Path, servers: str) ->
     path.write_text(servers, encoding="utf-8")
     with pytest.raises(ToolConfigError):
         load_servers(path)
+
+
+def test_tools_are_listed_in_one_order_whatever_order_the_card_declares_them(
+    tmp_path: Path,
+) -> None:
+    # MCP 2026-07-28 asks that tools/list be deterministic, so that a client's cache of the list
+    # and a model's prompt prefix do not change between calls.
+    listings: list[list[str]] = []
+
+    def list_twice(request: InvocationRequest, ctx: RunContext) -> AgentResult:
+        assert ctx.tools is not None
+        for _ in range(2):
+            ctx.tools._listed = None  # type: ignore[attr-defined]  # read the gateway again
+            listings.append([t["name"] for t in ctx.tools.listed()])
+        return read_licence(request, ctx)
+
+    shuffled = (ToolUse("spdx", ("search_licences", "describe", "get_licence")),)
+    run(conductor(tmp_path, ToolsPersona(list_twice, tools=shuffled)))
+    first, second = listings
+    assert first == second == sorted(first)
+    assert len(first) == len(shuffled[0].tools)
+
+
+def _link_ids(span: dict[str, object]) -> list[tuple[str, str]]:
+    links = span.get("links") or []
+    assert isinstance(links, list)
+    return [(link["context"]["trace_id"][2:], link["context"]["span_id"][2:]) for link in links]
+
+
+def test_a_tool_call_is_linked_to_the_agent_span_its_meta_names(tmp_path: Path) -> None:
+    # The agent's MCP client sends the trace context of the span it called from in `_meta`.
+    def from_a_span(request: InvocationRequest, ctx: RunContext) -> AgentResult:
+        with ctx.tracer.start_as_current_span("lookup"):
+            return read_licence(request, ctx)
+
+    envelope = run(conductor(tmp_path, ToolsPersona(from_a_span)))
+    assert envelope.outcome.status == OutcomeStatus.SUCCEEDED
+    _document, spans = stored(tmp_path, envelope)
+    records = records_from_jsonl(spans)
+    root = next(r for r in records if r.name == INVOKE_AGENT)
+    lookup = next(r for r in records if r.name == "lookup")
+    (call,) = [s for s in spans if s["name"] == EXECUTE_TOOL]
+    # Linked to the agent's span, and still the child of the conductor's root.
+    assert _link_ids(call) == [(root.trace_id, lookup.span_id)]
+    assert next(r for r in records if r.name == EXECUTE_TOOL).parent_id == root.span_id
+
+
+@pytest.mark.parametrize(
+    "meta",
+    [
+        None,
+        {},
+        {"traceparent": "not a traceparent"},
+        # A span in another trace is not the invocation's.
+        {"traceparent": f"00-{'1' * 32}-{'2' * 16}-01"},
+    ],
+)
+def test_trace_context_outside_the_invocation_links_nothing(
+    tmp_path: Path, meta: dict[str, str] | None
+) -> None:
+    def call_with(request: InvocationRequest, ctx: RunContext) -> AgentResult:
+        assert ctx.tools is not None and c.gateway is not None
+        token = ctx.tools.grant.token  # type: ignore[attr-defined]
+        asyncio.run(c.gateway.call(token, "spdx.get_licence", {"id": "MIT"}, meta=meta))
+        return read_licence(request, ctx)
+
+    c = conductor(tmp_path, ToolsPersona(call_with))
+    envelope = run(c)
+    _document, spans = stored(tmp_path, envelope)
+    calls = [s for s in spans if s["name"] == EXECUTE_TOOL]
+    # The direct call ends first; the persona's own call after it is linked as usual.
+    assert len(calls) == 2
+    assert _link_ids(calls[0]) == []
+    assert len(_link_ids(calls[1])) == 1

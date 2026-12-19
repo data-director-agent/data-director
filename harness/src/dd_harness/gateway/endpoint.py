@@ -6,7 +6,9 @@ POST answered with one JSON response, so the endpoint keeps no session and needs
 its own, and it can be mounted in any Starlette application (the harness's, the workbench's and
 the app's) beside the delegation callback. The SDK handles the protocol; this module answers
 `tools/list` and `tools/call` from the `Gateway`, taking the grant's token from the request's
-bearer token. A refused call is an MCP error, never a tool result.
+bearer token. A refused call is an MCP error, never a tool result. `tools/list` answers in one order
+for a grant, by server and then tool name, as MCP 2026-07-28 asks, and a call's `_meta` is passed
+on for its trace context.
 
 `handle_modern_request` is the SDK's per-request entry, in a private module; the SDK is pinned to
 a minor version for that reason, and `harness/tests/test_gateway.py` exercises it.
@@ -60,7 +62,9 @@ def mcp_server(gateway: Gateway) -> Server[Any]:
         ctx: ServerRequestContext[Any, Any], params: CallToolRequestParams
     ) -> CallToolResult:
         try:
-            return await gateway.call(_token(ctx), params.name, params.arguments or {})
+            return await gateway.call(
+                _token(ctx), params.name, params.arguments or {}, meta=params.meta
+            )
         except ToolCallError as exc:
             raise MCPError(code=INVALID_PARAMS, message=str(exc)) from None
 
