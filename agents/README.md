@@ -98,7 +98,9 @@ The new agent passes `uv run pytest`, `uv run mypy`, `uv run lint-imports`,
 
 1. Replace its placeholder advice.
 2. Add its row to the table above.
-3. Move it in the roster table when it is no longer a mock.
+3. Move it in the roster table when it is no longer a mock, and add it to the table of why each
+   advisor is separate, under the criterion it meets
+   ([Agents: The roster](../docs/specs/agents.md#the-roster)).
 
 `example-hello/` stays the worked example. `example-hello/src/dd_agent_example_hello/agent.py`
 walks the whole of the recipe below with no domain logic in the way, and is commented against

@@ -87,6 +87,11 @@ is in [`harness/docs/registry.md`](../../harness/docs/registry.md).
     an agent with none. Each rule's known gaps are listed in the test, each with its issue, and
     the list only shrinks. Whether an outcome statement states a `Document` payload's limitations
     is prose and is not checked.
+15. Every advisor that is not a mock meets at least one criterion of the test for a separate
+    agent ([The roster](#the-roster)), or is under review with the issue that will decide it. A
+    mock is a sketch, and names its criterion when it leaves the Mock row. The same
+    test reads the table in [Why each advisor is separate](#why-each-advisor-is-separate), and
+    checks each row that a card or package can show.
 
 ## Boundaries and contracts
 
@@ -146,15 +151,36 @@ an ordinary package marked alpha by a pre-release version, not a separate tree
 
 ## The roster
 
-Advisors follow one principle: **one persona per kind of expertise**, named as a role a research
-office would recognise (Standards Librarian, Research Ethics Adviser, FAIR Assessor). Each serves
-a fixed set of process-flow steps and no others. The current roster is the set of `advisor-*`
-packages in `agents/`, and each one's steps are its `serves`. The orchestrators delegate to the
-personas and are not personas themselves.
+Each advisor is a persona, named as a role a research office would recognise (Standards Librarian,
+Research Ethics Adviser, FAIR Assessor). Each serves a fixed set of process-flow steps and no
+others. The current roster is the set of `advisor-*` packages in `agents/`, and each one's steps
+are its `serves`. The orchestrators delegate to the personas and are not personas themselves.
 
-A new advisor is justified when there is a kind of expertise no current persona covers, with its
-own sources, failure modes and evaluation, and steps no persona serves. Work that fits an existing
-persona's expertise extends that persona instead. A new persona takes its steps from no other.
+**A separate agent.** A capability is a separate agent only if it meets at least one of these:
+
+1. **Its own grant.** The profile grants or withholds something for it alone: the MCP servers it
+   may call (`tool_servers`), the project content it may be given (`hosted_models`,
+   `remote_tool_content`), or its model credentials. These are enforced per agent and nowhere
+   finer. An action class does not count on its own: every agent's is `advise` today.
+2. **A fresh context.** It reads much that its caller does not need, such as a loop of lookups
+   over many records, and returns a short result; or it reviews another agent's output and must
+   not share that author's context.
+3. **Its own evaluation.** Its decisions are evaluated apart, with its own cases, false negatives
+   and baseline ([Evaluation and conformance](evaluation.md)), so that a change to it is measured
+   and versioned apart. A version alone does not count: every agent has one.
+4. **It writes for a person to decide.** Its payload is a project document (`Document`) or project
+   facts a person confirms (`proposed_facts`, [Projects](projects.md), invariant 28). It is then
+   the one writer at its step.
+
+Anything else is a library, an MCP server, an Agent Skill or a step of an existing agent
+([System and boundaries](system.md)). Running in parallel is not a criterion: delegations within a
+turn run one after another (#1040). A criterion is a reason to be an agent, not a reason to be a
+persona: a persona also needs steps of its own.
+
+A new advisor is justified only when it meets a criterion, says which in
+[Why each advisor is separate](#why-each-advisor-is-separate), and serves steps no persona serves.
+Work that meets no criterion extends an existing persona, or becomes a tool, a server or a Skill
+that personas use. A new persona takes its steps from no other.
 
 A persona may also be asked for advice outside its steps, at any point in the work, through an
 input class of its own: the orchestrators offer every class an agent accepts, whatever step it
@@ -235,6 +261,38 @@ Each in-tree agent's state now. This table is the one place a state is written d
 
 What a persona that drafts project documents may infer, ask and write is in
 [Drafting documents](drafting.md).
+
+### Why each advisor is separate
+
+Each advisor's criteria, from an audit of the cards, packages and reference profile made when the
+test above replaced "one persona per kind of expertise". An advisor may sit in more than one row.
+`scripts/tests/test_roster.py` reads this table and fails on an advisor in no row, unless it is a
+mock. From the cards
+and packages, it also checks the rows that can be checked: an advisor with its own grant declares
+the tools it uses (`AgentSpec.tools`), one with its own evaluation has a committed baseline, and
+one that writes for a person returns a `Document` or proposed facts. Whether a context needs to be
+fresh is a judgement, and is not checked.
+
+| Criterion | Advisors |
+|---|---|
+| Its own grant | `advisor.fairness`, `advisor.linking`, `advisor.metadata`, `advisor.repository`, `advisor.rights` |
+| A fresh context | `advisor.fairness`, `advisor.policy`, `advisor.standards` |
+| Its own evaluation | `advisor.dmp`, `advisor.documentation`, `advisor.metadata`, `advisor.repository`, `advisor.rights`, `advisor.standards` |
+| It writes for a person to decide | `advisor.dmp`, `advisor.documentation`, `advisor.ethics`, `advisor.metadata`, `advisor.policy`, `advisor.standards` |
+| Under review | `advisor.quality` TODO(#1739), `advisor.storage` TODO(#1740), `advisor.files` TODO(#1741) |
+
+- The Policy Adviser and the Standards Librarian reach their sources from the agent itself, so the
+  profile cannot grant them yet; they move behind the gateway in TODO(#1143), and will then have
+  their own grant. Their tool loops are why they need a fresh context.
+- The FAIR Assessor reviews the project's draft metadata record, which the Metadata Librarian
+  writes, so it needs a context apart from the author's.
+- The Research Ethics Adviser proposes facts about sensitive data for a person to confirm. It has
+  no evaluation of its own yet, though its flags are ones it must not miss (TODO(#1733)).
+- The three under review meet no criterion. The Metadata Reviewer is rules with no grant and no
+  evaluation, and overlaps the FAIR Assessor (#18); it would need a fresh context as the reviewer
+  of #1732. The Storage Adviser applies rules to the profile's own storage data. The File
+  Archivist's work is exact and done by libraries, and its model only writes a summary. Each issue
+  sets out what the agent could become; until it is decided, each stays as it is.
 
 ## Model-backed personas
 
@@ -451,8 +509,25 @@ checks the metadata alone and says why. No deployment runs the server yet.
   so neither needs declaring. A declared derivation is checked against the payload class; a free
   presentation fragment was not, and a mistyped field was silently ignored.
 - **Personas.** A role a person recognises is easier for a researcher to trust and for a data
-  steward to assess. A narrow role keeps each agent's sources, failure modes and evaluation
-  separate. Naming steps that no agent serves makes the whole intended design visible.
+  steward to assess. Naming steps that no agent serves makes the whole intended design visible.
+- **A test for a separate agent.** Each criterion names a boundary that only an agent can draw
+  here. A grant from the profile, and the content withheld under it, is enforced per agent by the
+  conductor and the tool gateway, and cannot be enforced for a tool or a Skill inside another
+  agent. A fresh context is what multi-agent systems are found to be good for: reviewers with a
+  clean context, and subagents that read widely and return a condensed result
+  ([agentic engineering review](https://github.com/data-director-agent/data-director/pull/1643),
+  sections 1.2, 3.3 and 3.4). An evaluation is run per agent, and its baseline is compared per
+  agent version ([Evaluation and conformance](evaluation.md)). A writer is kept single at its
+  step, since parallel writers are among the patterns found not to work (the same review,
+  section 1.2), and every proposal still waits for a person. Each extra agent costs the
+  orchestrator a tool per input class, and the tool list grows with the roster (section 2.2,
+  #1730), so an agent has to earn its place. The audit of the roster
+  ([Why each advisor is separate](#why-each-advisor-is-separate)) found that ten advisors meet
+  the test and three do not. The criteria first proposed were adjusted on that evidence: an
+  action class, a version and parallel running were each dropped as criteria, because every agent
+  has the same action class and has a version, and no turn yet runs delegations in parallel. No
+  ablation has been run, so the test rests on this audit and on outside evidence, not on a
+  measurement of this system: TODO(#1742).
 - **An emoji icon.** An icon lets a researcher tell a conversation's agents apart at a glance. An
   emoji names no icon library, so any client shows it as text, with no sprite or dependency, and
   a card stays meaningful wherever it is read.
@@ -487,9 +562,15 @@ checks the metadata alone and says why. No deployment runs the server yet.
   where each hint would be a contract change.
 - **Inferring a recorder field by naming convention** (`<field>_derivation`). Existing classes do
   not follow it, and renaming them is a contract change for no gain.
+- **One persona per kind of expertise** (ADR-0033). It could not say no: any task can be
+  described as expertise, so it gave no reason to make work a tool, a server or a Skill instead
+  of an agent, and every agent it admitted grew the orchestrator's tool list (#1730). It is
+  replaced by the test for a separate agent ([The roster](#the-roster)). The roles and the steps
+  each persona serves are kept.
 - **The Blueprint's six broad agents** (§9.4, Table 7: Planning, Linking, Metadata, Repository,
-  Provenance, Validation). Each mixes kinds of expertise, so its sources and failure modes could
-  not be evaluated apart. Provenance in particular is the harness's job, not an agent's.
+  Provenance, Validation). Each mixes grants, sources and failure modes that the test for a
+  separate agent keeps apart, so none could be granted or evaluated as one. Provenance in
+  particular is the harness's job, not an agent's.
 - **Each agent its own MCP client.** It is quicker to build, but the conductor sees no retrieval,
   the profile cannot grant or refuse a server, and nothing stops content leaving for a remote
   server.
@@ -525,5 +606,9 @@ checks the metadata alone and says why. No deployment runs the server yet.
   loop): TODO(#309).
 - Whether personas that read the same facts about a dataset, such as its fields, should share a
   project record rather than each declaring its own input class: TODO(#160).
+- Whether one model-backed agent, with the advisors' sources as tools and their procedures as
+  Skills, does as well as delegating to the roster. A result in its favour would call for a
+  proposal to change the orchestrator's rule against tools and Skills of its own
+  ([Orchestration](orchestration.md), invariant 8): TODO(#1742).
 - Whether an item's `grounded_on` column takes a per-class title. If it does, that is a
   schema-level `title`, not an agent-level hint: TODO(#70).

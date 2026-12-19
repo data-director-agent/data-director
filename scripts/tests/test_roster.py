@@ -1,5 +1,5 @@
-"""The roster's states, checked across every in-tree agent (docs/specs/agents.md, invariants 13
-and 14).
+"""The roster's states, and why each advisor is a separate agent, checked across every in-tree
+agent (docs/specs/agents.md, invariants 13 to 15).
 
 Each agent's own tests check its own "Mock." prefix, or its absence. This module checks the rest of
 the two rules for the whole roster at once, from the cards themselves: that every in-tree agent is
@@ -7,6 +7,11 @@ placed in one state by the roster table in the spec, that a mock and a model-bac
 alpha's `template` path declares no model, and that the tests of a mock or an alpha substantiate
 no Blueprint requirement. Whether an outcome statement states a `Document` payload's limitations
 is prose, and is not checked here.
+
+It also checks the table of why each advisor is separate: that every advisor but a mock meets a
+criterion of the test for a separate agent or is under review with its issue, and, for each criterion a card or
+package can show, that the advisor shows it. Whether an advisor needs a fresh context is a
+judgement, and is not checked here.
 """
 
 from __future__ import annotations
@@ -55,8 +60,42 @@ def _roster(spec: str) -> dict[str, str]:
     return roster
 
 
-ROSTER: Mapping[str, str] = _roster(SPEC.read_text(encoding="utf-8"))
-ROW_LABELS = [label for label, _ in ROW.findall(SPEC.read_text(encoding="utf-8"))]
+SPEC_TEXT = SPEC.read_text(encoding="utf-8")
+ROSTER: Mapping[str, str] = _roster(SPEC_TEXT)
+ROW_LABELS = [label for label, _ in ROW.findall(SPEC_TEXT)]
+
+GRANT, FRESH, EVALUATION, WRITES = "grant", "fresh context", "evaluation", "writes"
+UNDER_REVIEW = "under review"
+
+# The first cell of each row of the table "Why each advisor is separate", and the criterion it
+# names (docs/specs/agents.md, The roster).
+CRITERIA: Mapping[str, str] = {
+    "Its own grant": GRANT,
+    "A fresh context": FRESH,
+    "Its own evaluation": EVALUATION,
+    "It writes for a person to decide": WRITES,
+    "Under review": UNDER_REVIEW,
+}
+CRITERION_ROW = re.compile(
+    rf"^\| ({'|'.join(map(re.escape, CRITERIA))}) \|([^|]*)\|$", re.MULTILINE
+)
+# An advisor under review is followed by its marker and issue, as in "`advisor.x` <marker>(#123)".
+UNDER_REVIEW_ENTRY = re.compile(r"`([\w.]+)` [A-Z]+\(#\d+\)")
+
+
+def _criteria(spec: str) -> dict[str, frozenset[str]]:
+    """Each listed advisor's criteria, as the table of why each advisor is separate gives them."""
+    found: dict[str, set[str]] = {}
+    for label, cell in CRITERION_ROW.findall(spec):
+        for agent_id in re.findall(r"`([\w.]+)`", cell):
+            found.setdefault(agent_id, set()).add(CRITERIA[label])
+    return {agent_id: frozenset(criteria) for agent_id, criteria in found.items()}
+
+
+SEPARATE: Mapping[str, frozenset[str]] = _criteria(SPEC_TEXT)
+CRITERION_CELLS: Mapping[str, str] = {
+    CRITERIA[label]: cell for label, cell in CRITERION_ROW.findall(SPEC_TEXT)
+}
 
 # Blueprint requirements a mock's or an alpha's tests still name, by agent. The list only shrinks:
 # an entry that no longer occurs fails too.
@@ -205,3 +244,49 @@ def test_a_mock_or_an_alpha_substantiates_no_blueprint_requirement(agent_id: str
 
 def test_every_known_exception_is_a_mock_or_an_alpha() -> None:
     assert set(KNOWN_EXCEPTIONS) <= set(_in(MOCK) + _in(ALPHA))
+
+
+def _meeting(criterion: str) -> list[str]:
+    return sorted(agent_id for agent_id, criteria in SEPARATE.items() if criterion in criteria)
+
+
+def test_the_table_of_why_each_advisor_is_separate_gives_every_criterion() -> None:
+    assert set(CRITERION_CELLS) == set(CRITERIA.values())
+
+
+def test_every_advisor_meets_a_criterion_or_is_under_review() -> None:
+    # A mock is a sketch (invariant 13): it names its criterion when it leaves the Mock row.
+    advisors = {agent_id for agent_id in SPECS if agent_id.startswith("advisor.")}
+    decided = {agent_id for agent_id in advisors if ROSTER[agent_id] != MOCK}
+    assert decided <= set(SEPARATE) <= advisors
+
+
+def test_an_advisor_under_review_names_its_issue_and_meets_no_criterion() -> None:
+    cell = CRITERION_CELLS[UNDER_REVIEW]
+    assert set(UNDER_REVIEW_ENTRY.findall(cell)) == set(re.findall(r"`([\w.]+)`", cell))
+    for agent_id in _meeting(UNDER_REVIEW):
+        assert SEPARATE[agent_id] == {UNDER_REVIEW}, agent_id
+
+
+@pytest.mark.parametrize("agent_id", _meeting(GRANT))
+def test_an_advisor_with_its_own_grant_declares_the_tools_it_uses(agent_id: str) -> None:
+    _, spec = SPECS[agent_id]
+    assert spec.tools, f"{agent_id}: no tools on its card for the profile to grant"
+
+
+@pytest.mark.parametrize("agent_id", _meeting(EVALUATION))
+def test_an_advisor_with_its_own_evaluation_commits_a_baseline(agent_id: str) -> None:
+    package, _ = SPECS[agent_id]
+    baseline = package / "src" / _module(package) / "evals" / "baseline.json"
+    assert baseline.is_file(), f"{agent_id}: no committed evaluation baseline"
+
+
+@pytest.mark.parametrize("agent_id", _meeting(WRITES))
+def test_an_advisor_that_writes_for_a_person_returns_a_document_or_proposed_facts(
+    agent_id: str,
+) -> None:
+    _, spec = SPECS[agent_id]
+    assert spec.payload is not None, f"{agent_id}: an advisor with no payload"
+    assert spec.payload.name == "Document" or "proposed_facts" in spec.payload.json_schema.get(
+        "properties", {}
+    ), f"{agent_id}: its payload is neither a document nor proposed facts"
