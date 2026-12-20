@@ -8,6 +8,8 @@ restarts the agent whenever a file in its package or in the SDK changes, its pro
 
 Per request the server starts an isolated tracer, parents it to the `traceparent` the harness
 sent, runs the agent in a worker thread, and returns the result with the spans the agent emitted.
+A run holds its thread until the agent returns, model calls included, so the server's own pool of
+`DD_AGENT_THREADS` threads (`invocation_threads`) is how many invocations it runs at once.
 It does no governance: the harness's conductor applies the policy gate, the input check and the
 grounding linter to whatever comes back.
 
@@ -23,10 +25,13 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import contextvars
+import functools
 import importlib
 import os
 import sys
-from collections.abc import AsyncGenerator, Callable
+from collections.abc import AsyncGenerator, Callable, Mapping
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -86,6 +91,25 @@ PROTOCOL_VERSION = "1.0"
 # The exit status for a configuration error. systemd units do not restart on it
 # (`RestartPreventExitStatus=`): the agent would only stop again.
 EXIT_CONFIG = 2
+# How many invocations one agent service runs at once (`invocation_threads`). Each holds a worker
+# thread while the agent waits on its model, so asyncio's default pool, min(32, CPUs + 4) threads,
+# would cap a model-backed agent at a handful of conversations (#1423).
+THREADS_ENV = "DD_AGENT_THREADS"
+DEFAULT_THREADS = 64
+
+
+def invocation_threads(environ: Mapping[str, str] = os.environ) -> int:
+    """`DD_AGENT_THREADS`, a positive whole number, or `DEFAULT_THREADS` if it is unset."""
+    given = environ.get(THREADS_ENV, "").strip()
+    if not given:
+        return DEFAULT_THREADS
+    try:
+        threads = int(given)
+    except ValueError:
+        threads = 0
+    if threads < 1:
+        raise ConfigError(f"{THREADS_ENV} must be a positive whole number, not {given!r}")
+    return threads
 
 
 def agent_card(agent: Agent, base_url: str) -> AgentCard:
@@ -211,10 +235,13 @@ class AgentServerExecutor(AgentExecutor):
         agent: Agent,
         delegate_client_factory: delegation.ClientFactory = delegation.default_client,
         tools_client_factory: ToolsClientFactory | None = None,
+        threads: int = DEFAULT_THREADS,
     ) -> None:
         self.agent = agent
         self.delegate_client_factory = delegate_client_factory
         self.tools_client_factory = tools_client_factory
+        # Threads start as runs need them, up to `threads`, and are kept for later runs.
+        self.pool = ThreadPoolExecutor(max_workers=threads, thread_name_prefix="dd-agent")
 
     async def execute(self, context: RequestContext, event_queue: EventQueue) -> None:
         message = context.message
@@ -237,13 +264,17 @@ class AgentServerExecutor(AgentExecutor):
         metadata = MessageToDict(message.metadata) if message.HasField("metadata") else {}
         try:
             request = InvocationRequest.model_validate(inputs[0])
-            body = await asyncio.to_thread(
+            # As `asyncio.to_thread` would, but in this server's own pool (`THREADS_ENV`).
+            run = functools.partial(
                 run_traced,
                 self.agent,
                 request,
                 metadata,
                 self.delegate_client_factory,
                 self.tools_client_factory,
+            )
+            body = await asyncio.get_running_loop().run_in_executor(
+                self.pool, contextvars.copy_context().run, run
             )
         except Exception as exc:  # noqa: BLE001 — reported to the conductor, which records it
             await updater.failed(
@@ -329,12 +360,19 @@ def app(
     base_url: str = "http://127.0.0.1:8100",
     delegate_client_factory: delegation.ClientFactory = delegation.default_client,
     tools_client_factory: ToolsClientFactory | None = None,
+    threads: int | None = None,
 ) -> Starlette:
     """`delegate_client_factory` gives the httpx client a delegation agent uses to call the
     harness back, and `tools_client_factory` the one an agent calls the tool gateway with; tests
-    bind both to the harness's in-process app."""
+    bind both to the harness's in-process app. `threads` is how many invocations run at once,
+    `invocation_threads()` if not given."""
     card = agent_card(agent, base_url)
-    executor = AgentServerExecutor(agent, delegate_client_factory, tools_client_factory)
+    executor = AgentServerExecutor(
+        agent,
+        delegate_client_factory,
+        tools_client_factory,
+        invocation_threads() if threads is None else threads,
+    )
     handler = request_handler(executor, card)
     return Starlette(
         routes=[*create_agent_card_routes(card), *create_jsonrpc_routes(handler, JSONRPC_PATH)]
@@ -377,6 +415,7 @@ def main(build: Callable[[], Agent], argv: list[str] | None = None) -> int:
 
     try:
         agent = build()
+        threads = invocation_threads()
     except ConfigError as exc:
         sys.stderr.write(f"{Path(sys.argv[0]).name}: {exc}\n")
         return EXIT_CONFIG
@@ -398,7 +437,7 @@ def main(build: Callable[[], Agent], argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     base_url = args.public_url or f"http://{args.host}:{args.port}"
     if not args.reload:
-        uvicorn.run(app(agent, base_url), host=args.host, port=args.port)
+        uvicorn.run(app(agent, base_url, threads=threads), host=args.host, port=args.port)
         return 0
     os.environ[BUILD_ENV] = f"{build.__module__}:{build.__qualname__}"
     os.environ[BASE_URL_ENV] = base_url
