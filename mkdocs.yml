@@ -155,6 +155,7 @@ nav:
       - reference/index.md
       - Architecture: /docs/architecture.md
       - Architecture review: /docs/architecture-review.md
+      - Adviser audit: /docs/adviser-audit.md
       - Contract: /docs/contract.md
       - Glossary: /docs/glossary.md
       - Repository: /README.md
