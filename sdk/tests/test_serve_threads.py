@@ -27,6 +27,7 @@ from dd_sdk.contract.models import (
     OutcomeStatus,
     new_invocation_id,
 )
+from dd_sdk.credentials import ConfigError
 from dd_sdk.delegate import a2a_client, parse_card
 
 BASE = "http://agent.test"
@@ -74,7 +75,8 @@ async def invoke_together(threads: int, count: int) -> list[str]:
             async for response in client.send_message(SendMessageRequest(message=message)):
                 last = response
             assert last is not None
-            return TaskState.Name(last.task.status.state)
+            state: str = TaskState.Name(last.task.status.state)
+            return state
 
         return await asyncio.gather(*(one() for _ in range(count)))
 
@@ -91,7 +93,7 @@ def test_the_thread_count_comes_from_the_environment() -> None:
 
 @pytest.mark.parametrize("given", ["0", "-2", "many", "1.5"])
 def test_a_thread_count_that_is_not_a_positive_whole_number_is_refused(given: str) -> None:
-    with pytest.raises(serve.ConfigError, match=serve.THREADS_ENV):
+    with pytest.raises(ConfigError, match=serve.THREADS_ENV):
         serve.invocation_threads({serve.THREADS_ENV: given})
 
 
