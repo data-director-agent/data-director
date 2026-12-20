@@ -101,9 +101,25 @@ cannot take the threads a turn needs (#1258). `GET /api/projects`, `/api/convers
 (whole number, 8 if unset) and `DD_APP_LISTING_QUEUE` the most that may wait for one (16 if
 unset, 0 for none). Past both, a listing is answered `503` with a `listing-busy` problem and a
 `Retry-After` of `DD_APP_LISTING_RETRY_S` seconds (2 if unset), at once rather than after a long
-wait. Turns and run starts use the shared pool of 40 threads, which listings no longer touch. Raise
+wait. Turns and run starts use the shared pool of 40 threads, which listings no longer touch, and
+the harness's own pool for the run itself (`DD_RUN_THREADS`, below). Raise
 `DD_APP_LISTING_THREADS` only if the database and the CPU have room; each listing thread competes
 with turns for the same process. The app refuses to start if one is not a whole number in range.
+
+A run holds a thread in the harness, and another in the agent's service, until the agent answers,
+model calls included. So two settings bound how many people can be answered at once, whatever
+else the machine could take (#1423, [`loadtest/README.md`](../../../loadtest/README.md)):
+
+- `DD_RUN_THREADS`, in the app's environment, is how many runs the harness runs at once: turns and
+  run starts, and as many delegated runs beneath them. A whole number, 64 if unset.
+- `DD_AGENT_THREADS`, in `agents.env` or an agent's own file, is how many invocations one agent
+  runs at once. A whole number, 64 if unset.
+
+Before these, both used Python's default pool, which on a 4-core machine allows 8 threads, so the
+whole deployment answered at most 8 turns at a time. The app and each agent refuse to start if the
+value is not a positive whole number. On PostgreSQL, each running turn also holds a connection of
+its own for its turn lock ([What is stored](#what-is-stored)), so keep the database's
+`max_connections` above the turns you expect at once plus the stores' pools.
 
 Your institution's own data repositories are the profile's `institution_repositories`, which
 `apply` copies from `deployment.yaml` as written ([example](../../../config/examples/deployment.yaml)).

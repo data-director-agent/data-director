@@ -8,7 +8,6 @@ from __future__ import annotations
 import asyncio
 import json
 import threading
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
@@ -125,7 +124,7 @@ def test_async_callers_run_parents_side_by_side_and_their_children_never_wait_on
 ) -> None:
     conductor = make_conductor(tmp_path, delegating("fake.none"), child_agent())
     # As many parent threads as parents: if a child needed one, it would wait for ever.
-    conductor._parents = ThreadPoolExecutor(max_workers=2)
+    conductor.threads = 2
     requests = [
         request("fake.delegation", message()),
         request("fake.delegation", message()),
@@ -144,7 +143,8 @@ def test_async_callers_run_parents_side_by_side_and_their_children_never_wait_on
     runner.start()
     runner.join(timeout=30)
     if runner.is_alive():
-        conductor._parents.shutdown(wait=False, cancel_futures=True)
+        for pool in conductor._pools.values():
+            pool.shutdown(wait=False, cancel_futures=True)
         pytest.fail("a child waited on its parents' threads")
     conductor.close()
 

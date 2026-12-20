@@ -52,6 +52,7 @@ two run on separate pools and a child never queues behind its parent.
 from __future__ import annotations
 
 import asyncio
+import contextvars
 import functools
 import logging
 import secrets
@@ -140,6 +141,8 @@ class DuplicateInvocation(ValueError):
 # The most recent grounding reports kept in memory, for a caller that reads one straight after
 # `invoke` (the CLI, the evaluation). Each run's `grounding.txt` artifact is the durable copy.
 GROUNDING_REPORTS_KEPT = 256
+# How many top-level runs, and as many delegated ones, a conductor runs at once by default.
+RUN_THREADS = 64
 
 
 @dataclass
@@ -173,11 +176,13 @@ class Conductor:
     _running: set[str] = field(default_factory=set, repr=False)
     _running_lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
     _reports_lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
-    # Top-level invocations from `ainvoke`, built on its first call so a caller that only uses
-    # `invoke` (the CLI, most tests) starts no threads. Delegated children run on the default
-    # executor instead, so parents waiting on them can never take every thread a child needs.
-    _parents: ThreadPoolExecutor | None = field(default=None, repr=False)
-    _parents_lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
+    # How many runs `ainvoke` runs at once, and as many delegated children: each holds a thread
+    # until its agent answers, so Python's default pool (8 on 4 cores) capped turns (#1423).
+    threads: int = RUN_THREADS
+    # Each pool is built on first use, so a caller of `invoke` alone (the CLI, most tests) starts
+    # no threads. Children have their own, so parents waiting on them never take a child's thread.
+    _pools: dict[str, ThreadPoolExecutor] = field(default_factory=dict, repr=False)
+    _pools_lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
 
     def __post_init__(self) -> None:
         # A profile that lets people's own accounts pay is in force only if grants carry that
@@ -217,10 +222,6 @@ class Conductor:
         in_project: str | None = None,
     ) -> Envelope:
         """`invoke`, awaited from async code without blocking its event loop."""
-        with self._parents_lock:
-            if self._parents is None:
-                self._parents = ThreadPoolExecutor(thread_name_prefix="dd-conductor")
-            parents = self._parents
         call = functools.partial(
             self.invoke,
             request,
@@ -229,21 +230,29 @@ class Conductor:
             cancel=cancel,
             in_project=in_project,
         )
-        return await asyncio.get_running_loop().run_in_executor(parents, call)
+        return await asyncio.get_running_loop().run_in_executor(self._pool("conductor"), call)
+
+    def _pool(self, kind: str) -> ThreadPoolExecutor:
+        with self._pools_lock:
+            if kind not in self._pools:
+                self._pools[kind] = ThreadPoolExecutor(self.threads, f"dd-{kind}")
+            return self._pools[kind]
 
     def close(self) -> None:
-        """Wait for the invocations `ainvoke` started and release their threads. The conductor
-        may still be used afterwards: the next `ainvoke` starts a new pool."""
-        with self._parents_lock:
-            parents, self._parents = self._parents, None
-        if parents is not None:
-            parents.shutdown()
+        """Wait for the invocations `ainvoke` and `ainvoke_delegated` started and release their
+        threads. The conductor may still be used afterwards: the next call starts a new pool."""
+        with self._pools_lock:
+            pools, self._pools = list(self._pools.values()), {}
+        for pool in pools:
+            pool.shutdown()
 
     async def ainvoke_delegated(
         self, request: InvocationRequest, token: str, traceparent: str = ""
     ) -> Envelope:
         """`invoke_delegated`, awaited from async code, off the pool parents run on."""
-        return await asyncio.to_thread(self.invoke_delegated, request, token, traceparent)
+        call = functools.partial(self.invoke_delegated, request, token, traceparent)
+        run = functools.partial(contextvars.copy_context().run, call)  # as `asyncio.to_thread`
+        return await asyncio.get_running_loop().run_in_executor(self._pool("delegated"), run)
 
     def invoke(
         self,

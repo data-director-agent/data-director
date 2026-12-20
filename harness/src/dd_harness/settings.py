@@ -31,7 +31,7 @@ from urllib.request import url2pathname
 from dotenv import dotenv_values
 
 from dd_harness import institution_repositories
-from dd_harness.conductor import Conductor
+from dd_harness.conductor import RUN_THREADS, Conductor
 from dd_harness.deposit_broker import DepositBroker
 from dd_harness.deposit_broker import from_env as deposit_broker_from_env
 from dd_harness.identity import (
@@ -201,21 +201,24 @@ def _postgres(variable: str) -> ModuleType:
 
 
 POOL_SIZE_VARIABLE = "DD_POSTGRES_POOL_SIZE"
+RUN_THREADS_VARIABLE = "DD_RUN_THREADS"
+
+
+def _positive(variable: str, what: str) -> int | None:
+    """`variable` as a positive whole number, or None if it is unset. Anything else stops start-up
+    with `SettingsError`, which says the value is `what`."""
+    value = os.environ.get(variable, "").strip()
+    if not value:
+        return None
+    if not value.isdecimal() or int(value) < 1:
+        raise SettingsError(f"{variable}={value!r}: {what}, at least 1")
+    return int(value)
 
 
 def postgres_pool_size() -> int | None:
     """The most connections one PostgreSQL store keeps: `DD_POSTGRES_POOL_SIZE`, or None for the
-    backend's default (docs/specs/storage.md). Anything but a positive whole number stops start-up
-    with `SettingsError`."""
-    value = os.environ.get(POOL_SIZE_VARIABLE, "").strip()
-    if not value:
-        return None
-    if not value.isdecimal() or int(value) < 1:
-        raise SettingsError(
-            f"{POOL_SIZE_VARIABLE}={value!r}: the pool size is a whole number of connections, "
-            "at least 1 (docs/specs/storage.md)"
-        )
-    return int(value)
+    backend's default (docs/specs/storage.md)."""
+    return _positive(POOL_SIZE_VARIABLE, "a whole number of connections (docs/specs/storage.md)")
 
 
 def _pooled() -> dict[str, int]:
@@ -456,6 +459,7 @@ def build_conductor(settings: Settings, *, agents: Iterable[Registered] = ()) ->
         sources=sources,
         model_grants=settings.model_grants,
         gateway=_gateway(settings.tools_config),
+        threads=_positive(RUN_THREADS_VARIABLE, "a whole number of runs") or RUN_THREADS,
     )
 
 

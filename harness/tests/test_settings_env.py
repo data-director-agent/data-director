@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 
+from dd_harness.conductor import RUN_THREADS, Conductor
 from dd_harness.settings import Settings, SettingsError, build_conductor, load_env_file
 from dd_harness.testing import PERMISSIVE, ScriptedAgent
 from dd_sdk.contract.models import GroundingMode
@@ -94,3 +95,27 @@ def test_the_caller_registers_in_process_agents_beside_the_list(
     agent = ScriptedAgent(GroundingMode.NONE, RuntimeError("not run"))
     conductor = build_conductor(Settings.from_env(**defaults), agents=[agent])
     assert conductor.registry.ids() == ["fake.none"]
+
+
+def _conductor(tmp_path: Path) -> Conductor:
+    (tmp_path / "agents.yaml").write_text("agents: []\n", encoding="utf-8")
+    (tmp_path / "sources.yaml").write_text("sources: []\n", encoding="utf-8")
+    return build_conductor(Settings.from_env(**_defaults(tmp_path) | {"profile": PERMISSIVE}))
+
+
+def test_how_many_runs_go_at_once_comes_from_the_environment(
+    no_paths: None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("DD_RUN_THREADS", raising=False)
+    assert _conductor(tmp_path).threads == RUN_THREADS
+    monkeypatch.setenv("DD_RUN_THREADS", "5")
+    assert _conductor(tmp_path).threads == 5
+
+
+@pytest.mark.parametrize("threads", ["0", "-1", "ten", "2.5"])
+def test_a_run_thread_count_that_is_not_a_positive_whole_number_stops_start_up(
+    no_paths: None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, threads: str
+) -> None:
+    monkeypatch.setenv("DD_RUN_THREADS", threads)
+    with pytest.raises(SettingsError, match="DD_RUN_THREADS"):
+        _conductor(tmp_path)
