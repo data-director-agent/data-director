@@ -114,7 +114,7 @@ For `step`, add `--csv-full-history` to get a row every few seconds. Leaving out
 | `LOADTEST_SHAPE` | Users | Answers |
 |---|---|---|
 | `smoke` | 2 for 1 minute | Does it work under any concurrency at all? |
-| `step` | 5, 10, 20, 40, 80, each for `LOADTEST_STEP_SECONDS` (180) | Where is the knee, where latency rises and throughput stops rising? |
+| `step` | 5, 10, 20, 40, 80, or the counts in `LOADTEST_STEPS` (such as `5,10,20,40,80,120,160`), each for `LOADTEST_STEP_SECONDS` (180) | Where is the knee, where latency rises and throughput stops rising? |
 | `soak` | `LOADTEST_USERS` (20) for `LOADTEST_SOAK_SECONDS` (3600) | Does it stay steady, or do memory, connections or locks run out? |
 
 Run `soak` at about 70% of the knee that `step` found.
@@ -202,7 +202,42 @@ The figures above were measured before #1257 was fixed. A listing now reads the 
 
 `GET /api/conversations` and `GET /api/runs` went from 155 ms and 602 statements to 5 ms and 2 statements at 150 projects. Each probe project has a short log. The time still grows a little with the events read, but the number of statements does not.
 
-A rerun of `step` with PostgreSQL will show how far the knee has moved. Do that, and fix the neighbouring issues (#1032, #1035, #1037), before quoting a capacity.
+### Rerun after the listing and agent card fixes
+
+#1257 and #1258 fixed the listings, and #1032, #1035 and #1037 have been closed since. After them, an unrecorded rerun put the knee at about 70 to 75 users, with half the event loop's time spent serving the harness's 977 KB agent card on every turn (#1423). #1423 and #1590 then served the card pre-serialised, cut it to 35 KB, and let a delegation agent revalidate it with `If-None-Match`. This rerun measures the result.
+
+The test machine:
+- the host route, with runs and projects in PostgreSQL 16;
+- `orchestrator.model`;
+- `step` with 180 s steps and `LOADTEST_STEPS=5,10,20,40,80,120,160`, each run from empty tables;
+- a 4-core cloud container with 15 GB of memory, with Locust on the same machine.
+
+The card costs nothing measurable now. A fetch took about 1 ms, and in the last three runs the app answered 13,181 of 13,187 card requests with a `304` and no body: `orchestrator.model` revalidates once a turn and downloads the card only when it changes.
+
+The first run showed a different limit. Throughput stopped at about 3 turns a second from 40 users on, while the app used at most 0.76 of a core and its event loop was idle. Two thread pools capped how many turns ran at once at 8, Python's default of `min(32, CPUs + 4)` on 4 cores:
+- each agent service ran its invocations with `asyncio.to_thread`, so `orchestrator.model` held at most 8 model calls at a time;
+- the conductor ran top-level runs in a `ThreadPoolExecutor` with no `max_workers`, so the whole app ran at most 8 turns at a time.
+
+Both are now sized by settings, `DD_AGENT_THREADS` and `DD_RUN_THREADS`, 64 unless set ([Configuration](../docs/guide/operations/configuration.md)). A conversation's inputs are now read in one query rather than one or two for each run. Each run below adds one change to the one before:
+
+| Users | Turn p50 / p95, before | Agent pool only | Both pools | Both pools and one read, 1500 ms | The same, 0 ms |
+|---|---|---|---|---|---|
+| 5 | 1.6 s / 3.1 s | 1.6 s / 3.1 s | 1.6 s / 1.7 s | 1.6 s / 3.1 s | 0.12 s / 0.13 s |
+| 20 | 1.6 s / 3.1 s | 1.7 s / 3.2 s | 1.6 s / 3.2 s | 1.6 s / 3.2 s | 0.11 s / 0.19 s |
+| 40 | 2.3 s / 3.8 s | 1.7 s / 3.3 s | 1.7 s / 3.2 s | 1.7 s / 3.2 s | 0.13 s / 0.30 s |
+| 80 | 10 s / 12 s | 9.6 s / 11 s | 2.9 s / 4.8 s | 2.1 s / 3.9 s | 2.0 s / 3.6 s |
+| 120 | 18 s / 19 s | 18 s / 20 s | 13 s / 21 s | 6.3 s / 10 s | 7.3 s / 13 s |
+| 160 | 28 s / 30 s | 29 s / 31 s | 12 s / 14 s | 12 s / 14 s | 12 s / 14 s |
+| Turns/s at 80 users | 3.1 | 3.0 | 4.2 | 5.3 | 5.3 |
+
+Each figure is the median of Locust's rolling percentiles over a stage, leaving out the stage's first 30 s.
+
+- **The knee moved from between 40 and 80 users to between 80 and 120.** At 80 users, turns are now within 0.5 s of the model's floor (1.6 s, or 3.1 s for a conversation's first turn), at 5.3 turns a second.
+- **Nothing failed up to 80 users.** Above that, between 1 % and 2 % of all requests failed: listings shed with a `503` as designed (#1258), and connections reset or dropped. Every run failed the p95 threshold at 120 users and over.
+- **With an instant model, a turn costs Data Director about 0.12 s**, down from 0.45 s in the measurement above, and throughput still stops at about 5 turns a second. Above 80 users the limit is the app's own work, not the model's wait.
+- **The app now uses about one core and waits on PostgreSQL.** A profile at 120 users with both pools and one read: about 8 % of the app's samples waited for a pooled connection (`DD_POSTGRES_POOL_SIZE` is 10, against up to 64 runs at once), 11 % were storing runs (`insert into runs` averaged 5.6 ms), and about 8 % read single projects' logs to decide what a person may read. The event loop held under 3 %.
+
+These figures describe that machine only. Measure on the deployment's own hardware before quoting a capacity.
 
 ## Profiling
 
