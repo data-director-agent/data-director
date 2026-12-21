@@ -8,6 +8,7 @@ paper cites:
 |---|---|---|
 | `10.5281/zenodo.N`, `zenodo.org/records/N` | [Zenodo](https://developers.zenodo.org/) | every file of the record, checked against its MD5 checksum |
 | `10.6084/m9.figshare.N[.vV]`, `figshare.com/articles/…/N[/V]` | [figshare](https://docs.figshare.com/) | every file of the article, or of that version, checked against its MD5 checksum |
+| `10.15131/shef.data.N[.vV]`, `orda.shef.ac.uk/articles/…/N[/V]` | [ORDA](https://orda.shef.ac.uk/), the University of Sheffield's figshare portal | as figshare |
 | `github.com/owner/repo[/tree/ref][/releases/tag/tag]` | [GitHub](https://docs.github.com/en/rest/repos/repos) | the repository at that ref, or at its default branch, as GitHub's tarball |
 
 Any other identifier is `unsupported`: the library never guesses where files might be.
@@ -79,8 +80,10 @@ after 1 and 4 seconds.
 
 ## What it does not do
 
-- It reads only the three hosts above. Dryad, OSF, Dataverse, Software Heritage and
-  institutional repositories are not read yet; each is a rule and a listing to add.
+- It reads only the hosts above. Dryad, OSF, Dataverse, Software Heritage and other
+  institutional repositories are not read yet; each is a rule and a listing to add. Another
+  institution's figshare portal is one entry in `FIGSHARE_PORTALS` (`sources.py`), once its DOIs
+  are seen to end in the figshare article number.
 - It does not sign in, so restricted, embargoed or draft records are `not_found` or
   `unavailable`.
 - A Zenodo concept DOI (one for all versions) is read as Zenodo resolves it, normally the latest

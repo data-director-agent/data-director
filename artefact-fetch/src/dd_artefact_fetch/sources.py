@@ -1,8 +1,9 @@
 """Which host holds an artefact, read from its identifier by rule.
 
-A Zenodo or figshare DOI names one record on that host, and a GitHub URL names a repository (and,
-optionally, a branch, tag or release). Any other identifier is not supported: the caller reports
-it, and never guesses where the files might be.
+A Zenodo or figshare DOI names one record on that host, an institution's figshare portal
+(`FIGSHARE_PORTALS`) names figshare records under its own DOI prefix and address, and
+a GitHub URL names a repository (and, optionally, a branch, tag or release). Any other identifier
+is not supported: the caller reports it, and never guesses where the files might be.
 """
 
 from __future__ import annotations
@@ -19,10 +20,18 @@ _ZENODO_DOI = re.compile(r"^10\.5281/zenodo\.(\d+)$", re.IGNORECASE)
 _ZENODO_URL = re.compile(
     r"^https?://(?:www\.)?zenodo\.org/(?:records?|deposit)/(\d+)(?:[/?#].*)?$", re.IGNORECASE
 )
+# Institutions' figshare portals: the DOI prefix each registers under, and its address. Add one only
+# once its DOIs are seen to end in the figshare article number, which is what is read here.
+FIGSHARE_PORTALS: dict[str, str] = {
+    "10.15131/shef.data": "orda.shef.ac.uk",  # ORDA, the University of Sheffield
+}
+_FIGSHARE_PREFIXES = "|".join(map(re.escape, ("10.6084/m9.figshare", *FIGSHARE_PORTALS)))
+_PORTAL_HOSTS = "|".join(map(re.escape, FIGSHARE_PORTALS.values()))
 # figshare DOIs may name a version (".v2"); the record's files are those of that version.
-_FIGSHARE_DOI = re.compile(r"^10\.6084/m9\.figshare\.(\d+)(?:\.v(\d+))?$", re.IGNORECASE)
+_FIGSHARE_DOI = re.compile(rf"^(?:{_FIGSHARE_PREFIXES})\.(\d+)(?:\.v(\d+))?$", re.IGNORECASE)
 _FIGSHARE_URL = re.compile(
-    r"^https?://(?:[\w-]+\.)?figshare\.com/articles/(?:[^/]+/)*?(\d+)(?:/(\d+))?/?(?:[?#].*)?$",
+    rf"^https?://(?:(?:[\w-]+\.)?figshare\.com|{_PORTAL_HOSTS})/articles/(?:[^/]+/)*?(\d+)"
+    r"(?:/(\d+))?/?(?:[?#].*)?$",
     re.IGNORECASE,
 )
 _GITHUB_URL = re.compile(
