@@ -29,6 +29,7 @@ from dd_sdk.contract.models import (
 )
 from dd_sdk.credentials import ConfigError
 from dd_sdk.delegate import a2a_client, parse_card
+from dd_sdk.wire import EXTENSION_URI
 
 BASE = "http://agent.test"
 # More than asyncio's default pool gives a machine with up to 8 CPUs.
@@ -65,7 +66,7 @@ async def invoke_together(threads: int, count: int) -> list[str]:
         request = InvocationRequest(agent_id=agent.spec.agent_id, input=Message(message_text="Hi"))
 
         async def one() -> str:
-            client = await a2a_client(BASE, hc, card)
+            client = await a2a_client(BASE, hc, card, extensions=[EXTENSION_URI])
             message = A2AMessage(
                 role=Role.ROLE_USER,
                 parts=[new_data_part(request.model_dump(mode="json"))],

@@ -18,7 +18,10 @@ grounding linter to whatever comes back.
 list, cancel, subscribe) are refused, a message may not name an earlier task, and a task is
 forgotten once it ends. Callers are not authenticated to the SDK's task store, so a stored task
 would otherwise be readable by any caller, with the request, the reply and the message metadata (a
-delegation grant included) (docs/specs/transport.md).
+delegation grant included) (docs/specs/transport.md). The SDK's routes refuse a request whose
+`A2A-Version` is not of major version 1, and the handler refuses one that does not request each
+extension the card marks `required`: an agent's card requires `EXTENSION_URI`, which only a client
+that reads the agent's spec, the harness, asks for.
 """
 
 from __future__ import annotations
@@ -30,7 +33,7 @@ import functools
 import importlib
 import os
 import sys
-from collections.abc import AsyncGenerator, Callable, Mapping
+from collections.abc import AsyncGenerator, Callable, Iterable, Mapping
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -58,7 +61,11 @@ from a2a.types import (
     Task,
     TaskState,
 )
-from a2a.utils.errors import InvalidParamsError, UnsupportedOperationError
+from a2a.utils.errors import (
+    ExtensionSupportRequiredError,
+    InvalidParamsError,
+    UnsupportedOperationError,
+)
 from google.protobuf.json_format import MessageToDict
 from opentelemetry import context as otel_context
 from opentelemetry.trace.propagation.tracecontext import TraceContextTextMapPropagator
@@ -73,6 +80,8 @@ from dd_sdk.model_account import accounted
 from dd_sdk.tools import Tools, ToolsGrant
 from dd_sdk.tracing import make_tracing
 from dd_sdk.wire import (
+    A2A_BINDING,
+    A2A_VERSION,
     ARTIFACT_NAME,
     EXTENSION_URI,
     JSONRPC_PATH,
@@ -87,7 +96,6 @@ from dd_sdk.wire import (
 if TYPE_CHECKING:
     from dd_sdk.tools_client import ClientFactory as ToolsClientFactory
 
-PROTOCOL_VERSION = "1.0"
 # The exit status for a configuration error. systemd units do not restart on it
 # (`RestartPreventExitStatus=`): the agent would only stop again.
 EXIT_CONFIG = 2
@@ -136,9 +144,9 @@ def agent_card(agent: Agent, base_url: str) -> AgentCard:
         ),
         supported_interfaces=[
             AgentInterface(
-                protocol_binding="JSONRPC",
+                protocol_binding=A2A_BINDING,
                 url=base_url.rstrip("/") + JSONRPC_PATH,
-                protocol_version=PROTOCOL_VERSION,
+                protocol_version=A2A_VERSION,
             )
         ],
         skills=[
@@ -314,12 +322,31 @@ class TransientTaskStore(InMemoryTaskStore):
             await super().save(task, context)
 
 
+def unrequested(card: AgentCard, requested: Iterable[str]) -> list[str]:
+    """The extensions `card` marks `required` that a request did not ask for in
+    `A2A-Extensions`, in the card's order."""
+    asked = set(requested)
+    return [e.uri for e in card.capabilities.extensions if e.required and e.uri not in asked]
+
+
 class OneShotRequestHandler(DefaultRequestHandler):
-    """`message/send` and nothing else, each message a task of its own (`ONE_SHOT`)."""
+    """`message/send` and nothing else, each message a task of its own (`ONE_SHOT`). A message
+    that does not request every extension the card marks `required` is refused, as A2A asks
+    (`ExtensionSupportRequiredError`); the SDK leaves that check to the server."""
+
+    def __init__(self, agent_executor: AgentExecutor, agent_card: AgentCard) -> None:
+        super().__init__(
+            agent_executor=agent_executor, task_store=TransientTaskStore(), agent_card=agent_card
+        )
+        self.card = agent_card
 
     async def on_message_send(
         self, params: SendMessageRequest, context: ServerCallContext
     ) -> Message | Task:
+        if missing := unrequested(self.card, context.requested_extensions):
+            raise ExtensionSupportRequiredError(
+                message=f"request the extensions this agent requires: {', '.join(missing)}"
+            )
         if params.message.task_id:
             raise InvalidParamsError(message="a message may not name an earlier task")
         answered: Message | Task = await super().on_message_send(params, context)
@@ -350,9 +377,7 @@ class OneShotRequestHandler(DefaultRequestHandler):
 
 def request_handler(executor: AgentExecutor, card: AgentCard) -> DefaultRequestHandler:
     """The A2A request handler for `executor` behind `card` (`OneShotRequestHandler`)."""
-    return OneShotRequestHandler(
-        agent_executor=executor, task_store=TransientTaskStore(), agent_card=card
-    )
+    return OneShotRequestHandler(executor, card)
 
 
 def app(
