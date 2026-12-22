@@ -4,7 +4,9 @@ delegated children, history for the next turn, and version changes between turns
 from __future__ import annotations
 
 import dataclasses
+from collections import Counter
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -88,6 +90,47 @@ def test_turns_are_in_order_with_children_nested_and_history_built(tmp_path: Pat
     assert summary["turns"] == 2
     assert summary["agent_id"] == "fake.delegation"
     assert conversations.get_conversation(conductor.store, new_invocation_id()) is None
+
+
+@dataclasses.dataclass
+class CountingRequests:
+    """A run store that counts how its stored requests are read."""
+
+    store: Any
+    reads: Counter[str] = dataclasses.field(default_factory=Counter)
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self.store, name)
+
+    def get_request(self, invocation_id: str) -> Any:
+        self.reads["get_request"] += 1
+        return self.store.get_request(invocation_id)
+
+    def get_many(self, ids: Any, part: str = "envelope") -> Any:
+        self.reads[f"get_many {part}"] += 1
+        return self.store.get_many(ids, part)
+
+
+@pytest.mark.parametrize("turns", [1, 6])
+def test_a_conversation_reads_its_inputs_in_one_read_however_long(
+    tmp_path: Path, turns: int
+) -> None:
+    """Every turn reads its conversation first, so a read per run would grow with each turn."""
+    conductor = make_conductor(
+        tmp_path,
+        ScriptedAgent(GroundingMode.DELEGATION, relay),
+        ScriptedAgent(GroundingMode.NONE, review_of_input),
+    )
+    conv = new_invocation_id()
+    for n in range(turns):
+        conductor.invoke(
+            turn("fake.delegation", conv, message(f"turn {n}")), acting_for=TEST_PRINCIPAL
+        )
+    counting = CountingRequests(conductor.store)
+    found = conversations.get_conversation(counting, conv)
+    assert found is not None
+    assert len(found["turns"]) == turns and len(found["inputs"]) == 2 * turns
+    assert dict(counting.reads) == {"get_many request": 1}
 
 
 @pytest.mark.requirement("DD-CONVERSATION")

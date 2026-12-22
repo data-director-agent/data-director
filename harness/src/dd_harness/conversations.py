@@ -148,9 +148,13 @@ def get_conversation(store: RunStorage, conversation_id: str) -> dict[str, Any] 
     if not top and not children:
         return None
 
+    # Every stored input, the delegated children's too, so a reader can inspect any of them: one
+    # read for them all, not one or two for each run, since every turn reads its conversation.
+    every = [*top, *(c for cs in children.values() for c in cs)]
+    requests = store.get_many([e["invocation_id"] for e in every], part="request")
     turns: list[dict[str, Any]] = []
     for index, envelope in enumerate(top):
-        request = store.get_request(envelope["invocation_id"]) or {}
+        request = requests.get(envelope["invocation_id"]) or {}
         turns.append(
             {
                 "turn_index": index,
@@ -164,12 +168,11 @@ def get_conversation(store: RunStorage, conversation_id: str) -> dict[str, Any] 
                 "children": children.get(envelope["invocation_id"], []),
             }
         )
-    # Every stored input, the delegated children's too, so a reader can inspect any of them.
-    inputs: dict[str, Any] = {}
-    for envelope in [*top, *(c for cs in children.values() for c in cs)]:
-        stored = store.get_request(envelope["invocation_id"])
-        if stored is not None:
-            inputs[envelope["invocation_id"]] = stored.get("input")
+    inputs = {
+        e["invocation_id"]: requests[e["invocation_id"]].get("input")
+        for e in every
+        if requests.get(e["invocation_id"]) is not None
+    }
     return {
         "conversation_id": conversation_id,
         "project_id": next((t["envelope"].get("project_id") for t in turns), None),
