@@ -18,6 +18,10 @@ agent what it recorded in the result's `_meta` (`dd_sdk.tools.RECORDS_META`), ov
 anything a server put there. Text a tool returns is passed on and recorded as nothing.
 
 Each call is an `execute_tool` span in the invocation's trace, a child of its `invoke_agent` span.
+The agent's MCP client sends the W3C trace context of the span it called from in the request's
+`_meta` (MCP 2026-07-28); the gateway links its span to that one when it is in the invocation's
+trace, and ignores it otherwise. It is a link, not the parent: the conductor's record stays under
+the root it issued the grant for, whatever an agent sends.
 A grant issued with the run's `Watch` also tells the run's observer each call as it starts and as
 it finishes, by the tool's gateway name only, so that a person watching the run sees its tools
 used while the agent works (docs/specs/app.md, "Run events to the browser").
@@ -40,6 +44,7 @@ from mcp_types import CallToolResult, TextContent
 from opentelemetry import context as otel_context
 from opentelemetry import trace
 from opentelemetry.trace import NonRecordingSpan, SpanContext, Tracer
+from opentelemetry.trace.propagation.tracecontext import TraceContextTextMapPropagator
 
 from dd_harness.gateway.config import ToolServer, tools_digest
 from dd_harness.gateway.upstream import Upstream
@@ -51,6 +56,9 @@ from dd_sdk.tools import RECORDS_META, gateway_name, split_name
 from dd_sdk.tracing import execute_tool_span
 
 log = logging.getLogger(__name__)
+
+# The W3C trace context keys MCP carries in a request's `_meta`.
+_TRACE_KEYS = frozenset({"traceparent", "tracestate"})
 
 
 class ToolCallError(Exception):
@@ -181,7 +189,15 @@ class Gateway:
             for tool in sorted(tools)
         ]
 
-    async def call(self, token: str, name: str, arguments: Mapping[str, Any]) -> CallToolResult:
+    async def call(
+        self,
+        token: str,
+        name: str,
+        arguments: Mapping[str, Any],
+        meta: Mapping[str, Any] | None = None,
+    ) -> CallToolResult:
+        """Run a call under `token`'s grant. `meta` is the request's `_meta`, read for trace
+        context only."""
         with self._lock:
             grant = self._grant(token)
             try:
@@ -192,7 +208,8 @@ class Gateway:
                 raise ToolCallError(f"{name} is not a tool this invocation may call")
             grant.in_flight += 1
         try:
-            return await self._forward(grant, self.available[server_name], tool, arguments)
+            links = caller_span(grant, meta)
+            return await self._forward(grant, self.available[server_name], tool, arguments, links)
         finally:
             with self._lock:
                 grant.in_flight -= 1
@@ -205,7 +222,12 @@ class Gateway:
         return grant
 
     async def _forward(
-        self, grant: ToolGrant, pinned: Pinned, tool: str, arguments: Mapping[str, Any]
+        self,
+        grant: ToolGrant,
+        pinned: Pinned,
+        tool: str,
+        arguments: Mapping[str, Any],
+        links: Sequence[SpanContext] = (),
     ) -> CallToolResult:
         name = gateway_name(pinned.server.name, tool)
         call_id = secrets.token_hex(8)
@@ -213,7 +235,7 @@ class Gateway:
             grant.watch.tool_started(call_id, name)
         ok = False
         try:
-            result = await self._answered(grant, pinned, tool, arguments)
+            result = await self._answered(grant, pinned, tool, arguments, links)
             ok = not result.is_error
             return result
         finally:
@@ -221,7 +243,12 @@ class Gateway:
                 grant.watch.tool_finished(call_id, name, ok=ok)
 
     async def _answered(
-        self, grant: ToolGrant, pinned: Pinned, tool: str, arguments: Mapping[str, Any]
+        self,
+        grant: ToolGrant,
+        pinned: Pinned,
+        tool: str,
+        arguments: Mapping[str, Any],
+        links: Sequence[SpanContext],
     ) -> CallToolResult:
         parent = otel_context.attach(
             trace.set_span_in_context(NonRecordingSpan(grant.parent))
@@ -229,7 +256,7 @@ class Gateway:
             else otel_context.get_current()
         )
         try:
-            with execute_tool_span(grant.tracer, gateway_name(pinned.server.name, tool)):
+            with execute_tool_span(grant.tracer, gateway_name(pinned.server.name, tool), links):
                 try:
                     result = await self.upstream.call_tool(pinned.server, tool, arguments)
                 except Exception as exc:  # noqa: BLE001 — a server's failure is the tool's error
@@ -247,6 +274,19 @@ class Gateway:
         if records:
             meta[RECORDS_META] = [r.model_dump(mode="json") for r in records]
         return result.model_copy(update={"meta": meta or None})
+
+
+def caller_span(grant: ToolGrant, meta: Mapping[str, Any] | None) -> tuple[SpanContext, ...]:
+    """The span a call's `_meta` names as its caller (`traceparent`), if it is in the trace of
+    the invocation `grant` was issued for; otherwise none."""
+    if not meta or grant.parent is None:
+        return ()
+    carrier = {k: v for k, v in meta.items() if k in _TRACE_KEYS and isinstance(v, str)}
+    sent = trace.get_current_span(TraceContextTextMapPropagator().extract(carrier))
+    named = sent.get_span_context()
+    if not named.is_valid or named.trace_id != grant.parent.trace_id:
+        return ()
+    return (named,)
 
 
 def recorded(

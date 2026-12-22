@@ -141,6 +141,19 @@ Testing Library, `jsdom`, `jest-axe`, Playwright, axe-core, ESLint, Stylelint).
 
 Which licences are acceptable is not yet decided or enforced: TODO(#82).
 
+### Protocol revisions
+
+The open protocols each package speaks, and the revision it targets. A new revision is adopted in
+one change that updates this table, the code and the spec that governs it.
+
+| Package | A2A | MCP | OpenTelemetry GenAI conventions |
+|---|---|---|---|
+| `sdk/` (`dd_sdk`) | 1.0 (`dd_sdk.wire.A2A_VERSION`), through `a2a-sdk` 1.x: the agent server and the delegation client. Sends `A2A-Version` and the extensions it requests; refuses another major version and a message that does not request a `required` extension ([Transport](transport.md), invariants 21 and 22) | 2026-07-28 only, the `tools` extra's client of the tool gateway | Development status; written beside the owned `dd.*` attributes from `dd_sdk.tracing.GEN_AI_MAPPING`, without `gen_ai.system` ([Transport](transport.md), invariant 10) |
+| `harness/` (`dd_harness`) | 1.0: the client of each agent (`dd_harness.remote`) and the harness's server (`dd_harness.transport.a2a`) | 2026-07-28 at the gateway's endpoint, with tools listed in one order and trace context read from `_meta`; the gateway's client of each server negotiates the newest revision that server offers. Tasks, Sampling and Roots are not used ([Agents](agents.md#tools-mcp-servers-and-agent-skills)) | Through `dd_sdk.tracing` |
+| `agents/<name>/` | 1.0, through `dd_sdk.serve` | Through the SDK's `tools` extra, when the profile grants a server | Through `dd_sdk.tracing` |
+| `mcp-*` servers | — | 2026-07-28 and the handshake revisions up to 2025-11-25, stateless with JSON responses, through `mcp` 2.3's session manager | — |
+| `app/`, `workbench/`, `admin/` | 1.0, through the harness's modules: the app and the workbench mount its A2A routes, and the admin service reads agents' cards with its client | — | — |
+
 ## Rejected alternatives
 
 - **OPA, Cedar or another policy engine.** Institutional policy is a declarative profile read by

@@ -13,6 +13,7 @@ from starlette.applications import Starlette
 from starlette.testclient import TestClient
 
 from dd_harness.testing import ScriptedAgent, make_conductor, request, review_of_input
+from dd_harness.testing.serving import HARNESS_INTERFACE
 from dd_harness.transport.a2a import a2a_routes
 from dd_sdk import delegate
 from dd_sdk.contract.models import GroundingMode
@@ -87,6 +88,7 @@ class FakeHarness:
         entry = {"agent_id": "a", "schemas_digest": digest or schemas_digest(schemas)}
         self.card = {
             "name": "h",
+            "supportedInterfaces": [HARNESS_INTERFACE],
             "capabilities": {
                 "extensions": [{"uri": MANIFEST_EXTENSION_URI, "params": {"agents": [entry]}}]
             },

@@ -51,6 +51,8 @@ from dd_sdk.contract.validate import ContractViolation
 from dd_sdk.manifest import manifest_entry, schemas_digest, schemas_document
 from dd_sdk.serve import request_handler
 from dd_sdk.wire import (
+    A2A_BINDING,
+    A2A_VERSION,
     ENVELOPE_JSON_ARTIFACT,
     MANIFEST_EXTENSION_URI,
     META_DELEGATION_TOKEN,
@@ -58,7 +60,6 @@ from dd_sdk.wire import (
     SCHEMAS_PATH,
 )
 
-PROTOCOL_VERSION = "1.0"
 AGENT_CARD_WELL_KNOWN_PATH = "/.well-known/agent-card.json"
 
 
@@ -103,14 +104,18 @@ def agent_card(conductor: Conductor, base_url: str) -> AgentCard:
                         f"each agent's schemas are at {SCHEMAS_PATH}."
                     ),
                     params={"agents": manifest},
+                    # Not required: a client may invoke an agent the card lists as a skill
+                    # without reading the manifest. A delegation agent, which routes from it,
+                    # depends on it and reads it from the card (dd_sdk.delegate).
+                    required=False,
                 )
             ],
         ),
         supported_interfaces=[
             AgentInterface(
-                protocol_binding="JSONRPC",
+                protocol_binding=A2A_BINDING,
                 url=base_url.rstrip("/") + "/a2a",
-                protocol_version=PROTOCOL_VERSION,
+                protocol_version=A2A_VERSION,
             )
         ],
         skills=skills,

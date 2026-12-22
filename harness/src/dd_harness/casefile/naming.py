@@ -16,6 +16,7 @@ from collections.abc import Callable, Mapping
 from typing import Any, Literal
 
 from dd_harness.provenance_graph.nodes import digest_of, ni
+from dd_sdk.tracing import GEN_AI_STRUCTURE
 
 Content = Literal["carried", "named"]
 CONTENT: tuple[Content, ...] = ("carried", "named")
@@ -68,15 +69,8 @@ KEPT_KEYS = frozenset(
 # Span attributes: the fixed `dd.*` trace vocabulary (identifiers and hashes), and which model was
 # asked for what kind of call.
 KEPT_PREFIXES = ("dd.",)
-KEPT_GEN_AI = frozenset(
-    {
-        "gen_ai.operation.name",
-        "gen_ai.provider.name",
-        "gen_ai.system",
-        "gen_ai.request.model",
-        "gen_ai.response.model",
-    }
-)
+# The GenAI conventions' names for the same structure, from the one module that maps them.
+KEPT_GEN_AI = GEN_AI_STRUCTURE
 
 
 def is_kept(key: str) -> bool:

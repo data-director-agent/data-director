@@ -60,7 +60,13 @@ whom an invocation acts for, and how that is established, is in
    profile's model map routed to another model, and is absent from every other.
 10. The linter and the provenance writer read only owned attributes, from a plain span record,
     never OpenTelemetry SDK objects. Any other attribute on a span (such as `dd.tool_name`) is
-    informational and nothing in Data Director depends on it.
+    informational and nothing in Data Director depends on it. Among those, the span helpers write
+    the OpenTelemetry GenAI conventions' names beside the owned attributes they derive from
+    (`gen_ai.operation.name`, `gen_ai.agent.id`, `gen_ai.request.model`, `gen_ai.response.model`,
+    `gen_ai.usage.*`, `gen_ai.tool.name`), from one mapping, `dd_sdk.tracing.GEN_AI_MAPPING`, the
+    only place a `gen_ai.*` name is written. `gen_ai.system` is not written; the conventions
+    replaced it with `gen_ai.provider.name`
+    (`sdk/tests/test_tracing_gen_ai.py`).
 11. Every run's complete trace, the conductor's spans and the agent's, is written to the run store
     as the run's `spans.jsonl` artifact, one JSON span per line ([Storage](storage.md)). Before a
     remote agent's spans join the trace, the harness drops every attribute of a span, its events,
@@ -102,6 +108,18 @@ whom an invocation acts for, and how that is established, is in
     task kept would give any caller another's request, reply and delegation grant, or a model
     grant ([A person's own model account](model-accounts.md)) (`dd_sdk.serve.request_handler`;
     `harness/tests/test_server.py::test_no_caller_can_read_back_a_task_or_the_grant_it_carried`).
+21. Every A2A request between the harness and an agent, either way, carries `A2A-Version: 1.0`
+    (`dd_sdk.wire.A2A_VERSION`), and both servers refuse a request of another major version, or
+    with no version, which A2A reads as 0.3. A card that offers no JSON-RPC interface at major
+    version 1 is refused when it is read: an agent's at registration, the harness's by a
+    delegation agent (`dd_sdk.wire.speaks_a2a`;
+    `harness/tests/test_remote.py::test_an_agent_refuses_a_message_without_its_version_or_its_required_extension`).
+22. An agent's card marks the Data Director extension `required`, and the harness requests it in
+    `A2A-Extensions` with every call. An agent's server refuses a message that does not request
+    each extension its card requires, with A2A's `ExtensionSupportRequiredError`, so a client that
+    cannot read the agent's specification fails at once. The harness's card does not require its
+    manifest extension: a client may invoke a skill the card lists without reading it
+    (`harness/tests/test_remote.py::test_each_call_states_its_a2a_version_and_requests_the_agents_spec_extension`).
 
 ## Boundaries and contracts
 
@@ -194,9 +212,18 @@ whom an invocation acts for, and how that is established, is in
 - **OpenTelemetry rather than a bespoke format**: a maintained SDK, a span tree that matches an
   invocation, and exporters for every backend, so traces are readable by any OpenTelemetry tool.
 - **Owned `dd.*` attributes rather than the GenAI semantic conventions**: the `gen_ai.*`
-  conventions are not yet stable and SDKs disagree on names. The owned attributes stay the source
-  of truth. If convention names are emitted later, a span processor derives them from the owned
-  ones, and nothing in Data Director reads them.
+  conventions are at Development status, are maintained apart from the core semantic conventions
+  (`open-telemetry/semantic-conventions-genai`), and still rename attributes and spans. The owned
+  attributes stay the source of truth. The convention names are written beside them, derived in
+  one module, so that an OpenTelemetry tool that reads the conventions can show a run, and a
+  renaming is one change there; nothing in Data Director reads them. The span names stay the
+  owned ones, which the linter reads, rather than the conventions' `{operation} {target}` form;
+  a renaming is followed in the mapping once it is released as stable.
+- **A2A's version and extension headers, enforced**: A2A 1.0 negotiates its version in a header
+  and lets a card mark an extension `required`. The A2A SDK sends and checks the version, but
+  leaves required extensions to the server, so `dd_sdk.serve` checks them. An agent depends on
+  the harness reading its specification from its card, so a client that does not must fail before
+  it sends a request the agent cannot answer for it.
 - **Each tracer is isolated**, not the global provider, so concurrent runs, tests and CLI runs never
   share state, and spans are held per trace and released once written, so a long-running
   conductor does not accumulate them.

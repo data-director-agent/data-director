@@ -46,7 +46,7 @@ from dd_sdk.agent import ModelUse, RunContext
 from dd_sdk.contract.models import now
 from dd_sdk.model_account import record_account
 from dd_sdk.prompts import ModelCallLog
-from dd_sdk.tracing import ATTR_MODEL_ID, chat_span, record_tokens
+from dd_sdk.tracing import chat_span, record_response_model, record_tokens
 
 # The most a reply may run to, in tokens, unless the agent says otherwise.
 DEFAULT_MAX_TOKENS = 4096
@@ -339,7 +339,7 @@ def call[T: BaseModel](
         record_tokens(span, usage.input_tokens, usage.output_tokens)
         # The model the response names, which may be more exact than the one asked for.
         model_id = response.model_id or model.model_id
-        span.set_attribute(ATTR_MODEL_ID, model_id)
+        record_response_model(span, model_id)
         # Whose account paid, as the broker said (docs/specs/model-accounts.md).
         account = record_account(span)
     log.record(

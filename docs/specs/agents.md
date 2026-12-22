@@ -348,14 +348,27 @@ re3data cross-references with `get_record` on `mcp-fairsharing` through the gate
    grants servers per agent (`tool_servers`). The conductor sends a grant only for servers both
    name that are available: the gateway's address and a token, in the A2A metadata
    (`dd.tools_url`, `dd.tools_token`), which `dd_sdk.serve` binds to `ctx.tools`. The gateway is
-   one MCP endpoint at `/mcp` beside the delegation callback, speaking the stateless revision of
-   the streamable HTTP transport, and lists each tool as `<server>.<tool>`. It refuses a call to
-   a tool the grant does not cover, and a token whose invocation has ended.
+   one MCP endpoint at `/mcp` beside the delegation callback, speaking MCP 2026-07-28, the
+   stateless revision of the streamable HTTP transport, and lists each tool as `<server>.<tool>`,
+   in one order for a grant, by server and then tool name, as that revision asks
+   (`harness/tests/test_gateway.py::test_tools_are_listed_in_one_order_whatever_order_the_card_declares_them`).
+   It refuses a call to a tool the grant does not cover, and a token whose invocation has ended.
+   It serves `tools/list` and `tools/call` alone: Sampling and Roots, which that revision
+   deprecates, and anything else are not offered.
 4. The conductor records each record a tool returns, so a retrieval through the gateway is the
    harness's observation, not the agent's account ([Evidence and grounding](grounding.md)). The
    envelope lists them in `tool_retrievals` ([Contract](contract.md), invariant 27), each call is
    an `execute_tool` span under the invocation's root, and the gateway tells the agent what it
    recorded in the result's `_meta`, so the agent cites exactly that (`dd_sdk.tools.ToolRecord`).
+   The agent's MCP client sends the W3C trace context of the span it called from in the
+   request's `_meta`; the gateway links its `execute_tool` span to that span when it is in the
+   invocation's trace, and ignores it otherwise. It is a link, never the parent, so what an agent
+   sends cannot move the conductor's record out from under the root
+   (`harness/tests/test_gateway.py::test_a_tool_call_is_linked_to_the_agent_span_its_meta_names`).
+   A call is answered while the agent waits: the gateway does not use MCP's Tasks extension, since
+   a lookup under a grant ends with its invocation and the registries behind the servers answer
+   within the call's timeout. A slow lookup is a case for queued invocations, TODO(#1729), not for
+   a task the agent polls.
 5. Only a structured result grounds anything: `structuredContent` that the tool's pinned output
    schema admits, either one record or a list of them under `records`, each with its identifier.
    A record's source id is `tool:<server>/<record id>`. Free text from a tool is never
