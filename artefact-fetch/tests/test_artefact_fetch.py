@@ -98,6 +98,10 @@ def zenodo_record(files: dict[str, bytes], checksum: Callable[[bytes], str] = md
         ("https://zenodo.org/records/123?preview=1", "zenodo:123"),
         ("10.6084/m9.figshare.456.v2", "figshare:456@2"),
         ("https://figshare.com/articles/dataset/Some_title/456", "figshare:456"),
+        ("10.15131/shef.data.456", "figshare:456"),
+        ("https://doi.org/10.15131/SHEF.DATA.456.v2", "figshare:456@2"),
+        ("https://orda.shef.ac.uk/articles/dataset/Some_title/456", "figshare:456"),
+        ("https://orda.shef.ac.uk/articles/dataset/Some_title/456/2", "figshare:456@2"),
         ("https://github.com/owner/repo", "github:owner/repo"),
         ("https://github.com/owner/repo.git", "github:owner/repo"),
         ("https://github.com/owner/repo/tree/v1.0", "github:owner/repo@v1.0"),
@@ -109,7 +113,16 @@ def test_identifiers_are_read_by_rule(identifier: str, described: str) -> None:
     assert source is not None and source.describe() == described
 
 
-@pytest.mark.parametrize("identifier", ["10.1000/xyz", "https://example.org/data", ""])
+@pytest.mark.parametrize(
+    "identifier",
+    [
+        "10.1000/xyz",
+        "https://example.org/data",
+        "",
+        "10.15131/other.456",
+        "https://orda.shef.ac.uk.example.org/articles/dataset/Some_title/456",
+    ],
+)
 def test_an_identifier_no_rule_reads_is_unsupported(identifier: str, tmp_path: Path) -> None:
     assert resolve(identifier) is None
     result = fetch(identifier, tmp_path / "out", client=client({}))
@@ -139,22 +152,59 @@ def test_a_github_repository_is_its_default_branch_unpacked_at_the_root(tmp_path
     assert result.source == "github:owner/repo@main"
 
 
-def test_a_figshare_version_lists_that_versions_files(tmp_path: Path) -> None:
-    routes: Routes = {
-        "https://api.figshare.com/v2/articles/456/versions/2/files": as_json(
-            [
-                {
-                    "name": "table.csv",
-                    "size": len(TABLE),
-                    "computed_md5": md5(TABLE),
-                    "download_url": "https://ndownloader.figshare.com/files/9",
-                }
-            ]
-        ),
-        "https://ndownloader.figshare.com/files/9": TABLE,
-    }
-    result = fetch("10.6084/m9.figshare.456.v2", tmp_path / "out", client=client(routes))
+def figshare_client(names: list[str], path: str = "456/versions/2") -> Client:
+    """A figshare that lists `names` as its API does: 10 a page unless `page_size` asks for more,
+    and an error above 1,000."""
+    entries = [
+        {
+            "name": name,
+            "size": len(TABLE),
+            "computed_md5": md5(TABLE),
+            "download_url": f"https://ndownloader.figshare.com/files/{number}",
+        }
+        for number, name in enumerate(names)
+    ]
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.host == "ndownloader.figshare.com":
+            return httpx.Response(200, content=TABLE)
+        if request.url.path != f"/v2/articles/{path}/files":
+            return httpx.Response(404)
+        size = int(request.url.params.get("page_size", 10))
+        if size > 1000:
+            return httpx.Response(400)
+        start = (int(request.url.params.get("page", 1)) - 1) * size
+        return httpx.Response(200, json=entries[start : start + size])
+
+    return Client(transport=httpx.MockTransport(handler), waits=(0.0,), sleep=lambda _: None)
+
+
+@pytest.mark.parametrize("doi", ["10.6084/m9.figshare.456.v2", "10.15131/shef.data.456.v2"])
+def test_a_figshare_version_lists_that_versions_files(doi: str, tmp_path: Path) -> None:
+    result = fetch(doi, tmp_path / "out", client=figshare_client(["table.csv"]))
     assert result.outcome == "fetched" and result.files == ["table.csv"]
+
+
+@pytest.mark.parametrize("page_size", [4, 5, 1000])
+def test_every_page_of_a_figshare_listing_is_read(
+    page_size: int, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Whether the files end within a page, at the end of one, or in the first."""
+    monkeypatch.setattr("dd_artefact_fetch.hosts.FIGSHARE_PAGE", page_size)
+    names = [f"table-{number:02}.csv" for number in range(15)]
+    result = fetch("10.6084/m9.figshare.456.v2", tmp_path / "out", client=figshare_client(names))
+    assert result.outcome == "fetched" and result.files == names
+
+
+def test_a_figshare_listing_that_never_ends_is_unavailable(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """More pages than are read is a failure, never a part of the files reported as all."""
+    monkeypatch.setattr("dd_artefact_fetch.hosts.FIGSHARE_PAGE", 1)
+    monkeypatch.setattr("dd_artefact_fetch.hosts.FIGSHARE_MAX_PAGES", 2)
+    names = ["a.csv", "b.csv", "c.csv"]
+    result = fetch("10.6084/m9.figshare.456.v2", tmp_path / "out", client=figshare_client(names))
+    assert result.outcome == "unavailable" and not (tmp_path / "out").exists()
 
 
 def test_a_record_over_the_limit_is_refused_before_download(tmp_path: Path) -> None:
