@@ -3,7 +3,8 @@
 - Zenodo: `GET https://zenodo.org/api/records/{id}` lists each file's name, size, MD5 checksum and
   download link (https://developers.zenodo.org/).
 - figshare: `GET https://api.figshare.com/v2/articles/{id}[/versions/{v}]/files` lists each file's
-  name, size, MD5 checksum and download URL (https://docs.figshare.com/).
+  name, size, MD5 checksum and download URL, a page at a time (https://docs.figshare.com/). An
+  institution's figshare portal is read through the same API.
 - GitHub: the repository's tarball for a ref, from codeload; with no ref, the default branch the
   REST API names (https://docs.github.com/en/rest/repos/repos). Its size is known only once
   downloaded, and it has no checksum.
@@ -28,6 +29,9 @@ from dd_artefact_fetch.sources import Source
 
 ZENODO_API = "https://zenodo.org/api/records"
 FIGSHARE_API = "https://api.figshare.com/v2/articles"
+# figshare lists 10 files a page unless asked for more, and refuses to list more than 1,000.
+FIGSHARE_PAGE = 1000
+FIGSHARE_MAX_PAGES = 100
 GITHUB_API = "https://api.github.com/repos"
 CODELOAD = "https://codeload.github.com"
 SOURCE_URL = "https://github.com/data-director-agent/data-director"
@@ -163,12 +167,23 @@ def _zenodo(client: Client, source: Source) -> Listing:
     return Listing(tuple(files))
 
 
-def _figshare(client: Client, source: Source) -> Listing:
+def _figshare_entries(client: Client, source: Source) -> list[Any]:
+    """Every page of the record's file list: a page that is not full is the last."""
     at = f"/versions/{source.version}" if source.version else ""
-    entries = client.json(f"{FIGSHARE_API}/{source.record}{at}/files", "figshare")
+    url = f"{FIGSHARE_API}/{source.record}{at}/files"
+    entries: list[Any] = []
+    for page in range(1, FIGSHARE_MAX_PAGES + 1):
+        found = client.json(f"{url}?page={page}&page_size={FIGSHARE_PAGE}", "figshare")
+        entries.extend(found)
+        if len(found) < FIGSHARE_PAGE:
+            return entries
+    raise HostError(f"figshare: more than {FIGSHARE_MAX_PAGES} pages of files")
+
+
+def _figshare(client: Client, source: Source) -> Listing:
     files = [
         RemoteFile(e["name"], e["download_url"], _size(e.get("size")), _md5(e.get("computed_md5")))
-        for e in entries
+        for e in _figshare_entries(client, source)
         if isinstance(e, dict) and isinstance(e.get("name"), str) and e.get("download_url")
     ]
     return Listing(tuple(files))
