@@ -53,10 +53,7 @@ jobs:
         with:
           node-version: 22
       - run: npm ci --ignore-scripts
-      # Production dependencies only: braces (GHSA-vfj7-8cjw-p6xm) has no patched release and
-      # reaches the project only through the dev-only stylelint. TODO(#80): audit dev dependencies
-      # again once braces is patched.
-      - run: npm audit --omit=dev --audit-level=moderate
+      - run: npm audit --audit-level=moderate
       # The registry signatures and provenance attestations of what was installed.
       # EMISSINGSIGNATUREKEY ("has attestations but no corresponding public key(s)") has failed
       # this step intermittently for napi-postinstall, with the same lockfile passing minutes
