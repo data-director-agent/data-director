@@ -5,14 +5,14 @@
     "configuration": {
       "DD_STANDARDS_EXPLAINER": "template"
     },
-    "git_revision": "349a92545f68bbea59b4465fede5a2077051201f",
+    "git_revision": "c510d8edb2383b98806af6f8378f9df7669e0940",
     "ranking_sha256": "10f0eb50aa9ff44bee678b0e134cad4d8ad4240f77c7c1aaf47217f75663f8f6",
     "snapshot_sha256": "969642eed642d2f4cbb0e6999878cb3bf2480734c0bbab4fcd3db212ecdbcdf1",
-    "spec_version": "0.6.0"
+    "spec_version": "0.7.0"
   },
   "scores": {
     "soil-baseline": {
-      "expected_recall": 0.6666666666666666,
+      "expected_recall": 0.8333333333333334,
       "grounding_passed": 1.0,
       "no_wrong_recommendations": 0.0,
       "outcome_matches": 1.0,

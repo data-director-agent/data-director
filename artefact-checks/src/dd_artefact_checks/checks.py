@@ -26,6 +26,11 @@ MAX_READ_BYTES = 1_000_000
 SNIFF_BYTES = 8192
 
 README = ("readme*", "read_me*", "read me*")
+# "readme" as a word of its own later in a name (`Survey_ReadMe.txt`, `DataReadMe.md`), not as
+# letters inside another word (`spreadmetrics.csv`).
+README_WITHIN = re.compile(
+    r"(?:(?<![A-Za-z])|(?<=[a-z])(?=R))[Rr][Ee][Aa][Dd][ _-]?[Mm][Ee](?![a-z])"
+)
 LICENCE = ("licen[cs]e*", "copying*", "unlicen[cs]e*")
 CITATION = ("citation.cff", "codemeta.json", ".zenodo.json")
 DEPENDENCY_MANIFESTS = (
@@ -99,7 +104,12 @@ def _text(path: Path) -> str | None:
 
 def readme(folder: Folder) -> dict[str, Any]:
     """A README at the top of the folder (TADA, SORTEE; UKRI: supporting documentation)."""
-    return _present("readme", _named(folder.top_level(), README))
+    found = _named(folder.top_level(), README) or [
+        {"path": str(p), "reason": "name_contains_readme"}
+        for p in folder.top_level()
+        if README_WITHIN.search(p.name)
+    ]
+    return _present("readme", found)
 
 
 def licence(folder: Folder) -> dict[str, Any]:

@@ -209,6 +209,14 @@ keyword table is a finding of its category (`direct identifier`, `indirect ident
 `special category`, `location`) with `medium` confidence; a folder's name is checked once, and
 its finding names the folder with a trailing slash.
 
+A checksum confirms an NHS number or a payment card number, but about one number in ten passes it
+by chance. So two rules apply to these kinds, both in `dd_inventory.personal` (#1751):
+
+- digits that are part of a longer decimal, such as `0.16093476529592`, are not a match;
+- where most numbers of the same shape in the column or text fail the checksum, and neither the
+  column's header nor the text names the kind (such as `nhs`), the finding has `low` confidence.
+  It is still reported.
+
 **Disclosure control.** [ACRO](https://github.com/AI-SDC/ACRO) (`acro`, the SACRO project's output
 checker, MIT) is a required dependency, behind one module, `dd_inventory.summaries`, with its
 quasi-identifier use in `dd_inventory.quasi`. ACRO checks outputs of an analysis on a pandas data

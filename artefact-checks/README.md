@@ -47,7 +47,7 @@ without sharing the artefact.
 
 | Check | Met when | Serves |
 |---|---|---|
-| `readme` | A `README*` file is at the top of the folder. | A README accompanies the data and code (TADA, SORTEE); supporting documentation (UKRI) |
+| `readme` | A `README*` file is at the top of the folder, or a file with "readme" as a word later in its name, such as `Survey_ReadMe.txt` (evidence `name_contains_readme`). | A README accompanies the data and code (TADA, SORTEE); supporting documentation (UKRI) |
 | `licence` | A `LICENSE*`, `LICENCE*` or `COPYING*` file is at the top, or a top-level file has an `SPDX-License-Identifier:` line. The SPDX identifier is reported as written. | A clear licence (UKRI, FAIR R1.1, FAIR4RS, TADA, SORTEE) |
 | `citation` | `CITATION.cff`, `codemeta.json` or `.zenodo.json` is at the top: metadata that can name the paper the artefact belongs to. | The artefact links to its manuscript (TADA); citation information (UKRI) |
 | `dependencies` | Code or notebooks are present and a file names their dependencies (such as `requirements.txt`, `pyproject.toml`, `environment.yml`, `DESCRIPTION`, `renv.lock`, `package.json`, `Project.toml`, `Makefile`). Not applicable to a folder without code. | Dependencies (TADA) |
@@ -86,6 +86,8 @@ reuse of its artefacts, and nothing about their value:
 - It says whether something is **present**, never whether it is adequate: a one-line README
   meets `readme`. It does not judge quality, correctness, completeness or the likelihood of
   reuse.
+- It reads the folder and not the repository's record. A deposit often gives its licence and
+  citation only in its DOI record, so read `licence` and `citation` beside that record.
 - It does not identify a licence from a licence file's text. Use an SPDX matcher for that, and
   check an SPDX identifier against the [SPDX licence list](../mcp-spdx/README.md).
 - A binary file is not necessarily a problem. Images, PDF, HDF5 and NetCDF are binary, open

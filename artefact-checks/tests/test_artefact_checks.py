@@ -152,3 +152,19 @@ def test_the_command_writes_the_report_as_json(code_project: Path, tmp_path: Pat
     assert by_check(json.loads(out.read_text()))["readme"]["status"] == "met"
     with pytest.raises(SystemExit):
         main([str(tmp_path / "missing")])
+
+
+@pytest.mark.parametrize(
+    "name", ["Climate Companions_ReadMe.docx.txt", "DataReadMe.md", "00-read me.txt", "a.README"]
+)
+def test_a_readme_named_within_a_longer_name_is_found(tmp_path: Path, name: str) -> None:
+    folder = make(tmp_path / "deposit", {name: "About these data\n", "t.csv": "a\n1\n"})
+    result = by_check(check_folder(folder))["readme"]
+    assert result["status"] == "met"
+    assert result["evidence"] == [{"path": name, "reason": "name_contains_readme"}]
+
+
+@pytest.mark.parametrize("name", ["spreadmetrics.csv", "thread_measures.csv", "ThreadMeans.csv"])
+def test_letters_inside_another_word_are_not_a_readme(tmp_path: Path, name: str) -> None:
+    folder = make(tmp_path / "deposit", {name: "a\n1\n"})
+    assert by_check(check_folder(folder))["readme"]["status"] == "not_met"

@@ -21,6 +21,7 @@ from dd_artefact_checks.checks import (
     ENVIRONMENT_FILES,
     LICENCE,
     README,
+    README_WITHIN,
 )
 from dd_artefact_checks.dictionary import DICTIONARY_NAMES
 
@@ -29,6 +30,13 @@ def _remove_named(folder: Path, patterns: tuple[str, ...], *, top_only: bool) ->
     found = folder.iterdir() if top_only else folder.rglob("*")
     for path in list(found):
         if path.is_file() and any(fnmatch(path.name.lower(), p) for p in patterns):
+            path.unlink()
+
+
+def _no_readme(folder: Path) -> None:
+    _remove_named(folder, README, top_only=True)
+    for path in list(folder.iterdir()):  # a README may also be named within a longer name
+        if path.is_file() and README_WITHIN.search(path.name):
             path.unlink()
 
 
@@ -82,7 +90,7 @@ def _no_units(folder: Path) -> None:
 
 
 DEFECTS: dict[str, tuple[str, Callable[[Path], None]]] = {
-    "no_readme": ("readme", lambda f: _remove_named(f, README, top_only=True)),
+    "no_readme": ("readme", _no_readme),
     "no_licence": ("licence", _no_licence),
     "no_citation": ("citation", lambda f: _remove_named(f, CITATION, top_only=True)),
     "no_dependencies": (

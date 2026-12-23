@@ -139,7 +139,11 @@ and the Documentation Editor.
   fields) and plausible but arguable terminologies (a chemistry vocabulary ranks above AGROVOC).
   Every recommendation carries its score and signals so a reviewer can disagree. The
   [seeded-defect evaluation](src/dd_agent_advisor_standards/evals/README.md) measures this: ENVO is never recommended for the
-  soil sample, AGROVOC only once the title is removed, and the Food Ontology is.
+  soil sample, and the Food Ontology is.
+- **A subject match is by words.** A record found by the subject search that lists none of the
+  dataset's themes or keywords is ranked after every record that does, and carries a note saying
+  so; it is not removed, because a suitable vocabulary may name its subjects in other words
+  (#1753).
 - **Vocabulary versus ontology** (the standards advisor's one explicit distinction) is decided lexically from the
   record's name and description, recorded as `classification_derivation: lexical`, with
   `terminology_unclassified` when neither pattern fires. FAIRsharing's curated subtype is not

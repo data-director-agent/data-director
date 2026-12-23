@@ -31,6 +31,12 @@ from pathlib import Path
 from typing import Any, Protocol
 from xml.etree import ElementTree
 
+# How a ZIP file starts, whatever format PRONOM finds it to be.
+ZIP_START = b"PK\x03\x04"
+# PRONOM's generic Office Open XML format, and the start of fido's own identifiers that stand in
+# for it.
+OOXML, FIDO_OOXML = "fmt/189", "fido-fmt/189."
+
 # fido's step names are the core's `IdentificationMethod` values; an empty match is `none`.
 SIGNATURE, CONTAINER, EXTENSION, NONE = "signature", "container", "extension", "none"
 
@@ -139,7 +145,10 @@ class FidoIdentifier:
                 bof, eof, _read = fido.get_buffers(fh, size, seekable=True)
             # An empty file matches RTF's signature, so fido goes by its extension instead.
             matches = fido.match_formats(bof, eof) if size else []
-            package = self._packages.get(fido.container_type(matches))
+            # fido looks inside a file only if the format it matched is marked as a container, and
+            # Office Open XML, which outranks ZIP, is not (#1748).
+            container = "zip" if bof.startswith(ZIP_START) else fido.container_type(matches)
+            package = self._packages.get(container)
             if package is not None:
                 kind, cls = package
                 inside = fido.match_container(kind, cls, str(path), self._containers)
@@ -151,7 +160,10 @@ class FidoIdentifier:
 
     @staticmethod
     def _found(path: Path, matches: list[tuple[Any, Any]], method: str) -> Identification:
-        puids = [p.text for f, _sig in matches if (p := f.find("puid")) is not None and p.text]
+        found = [p.text for f, _sig in matches if (p := f.find("puid")) is not None and p.text]
+        # fido's extension table outranks PRONOM's generic Office format with identifiers of its
+        # own, which no PRONOM record explains.
+        puids = list(dict.fromkeys(OOXML if p.startswith(FIDO_OOXML) else p for p in found))
         mimes = [m.text for f, _sig in matches if (m := f.find("mime")) is not None and m.text]
         media_type = mimes[0] if mimes else guess_media_type(path)
         return Identification(method if puids else NONE, puids, media_type)

@@ -7,8 +7,10 @@ from __future__ import annotations
 import json
 import re
 import shutil
+import struct
+import zipfile
 from importlib.resources import files
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 import pytest
 
@@ -57,6 +59,45 @@ def test_a_format_added_after_fidos_own_release_is_identified(
     path = tmp_path / name
     path.write_bytes(content)
     assert puid in fido.identify(path).pronom_ids
+
+
+# Office starts its files with a "growth hint", an extra field after the first entry's name, which
+# PRONOM's generic Office Open XML signature looks for (#1748).
+GROWTH_HINT = struct.pack("<HHHH", 0xA220, 264, 0xA028, 260) + bytes(260)
+OOXML = "application/vnd.openxmlformats-officedocument."
+
+
+def _office_file(path: Path, part: str, content_type: str) -> Path:
+    types = f'<Types><Override PartName="/{part}" ContentType="{content_type}"/></Types>'
+    first = zipfile.ZipInfo("[Content_Types].xml")
+    first.extra = GROWTH_HINT
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as package:
+        package.writestr(first, types)
+        package.writestr(part, "<x/>")
+        package.writestr(f"{PurePosixPath(part).parent}/styles.xml", "<x/>")
+    return path
+
+
+@pytest.mark.parametrize(
+    ("name", "part", "kind", "puid"),
+    [
+        ("a.docx", "word/document.xml", "wordprocessingml.document.main+xml", "fmt/412"),
+        ("a.xlsx", "xl/workbook.xml", "spreadsheetml.sheet.main+xml", "fmt/214"),
+        ("a.pptx", "ppt/presentation.xml", "presentationml.presentation.main+xml", "fmt/215"),
+    ],
+)
+def test_a_file_office_wrote_is_identified_from_inside_it(
+    fido: FidoIdentifier, tmp_path: Path, name: str, part: str, kind: str, puid: str
+) -> None:
+    found = fido.identify(_office_file(tmp_path / name, part, OOXML + kind))
+    assert (found.method, found.pronom_ids) == ("container", [puid])
+
+
+def test_an_office_file_of_no_known_kind_gets_pronoms_generic_identifier(
+    fido: FidoIdentifier, tmp_path: Path
+) -> None:
+    found = fido.identify(_office_file(tmp_path / "a.docx", "word/document.xml", "text/other"))
+    assert found.pronom_ids == ["fmt/189"]
 
 
 def _pinned_copy(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
