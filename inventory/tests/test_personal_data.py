@@ -265,3 +265,54 @@ def test_a_score_falls_in_one_confidence_band(score: float, band: str) -> None:
 )
 def test_a_share_falls_in_one_proportion_band(matched: int, examined: int, band: str) -> None:
     assert proportion_band(matched, examined) == band
+
+
+VALID_NHS, VALID_CARD = "943 476 5919", "4111 1111 1111 1111"
+
+
+def _values(tmp_path: Path, column: str, values: list[str]) -> dict[str, str]:
+    """The kinds found in the values of a one-column table, each with its confidence."""
+    rows = "\n".join([f"id,{column}", *(f"r{n},{v}" for n, v in enumerate(values))])
+    (tmp_path / "table.csv").write_text(rows + "\n", encoding="utf-8")
+    found = make_inventory(tmp_path, summaries=None)["inventory_personal_data"]
+    return {f["finding_kind"]: f["finding_confidence"] for f in found if "finding_proportion" in f}
+
+
+def test_digits_inside_a_decimal_are_not_a_card_number(tmp_path: Path) -> None:
+    digits = VALID_CARD.replace(" ", "")
+    text = "\n".join(f"{n}\t0.{digits}\t-1.{digits}e-05\t.{digits}" for n in range(20))
+    (tmp_path / "spectrum.txt").write_text(text, encoding="utf-8")
+    kinds = {f["finding_kind"] for f in make_inventory(tmp_path)["inventory_personal_data"]}
+    assert PersonalDataKind.PAYMENT_CARD_NUMBER.value not in kinds
+
+
+@pytest.mark.parametrize("text", [f"Paid with {VALID_CARD}.", "Card no.4111111111111111. Thanks"])
+def test_a_card_number_in_prose_is_still_found_with_high_confidence(
+    tmp_path: Path, text: str
+) -> None:
+    (tmp_path / "note.txt").write_text(text, encoding="utf-8")
+    (found,) = [
+        f
+        for f in make_inventory(tmp_path)["inventory_personal_data"]
+        if f["finding_kind"] == PersonalDataKind.PAYMENT_CARD_NUMBER.value
+    ]
+    assert found["finding_confidence"] == ConfidenceBand.HIGH.value
+
+
+def test_hourly_dates_that_pass_the_nhs_checksum_by_chance_have_low_confidence(
+    tmp_path: Path,
+) -> None:
+    hours = [f"201911{day:02}{hour:02}" for day in range(1, 11) for hour in range(24)]
+    found = _values(tmp_path, "observed", hours)
+    assert found[PersonalDataKind.NHS_NUMBER.value] == ConfidenceBand.LOW.value
+
+
+def test_an_nhs_number_that_is_rare_in_a_column_keeps_its_confidence(tmp_path: Path) -> None:
+    found = _values(tmp_path, "remarks", ["none"] * 200 + [f"ref {VALID_NHS}"])
+    assert found[PersonalDataKind.NHS_NUMBER.value] == ConfidenceBand.HIGH.value
+
+
+def test_a_header_that_names_the_kind_keeps_its_confidence(tmp_path: Path) -> None:
+    mistyped = [f"94347659{n:02}" for n in range(20, 60)]
+    found = _values(tmp_path, "nhs_number", [VALID_NHS, *mistyped])
+    assert found[PersonalDataKind.NHS_NUMBER.value] == ConfidenceBand.HIGH.value

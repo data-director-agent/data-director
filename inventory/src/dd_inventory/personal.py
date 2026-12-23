@@ -19,7 +19,7 @@ import logging
 import re
 from bisect import bisect_right
 from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from functools import cache
 from importlib.metadata import version
 from importlib.resources import files
@@ -45,6 +45,14 @@ KINDS = {
     "CREDIT_CARD": "payment card number",
     "IP_ADDRESS": "IP address",
 }
+
+
+# The kinds a checksum confirms, and the words that say a column or text does hold them.
+CHECKED = {
+    "NHS number": frozenset({"nhs"}),
+    "payment card number": frozenset({"card", "visa", "mastercard", "amex"}),
+}
+CHANCE_SCORE = 0.3  # in the low band: reported, for a person to see
 
 
 @dataclass(frozen=True)
@@ -85,6 +93,15 @@ def proportion_band(matched: int, examined: int) -> str:
     return "10 to 50%" if share <= 50 else "over 50%"
 
 
+def in_decimal(text: str, start: int, end: int) -> bool:
+    """Whether the digits at `start:end` are part of a longer decimal, such as the fraction of
+    `0.1609`. Digits written in groups never are, nor are those after a word's full stop."""
+    if not text[start:end].isdigit():
+        return False
+    fraction = text[max(start - 1, 0) : start] == "." and not text[max(start - 2, 0)].isalpha()
+    return fraction or (text[end : end + 1] == "." and text[end + 1 : end + 2].isdigit())
+
+
 def words(name: str) -> list[str]:
     """A name's words: split on anything but letters, in lower case."""
     return [w for w in re.split(r"[^a-z]+", name.lower()) if w]
@@ -119,8 +136,12 @@ class PresidioDetector:
         logging.getLogger("presidio-analyzer").setLevel(logging.ERROR)
         registry = RecognizerRegistry(supported_languages=["en"])
         chosen = recognisers()
+        self._shapes: dict[str, list[re.Pattern[str]]] = {}
         for recogniser in chosen:
             registry.add_recognizer(recogniser)
+            for entity in recogniser.supported_entities:
+                if KINDS[entity] in CHECKED:
+                    self._shapes[KINDS[entity]] = [re.compile(p.regex) for p in recogniser.patterns]
         self._names = sorted({str(getattr(r, "name", type(r).__name__)) for r in chosen})
         self._engine = AnalyzerEngine(
             registry=registry,
@@ -137,11 +158,29 @@ class PresidioDetector:
 
     def analyse(self, text: str, context: Sequence[str]) -> list[Hit]:
         results = self._engine.analyze(text, language="en", context=list(context) or None)
-        return [
+        hits = [
             Hit(KINDS[r.entity_type], r.start, float(r.score))
             for r in results
             if r.entity_type in KINDS
+            and not (KINDS[r.entity_type] in CHECKED and in_decimal(text, r.start, r.end))
         ]
+        chance = {kind for kind in CHECKED if self._by_chance(kind, hits, text, context)}
+        return [
+            replace(h, score=min(h.score, CHANCE_SCORE)) if h.kind in chance else h for h in hits
+        ]
+
+    def _by_chance(self, kind: str, hits: list[Hit], text: str, context: Sequence[str]) -> bool:
+        """Whether a checksum looks passed by chance, as about one number in ten does: most
+        numbers of the same shape in the text fail it, and nothing names the kind."""
+        passed = sum(h.kind == kind for h in hits)
+        if not passed or CHECKED[kind] & {*context, *words(text)}:
+            return False
+        shaped = sum(
+            not in_decimal(text, m.start(), m.end())
+            for shape in self._shapes[kind]
+            for m in shape.finditer(text)
+        )
+        return 2 * passed < shaped
 
 
 def recognisers() -> list[Any]:

@@ -19,7 +19,7 @@ uv run python workbench/scripts/eval_compare.py logs/OLD.eval logs/NEW.eval
 variables (`DD_STANDARDS_EXPLAINER`, `DD_STANDARDS_RETRIEVAL`, …) choose what is evaluated, and the
 log records them. The baseline is the ranking rules' own, with `DD_STANDARDS_EXPLAINER=template`:
 the model advisor, on by default in a deployment, is not yet evaluated here (#415). Its
-false-negative cases are ENVO and AGROVOC below, which only the model may add.
+false-negative case is ENVO below, which only the model may add.
 
 ## Scores
 
@@ -49,14 +49,15 @@ uv run python workbench/scripts/eval_compare.py --write-baseline agents/advisor-
 
 Commit the rewritten baseline on its own, saying which cases changed and why.
 
-## What the first baseline shows
+## What the baseline shows
 
 All eight cases get the right outcome, stop when they should, and pass the linter. The subject
 recommendations are weaker:
 
 - ENVO (`FAIRsharing.azqskx`) is in the snapshot but is never recommended.
-- AGROVOC (`FAIRsharing.anpj91`) is recommended only when the title is replaced with
-  "Dataset 1". The title's words appear to crowd it out of the ranking.
+- AGROVOC (`FAIRsharing.anpj91`) is recommended for the soil survey since records that share no
+  subject with the dataset are ranked last (#1753). Without themes and keywords to compare, it is
+  not.
 - The Food Ontology (`FAIRsharing.dzxae`) is recommended for the soil survey.
 
 ## Limits

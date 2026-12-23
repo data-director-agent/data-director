@@ -46,6 +46,10 @@ from dd_sdk.evidence import CANONICALISATION, HASH_ALGORITHM, project
 from dd_sdk.registry import Hit, Query, RegistryUnavailable, SnapshotRef, provenance
 from dd_sdk.tracing import retrieval_span
 
+OFF_SUBJECT_NOTE = (
+    "Its FAIRsharing record lists none of this dataset's themes or keywords as a subject: check "
+    "that it suits the data."
+)
 FOUND_NOTE = (
     "A model chose this record from those retrieved in this run; the ranking rules did not. "
     "Check that it suits the dataset."
@@ -67,7 +71,7 @@ class StandardsAgent:
         agent_id="advisor.standards",
         title="Standards Librarian",
         icon="📚",
-        version="0.6.0",
+        version="0.7.0",
         description=(
             "Recommends controlled vocabularies, ontologies and data formats from FAIRsharing "
             "for a dataset profile, whether its data are collected or still being planned, "
@@ -247,6 +251,7 @@ class StandardsAgent:
                     classification_derivation=r.classification_derivation,
                     selection_derivation=Derivation.LEXICAL,
                     concern=concern,
+                    notes=[OFF_SUBJECT_NOTE] if r.off_subject else [],
                     grounded_on=[grounding],
                 )
             )

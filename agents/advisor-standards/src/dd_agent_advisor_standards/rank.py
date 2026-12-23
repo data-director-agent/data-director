@@ -36,6 +36,11 @@ ISO_8601_QUERY = "ISO 8601 date time format"
 _TEMPORAL_NAME = re.compile(r"8601|\bdate[- ]?time\b|\bdate and time\b|\btimestamp", re.IGNORECASE)
 
 
+# The searches made on the dataset's subject, and the subject FAIRsharing gives a record for any.
+SUBJECT_QUERIES = frozenset({"terminologies", "formats"})
+SUBJECT_AGNOSTIC = "Subject Agnostic"
+
+
 def is_temporal_standard(record: Record) -> bool:
     return bool(_TEMPORAL_NAME.search(f"{record.name} {record.abbreviation or ''}"))
 
@@ -63,6 +68,8 @@ class Ranked:
     classification_derivation: Derivation | None
     query: Query
     reasons: tuple[str, ...]
+    off_subject: bool = False
+    """Chosen for the dataset's subject, but listing none of its themes or keywords."""
 
 
 # --- Query construction -----------------------------------------------------------------------
@@ -121,6 +128,16 @@ def rule_subject_overlap(record: Record, profile: DatasetProfile) -> float | Non
     have = {s.lower() for s in [*record.subjects, *record.domains]}
     overlap = sum(1 for w in wanted if any(w in h or h in w for h in have))
     return overlap / len(wanted)
+
+
+def is_off_subject(query: Query, record: Record, overlap: float | None) -> bool:
+    """A record found by a search on the dataset's subject that shares none of its themes or
+    keywords. A record for any subject is not, nor is one the overlap rule could not judge."""
+    return (
+        query.label in SUBJECT_QUERIES
+        and overlap == 0.0
+        and SUBJECT_AGNOSTIC not in record.subjects
+    )
 
 
 def rule_status(record: Record) -> float | None:
@@ -193,9 +210,12 @@ def rank(query: Query, hits: list[Hit[Record]], profile: DatasetProfile) -> list
                 classification_derivation=derivation,
                 query=query,
                 reasons=reasons,
+                off_subject=is_off_subject(query, record, overlap),
             )
         )
-    ranked.sort(key=lambda r: (-r.score, r.hit.record.fairsharing_id))
+    # The best lexical match in a search scores 1.00 however weak it is, so a record that shares
+    # no subject with the dataset comes after every one that does (#1753).
+    ranked.sort(key=lambda r: (r.off_subject, -r.score, r.hit.record.fairsharing_id))
     return ranked
 
 
