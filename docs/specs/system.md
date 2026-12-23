@@ -266,7 +266,8 @@ adds the Skills and the MCP servers in one step:
   repository's README. TODO(#1758): Antigravity is not tested yet.
 - **Format version.** The manifests name version 1.0.0 of the format while a supported harness
   refuses a later one, as Codex 0.180.0 does 1.1.0.
-- **Servers.** Each is run with `uvx` at an exact published version. Only servers that start with
+- **Servers.** Each is run with `uvx` at an exact published version, or from this repository at one
+  full commit until it is on PyPI (TODO(#1758)). Only servers that start with
   no key, account or local data build are in the package, because the format has no portable way to
   ask for a secret and what `mcp.json` holds is public. The others are documented as additions.
 - **Skills** use only the front matter the Agent Skills format defines, and hold text only, so that

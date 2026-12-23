@@ -9,10 +9,6 @@ Skills use an [open format](https://agentskills.io) that many AI tools read. The
 sets up Data Director's **MCP servers**: small programs that let an agent look something up, such as
 a DOI or a licence, rather than rely on what its model remembers.
 
-!!! note "Not ready to install yet"
-    The first Skill and the server set-up are being reviewed, and the servers have not been
-    published yet. The commands below will work once both are done. TODO(#1758)
-
 ## Skills
 
 | Skill | What it helps with |
@@ -34,8 +30,9 @@ None of these needs an account or a key to start.
 
 ## Installing them
 
-Install [uv](https://docs.astral.sh/uv/getting-started/installation/) first. It downloads and runs
-the servers. Then follow the steps for your tool:
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and
+[Git](https://git-scm.com/downloads) first. uv downloads and runs the servers, so the first start is
+slower. Then follow the steps for your tool:
 
 === "Claude Code"
 
