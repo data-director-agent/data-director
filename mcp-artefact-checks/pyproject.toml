@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "data-director-mcp-artefact-checks"
-version = "0.1.0-alpha.0"
+version = "0.1.0-alpha.1"
 description = "A read-only MCP server that checks a published code or data artefact (or, locally, a folder) for the basics of reuse"
 readme = "README.md"
 requires-python = ">=3.14"

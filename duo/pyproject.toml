@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "data-director-duo"
-version = "0.1.0-alpha.0"
+version = "0.1.0-alpha.1"
 description = "Data use conditions from a pinned release of the GA4GH Data Use Ontology (DUO)"
 readme = "README.md"
 requires-python = ">=3.14"
