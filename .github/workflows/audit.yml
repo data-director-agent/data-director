@@ -20,23 +20,7 @@ permissions:
 
 jobs:
   python:
-    name: pip-audit (uv.lock)
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with:
-          enable-cache: false
-      # The workspace's own packages are not on PyPI, so they are left out of the export.
-      - run: >-
-          uv export --frozen --all-packages --all-extras --all-groups --no-emit-workspace
-          --output-file requirements-audit.txt
-      - run: >-
-          uvx pip-audit --requirement requirements-audit.txt --require-hashes --disable-pip
-          --progress-spinner off
+    uses: data-director-agent/.github/.github/workflows/audit-python.yml@3549230a78370198199b08c9d8223ad0db3075d8
 
   npm:
     name: npm audit (app/web)

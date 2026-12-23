@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Make the person an agent session works for the author of its commits.
 #
-# CI (scripts/check_signoff.py) rejects a commit whose author is a coding agent, and one with no
+# CI (.github/workflows/dco.yml) rejects a commit whose author is a coding agent, and one with no
 # `Signed-off-by` naming its author. A cloud session commits as `Claude <noreply@anthropic.com>`,
 # so every pull request it opens fails until someone rewrites the author. This script, run by the
 # SessionStart hook in .claude/settings.json, sets only the *author* from the environment:

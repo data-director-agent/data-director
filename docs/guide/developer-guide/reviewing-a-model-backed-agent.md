@@ -141,7 +141,7 @@ specification changed first: `advisor.quality`, `advisor.linking`, `advisor.file
 ## Before approving
 
 - [ ] The agent's tests pass with no key: `uv run pytest agents/<name>`.
-- [ ] `uv run python scripts/check_todos.py` passes.
+- [ ] `pre-commit run check-todos --all-files` passes.
 - [ ] `uv run --only-group docs mkdocs build --strict` passes if documentation changed.
 - [ ] If the agent keeps a `CHANGELOG.md`, it has an entry, and a prompt change is listed there
       as a change in behaviour.

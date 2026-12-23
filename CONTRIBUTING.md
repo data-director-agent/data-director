@@ -100,9 +100,11 @@ code, and describe how you tested your change in the pull request description.
 Every pull request runs `.github/workflows/ci.yml`, which ends in one check, **CI passed**, that
 passes only when no job it waits for failed or was cancelled. A job skipped because a change does
 not touch what it checks counts as passed. A stale CONFORMANCE.md only raises a warning in the coverage job.
-`scripts/check_ci_gate.py` fails the Workflows job when a job is left out of the wait. Network
-steps that download (browsers, images) retry through `scripts/retry.sh`. Each job can be run
-locally from the repository root:
+`scripts/check_ci_gate.py` fails the Pre-commit hooks job when a job is left out of the wait. Network
+steps that download (browsers, images) retry through `scripts/retry.sh`. The names,
+sign-off, citation, to-do, workflow and dependency checks are the organisation's
+[shared checks](https://github.com/data-director-agent/.github#shared-checks), which the workflows
+call at a pinned commit. Each job can be run locally from the repository root:
 
 | Job | Locally |
 |---|---|
@@ -118,11 +120,11 @@ locally from the repository root:
 | Container image (`.github/workflows/images.yml`, its own workflow) | `docker build -f docker/release.Dockerfile --build-arg REVISION="$(git rev-parse HEAD)" -t data-director:smoke . && python3 scripts/smoke_image.py --image data-director:smoke --revision "$(git rev-parse HEAD)"` |
 | Workbench viewer in a browser | `uv run playwright install chromium && uv run pytest workbench/browser_tests` |
 | App shell (three jobs: checks, Vitest, Playwright) | in `app/web`: `npm ci && npm run lint && npm run typecheck && npm run build && npm test && npm run e2e` |
-| Links and citation file | `lychee --offline --include-fragments '**/*.md'`, `uvx cffconvert --validate`, `uv run scripts/check_citation.py`, `scripts/check_todos.py` and `scripts/check_boundaries.py` |
+| Links, citation file and to-do markers | `lychee --offline --include-fragments '**/*.md'`, `uvx cffconvert --validate`, `uv run --no-project https://raw.githubusercontent.com/data-director-agent/.github/main/scripts/check_citation.py`, `pre-commit run check-todos --all-files` and `scripts/check_boundaries.py` |
 | Workflows | `uvx zizmor .github`, [actionlint](https://github.com/rhysd/actionlint) and `python3 scripts/check_ci_gate.py`; every `uses:` is pinned to a full commit SHA with the version as a trailing comment (`# v1.2.3`) |
 | NGINX site | `sudo bash scripts/check_nginx.sh` (installs nginx; CI runs it on a clean runner) |
 | LiteLLM gateway and model broker | in `deploy/llm-gateway`, with Docker: `scripts/testing/ci_env.sh && docker compose -f compose.yaml -f compose.test.yaml up -d --wait && scripts/smoke_test.sh && scripts/testing/broker_e2e.sh`, then `docker compose -f compose.yaml -f compose.test.yaml down -v` (a fake provider: no keys, nothing billed) |
-| Developer Certificate of Origin | a person signs off, either with a `Signed-off-by` at the end of the pull request description or implicitly by opening the pull request from their own account (a notice names them), and no coding agent signs off anywhere, which may only co-author (`.github/workflows/dco.yml`, re-run when the description is edited; a problem is a warning, not a failure): `python3 scripts/check_signoff.py BASE HEAD --body-file description.md --author LOGIN` |
+| Developer Certificate of Origin | a person signs off, either with a `Signed-off-by` at the end of the pull request description or implicitly by opening the pull request from their own account (a notice names them), and no coding agent signs off anywhere, which may only co-author (`.github/workflows/dco.yml`, re-run when the description is edited; a problem is a warning, not a failure): `uv run --no-project https://raw.githubusercontent.com/data-director-agent/.github/main/scripts/check_signoff.py BASE HEAD --body-file description.md --author LOGIN` |
 | Dependency review | a new dependency with a known advisory of moderate severity or worse is refused |
 
 `.github/workflows/accessibility.yml` checks what people read and use against WCAG 2.2 AA, with
@@ -357,7 +359,8 @@ every title edit, so a wrong title is fixed by editing it, with no new commit. C
 branch locally:
 
 ```sh
-python3 scripts/check_names.py --title "feat(app): history tab" --branch "$(git branch --show-current)"
+uv run --no-project https://raw.githubusercontent.com/data-director-agent/.github/main/scripts/check_names.py \
+  --title "feat(app): history tab" --branch "$(git branch --show-current)"
 ```
 
 `project-status.yml` puts a pull request on the project board when it is opened or marked ready
@@ -378,12 +381,12 @@ uv tool install pre-commit && pre-commit install
 Before each commit they fix trailing whitespace, final newlines and line endings; check YAML, TOML
 and JSON parse, and that no merge marker, private key or file over 1 MB is committed; check file
 modes against shebangs; run Ruff (lint with fixes, then format, at the version in `uv.lock`);
-check each to-do marker names an issue (`scripts/check_todos.py`); hold source files to their
+check each to-do marker names an issue (the `check-todos` hook); hold source files to their
 size and copied code to its baseline (`scripts/check_size.py`, `scripts/check_duplication.py`);
 check every member is registered (`scripts/check_members.py`); re-lock `uv.lock` (below);
 lint the workflows with actionlint and zizmor (offline); and refuse a commit made directly on
 `main`. A `commit-msg` hook holds each commit subject to the pull request title rule
-(`scripts/check_names.py`): a Conventional Commit, `type(scope): summary`. The title itself is
+(the `check-names` hook): a Conventional Commit, `type(scope): summary`. The title itself is
 still checked in CI, as it is the one squash-merged onto `main`.
 
 Run them all over the tree with `pre-commit run --all-files`. Generated and recorded files
@@ -440,12 +443,12 @@ and affiliation if you have them:
     orcid: 'https://orcid.org/0000-0000-0000-0000'
 ```
 
-`scripts/check_citation.py` runs in the "Links and citation file" job and lists anyone missing.
+The shared `check_citation.py` runs in the "Citation file" job and lists anyone missing.
 It matches the email address of each commit's author, and of each `Co-authored-by:` trailer,
 against `email`, or the name against `given-names` and `family-names`. If you commit under
 several names or addresses, add a line to [`.mailmap`](./.mailmap) that maps them to the one in
 the citation file. Bots and AI assistants are not cited; the project's [AI usage statement](https://github.com/data-director-agent/.github/blob/main/AI_USAGE.md) discloses their use instead. Run it locally in a full clone:
 
 ```sh
-uv run scripts/check_citation.py
+uv run --no-project https://raw.githubusercontent.com/data-director-agent/.github/main/scripts/check_citation.py
 ```
