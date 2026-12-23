@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "data-director-availability-statements"
-version = "0.1.0-alpha.0"
+version = "0.1.0-alpha.1"
 description = "Finds a paper's data and code availability statements in its JATS full text, the identifiers they cite and how access is offered, by rule"
 readme = "README.md"
 requires-python = ">=3.14"
