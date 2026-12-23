@@ -1,15 +1,15 @@
 name: Names
 
-# Checks a pull request's title and branch name (scripts/check_names.py, CONTRIBUTING.md). The
-# title becomes the squash-merged commit subject that release-please reads, so it must be a
-# Conventional Commit. This is a workflow of its own, not a job in ci.yml, because it must run
-# again when the title is edited, and editing a title should not re-run the whole of CI. Require
-# its check, "PR title and branch name", in the ruleset beside "CI passed".
+# Checks a pull request's title and branch name with the organisation's shared workflow
+# (CONTRIBUTING.md). The title becomes the squash-merged commit subject that release-please reads,
+# so it must be a Conventional Commit. This is a workflow of its own, not a job in ci.yml, because
+# it must run again when the title is edited, and editing a title should not re-run the whole of
+# CI. Its check is "names / PR title and branch name".
 on:
   pull_request:
     types: [opened, edited, reopened, synchronize]
-  # A merge queue has no title or branch to check (the pull request was checked when it joined),
-  # but it waits for every required check to report: the job below is skipped, which counts.
+  # A merge queue has no title or branch to check (the pull request was checked when it joined), but
+  # it waits for every required check to report: the shared job is skipped, which counts.
   merge_group:
 
 permissions:
@@ -21,23 +21,4 @@ concurrency:
 
 jobs:
   names:
-    name: PR title and branch name
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          sparse-checkout: scripts/check_names.py
-          sparse-checkout-cone-mode: false
-      # The title and branch are untrusted input, so they reach the script through the
-      # environment, never interpolated into the shell.
-      - name: Check the names
-        env:
-          TITLE: ${{ github.event.pull_request.title }}
-          BRANCH: ${{ github.head_ref }}
-        run: |
-          python3 scripts/check_names.py --title "$TITLE" --branch "$BRANCH" \
-            | while IFS= read -r line; do echo "::error::$line"; done
-          exit "${PIPESTATUS[0]}"
+    uses: data-director-agent/.github/.github/workflows/check-names.yml@3549230a78370198199b08c9d8223ad0db3075d8

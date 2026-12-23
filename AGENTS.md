@@ -167,7 +167,7 @@ fixtures in `app/web/fixtures` and `sdk/browser/tests/fixtures`, and the AG-UI c
   no exception: a title like `Add a history tab` fails CI and blocks the merge. Run the check
   before you open the pull request and again after every edit to the title, and do not open or
   edit one until it passes:
-  `python3 scripts/check_names.py --title "…" --branch "$(git branch --show-current)"`.
+  `uv run --no-project https://raw.githubusercontent.com/data-director-agent/.github/main/scripts/check_names.py --title "…" --branch "$(git branch --show-current)"`.
   Keep an assigned `claude/…` branch.
 - Install the hooks once per clone, before your first commit: `uv tool install pre-commit &&
   pre-commit install`. They fix whitespace and run Ruff, among other fast checks
@@ -191,4 +191,4 @@ and never report a board change you did not see made.
 
 British English (`organisation`, `behaviour`, `licence` as noun), declarative and without hype,
 for researchers and engineers. Mark anything undecided `TODO(#123)` with the issue that will
-resolve it, never a plausible guess; `scripts/check_todos.py` rejects a marker without one.
+resolve it, never a plausible guess; the `check-todos` hook rejects a marker without one.

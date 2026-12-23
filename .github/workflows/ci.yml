@@ -681,22 +681,22 @@ jobs:
           key: pre-commit-${{ runner.os }}-${{ hashFiles('.pre-commit-config.yaml') }}
       # The hooks in .pre-commit-config.yaml, for every contributor whether or not they installed
       # them. Skipped here: the branch rule (pushes to main), the lock (UV_LOCKED holds every job
-      # to it), Ruff (the steps above), and actionlint and zizmor (the workflows job runs both,
-      # zizmor online).
+      # to it), Ruff (the steps above), the to-do markers (the documents job), and actionlint and
+      # zizmor (the workflows job runs both, zizmor online).
       - env:
-          SKIP: no-commit-to-branch,uv-lock,ruff-check,ruff-format,actionlint,zizmor
+          SKIP: no-commit-to-branch,uv-lock,ruff-check,ruff-format,check-todos,actionlint,zizmor
         run: uvx pre-commit run --all-files --show-diff-on-failure
+      # "CI passed" and "Accessibility passed" must wait for every job in their workflow.
+      - run: python3 scripts/check_ci_gate.py
 
   docs:
-    name: Links and citation file
+    name: Links and pinned sources
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          # The whole history, for check_citation.py.
-          fetch-depth: 0
       # Relative links and their #fragments only: an external link that goes down is not a
       # defect in a pull request. This covers docs/blueprint/, whose cross-references are links.
       - uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
@@ -710,44 +710,27 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: false
-      - run: uvx cffconvert --validate --infile CITATION.cff
-      # Everyone who authors or co-authors a commit is cited (CONTRIBUTING.md, Credit).
-      - run: uv run --python 3.14 scripts/check_citation.py
-      # Each to-do marker naming its issue is checked by the check-todos hook (the hooks job).
       # Both sources.yaml files pin the re3data registry that the repository advisor's manifest
       # pins (agents/advisor-repository/README.md, "Sources").
       - run: uv run --no-project --python 3.14 scripts/pin_re3data.py --check
 
-  workflows:
-    name: Workflows (actionlint, zizmor)
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      # actionlint (with shellcheck) from its image; the tag is updated by hand.
-      - run: scripts/retry.sh docker run --rm -v "$PWD:/repo" --workdir /repo rhysd/actionlint:1.7.12 -color
-      - uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
-        with:
-          advanced-security: false
-          persona: regular
-      # "CI passed" and "Accessibility passed" must wait for every job in their workflow.
-      - run: python3 scripts/check_ci_gate.py
+  # The organisation's shared checks (https://github.com/data-director-agent/.github#shared-checks).
+  # names.yml and dco.yml call the two that run again when a pull request is edited.
 
+  # CITATION.cff is valid, and everyone who authors or co-authors a commit is cited
+  # (CONTRIBUTING.md, Credit). Each to-do marker names its issue; the check leaves out the
+  # Blueprint, which is external material reproduced verbatim.
+  documents:
+    uses: data-director-agent/.github/.github/workflows/check-documents.yml@3549230a78370198199b08c9d8223ad0db3075d8
+    with:
+      todos-exclude: docs/blueprint
+
+  workflows:
+    uses: data-director-agent/.github/.github/workflows/check-workflows.yml@3549230a78370198199b08c9d8223ad0db3075d8
+
+  # TODO(#82): decide which dependency licences the project accepts, then deny the rest.
   dependency-review:
-    name: Dependency review
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      # The action reads the dependency graph's diff through the API, so nothing is checked out.
-      # Refuses a pull request that adds a dependency with a known advisory of moderate severity
-      # or worse. TODO(#82): decide which dependency licences the project accepts, then deny the rest.
-      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
-        with:
-          fail-on-severity: moderate
-          comment-summary-in-pr: never
+    uses: data-director-agent/.github/.github/workflows/check-dependencies.yml@3549230a78370198199b08c9d8223ad0db3075d8
 
   # --- The one check to require ----------------------------------------------------------------
 
@@ -771,6 +754,7 @@ jobs:
       - llm-gateway
       - hooks
       - docs
+      - documents
       - workflows
       - dependency-review
     runs-on: ubuntu-24.04
