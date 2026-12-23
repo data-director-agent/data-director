@@ -13,6 +13,7 @@ a DOI or a licence, rather than rely on what its model remembers.
 
 | Skill | What it helps with |
 |---|---|
+| `deposit-check` | Checking a folder of data before you deposit or share it: what to fix, what you need to decide, and what was not checked. It changes none of your files |
 | `licence-choice` | Choosing a licence for a research dataset: what your funder, journal or institution requires, who holds the rights, and what reuse you want to allow. You make the choice |
 
 ## MCP servers
