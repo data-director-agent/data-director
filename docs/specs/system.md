@@ -253,6 +253,27 @@ An MCP server also says `mcp-registry = true` beside `publish`:
   on each installation and is in neither; until it is built, a server started over stdio lists its
   tools and each call says how to build it.
 
+The `skills` repository is itself one installable package, so that a person using an agent harness
+adds the Skills and the MCP servers in one step:
+
+- **One package in an open format.** Its root is a plugin in the vendor-neutral
+  [Agent Plugins](https://agent-plugins.org/specification) format: `plugin.json`, `mcp.json` and
+  `skills/<name>/SKILL.md`. Two files under `.claude-plugin/` make the same root a Claude Code
+  plugin and marketplace, and point at the same `mcp.json`, so there is one list of servers.
+- **Harnesses.** Claude Code, Codex and Antigravity install the package. OpenCode does not read the
+  format, so the repository carries a configuration for it, generated from `mcp.json` and checked
+  in CI. A harness is called supported once a real install on it has been recorded in the
+  repository's README. TODO(#1758): Antigravity is not tested yet.
+- **Format version.** The manifests name version 1.0.0 of the format while a supported harness
+  refuses a later one, as Codex 0.180.0 does 1.1.0.
+- **Servers.** Each is run with `uvx` at an exact published version. Only servers that start with
+  no key, account or local data build are in the package, because the format has no portable way to
+  ask for a secret and what `mcp.json` holds is public. The others are documented as additions.
+- **Skills** use only the front matter the Agent Skills format defines, and hold text only, so that
+  an agent can vendor the same release ([Agents](agents.md#tools-mcp-servers-and-agent-skills)).
+- **What it leaves out.** The package gives lookups and guidance, not the agents' governed answers,
+  which need the conductor (TODO(#1215)).
+
 ### From the kind of capability to a channel
 
 How a capability is placed (a lookup, a procedure, a computation or a decision) is decided by
@@ -346,6 +367,9 @@ publishing, attestations), so the project runs no index of its own.
   ask every user to trust one more.
 - **One repository per Agent Skill.** One `skills` repository is one marketplace to add, one set
   of checks and one release process.
+- **A separate plugin for each harness.** Each would carry its own copy of the server list and the
+  Skills, and the copies would drift. An npm plugin for OpenCode is the same cost for one harness;
+  it can be added if people ask for it.
 - **Publishing a service's wheel to PyPI before the SDK.** It would not install.
 - **A stored publishing token.** It can leak and be replayed; trusted publishing proves the
   workflow instead.

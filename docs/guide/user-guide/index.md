@@ -43,8 +43,13 @@ you do not need to read all of it: the first two pages are enough to begin.
 14. [Asking a data steward](ask-a-data-steward.md): hand a matter to a person at your institution
     and follow the request.
 
+## Outside the app
+
+15. [Agent Skills](agent-skills.md): use Data Director's Skills and look-ups in an AI tool you already
+    have.
+
 ## About this alpha
 
-15. [Alpha usage agreement](usage-agreement.md): use test data only, and treat advice as a draft.
-16. [Giving feedback](feedback.md): tell the project where its advice or its specifications fall
+16. [Alpha usage agreement](usage-agreement.md): use test data only, and treat advice as a draft.
+17. [Giving feedback](feedback.md): tell the project where its advice or its specifications fall
     short, without writing code.
