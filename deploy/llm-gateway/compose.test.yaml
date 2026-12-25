@@ -10,7 +10,7 @@ services:
         condition: service_started
 
   fake-upstream:
-    image: ghcr.io/berriai/litellm:1.114.1@sha256:978a6546f3789c5632eed2416c3fd9e908632d7ce330ab9ba3d48fe1022029d6   # reuse the image just for its Python
+    image: ghcr.io/berriai/litellm:1.115.1@sha256:77a5829661ef3bcf03ba661ce9e59668ceaab6e1d1dc6dc52b14811209c43110   # reuse the image just for its Python
     entrypoint: ["python3", "/fake_upstream.py"]
     volumes:
       - ./scripts/testing/fake_upstream.py:/fake_upstream.py:ro
