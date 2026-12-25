@@ -7,7 +7,7 @@
 
 services:
   litellm:
-    image: ghcr.io/berriai/litellm:1.114.1@sha256:978a6546f3789c5632eed2416c3fd9e908632d7ce330ab9ba3d48fe1022029d6   # read release notes before bumping
+    image: ghcr.io/berriai/litellm:1.115.1@sha256:77a5829661ef3bcf03ba661ce9e59668ceaab6e1d1dc6dc52b14811209c43110   # read release notes before bumping
     # By hand, the settings and secrets are in .env. On a VM, data-director-llm-gateway.service
     # passes them in its environment instead, from root's files (deploy/README.md), so .env is
     # optional and the ones the gateway needs are named here.
