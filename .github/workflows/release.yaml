@@ -41,7 +41,7 @@ jobs:
       release_sha: ${{ steps.release.outputs.releases_created == 'true' && steps.release.outputs[format('{0}--sha', fromJSON(steps.release.outputs.paths_released)[0])] || '' }}
     steps:
       # A token other than GITHUB_TOKEN, so that CI runs on the release PRs it opens.
-      - uses: googleapis/release-please-action@551209b7dd10cb61b2fbcdce28aa097d1e689759 # v5.0.3
+      - uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
         id: release
         with:
           token: ${{ secrets.RELEASE_PLEASE_TOKEN }}
